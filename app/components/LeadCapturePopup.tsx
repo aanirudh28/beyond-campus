@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/analytics'
+import { attributionForInsert } from '@/lib/attribution'
 
 const WHATSAPP_LINK = 'https://chat.whatsapp.com/HUe0nBmwKLWBIgnHaA6Pp0'
 
@@ -89,6 +90,7 @@ export default function LeadCapturePopup({ isOpen, onClose, preselectedCohort }:
       email: formData.email.trim() || '',
       interested_in: formData.interestedIn || 'Not Sure Yet',
       source_page: 'homepage',
+      ...attributionForInsert(),
     }])
     setIsLoading(false)
     if (error) {

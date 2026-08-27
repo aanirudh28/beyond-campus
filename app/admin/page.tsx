@@ -252,7 +252,7 @@ export default function AdminPage() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
-  const [activeTab, setActiveTab] = useState<'bookings' | 'students' | 'summer' | 'resources' | 'feed' | 'manual-access' | 'roasts' | 'leads' | 'tracker' | 'jobs' | 'consulting' | 'apti-users' | 'email-health' | 'read-receipts'>('bookings')
+  const [activeTab, setActiveTab] = useState<'bookings' | 'students' | 'summer' | 'resources' | 'feed' | 'manual-access' | 'roasts' | 'leads' | 'tracker' | 'jobs' | 'consulting' | 'apti-users' | 'email-health' | 'read-receipts' | 'channels'>('bookings')
 
   // ─── Jobs Engine State ───────────────────────────────────────────────────────
   interface JobRow { id: string; company: string; role: string; location: string | null; job_url: string; jd_summary: string | null; domain: string; status: string; created_at: string }
@@ -319,6 +319,29 @@ export default function AdminPage() {
       if (json.totalTracked !== undefined) setRrStats(json)
     } catch {}
     setRrLoading(false)
+  }
+
+  // ─── Acquisition channels (first-touch attribution) ─────────────────────────
+  const [channels, setChannels] = useState<{
+    windowDays: number; pendingSetup: string | null
+    totalLeads: number; totalSignups: number; attributedLeads: number
+    rows: { source: string; medium: string; leads: number; signups: number; campaigns: Record<string, number>; lastSeen: string | null }[]
+  } | null>(null)
+  const [channelsLoading, setChannelsLoading] = useState(false)
+  const [channelDays, setChannelDays] = useState(30)
+
+  const fetchChannels = async (days = channelDays) => {
+    setChannelsLoading(true)
+    try {
+      const res = await fetch('/api/admin/channels', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: ADMIN_PASSWORD, days }),
+      })
+      const json = await res.json()
+      if (json.data) setChannels(json.data)
+    } catch {}
+    setChannelsLoading(false)
   }
 
   // ─── Email deliverability (Resend webhook events) ───────────────────────────
@@ -658,6 +681,7 @@ export default function AdminPage() {
       fetchAptiUsers()
       fetchEmailHealth()
       fetchRrStats()
+      fetchChannels()
     } else {
       setError('Incorrect password')
     }
@@ -791,6 +815,7 @@ export default function AdminPage() {
             { key: 'jobs', label: `💼 Jobs (${jobsData?.counts.pending ?? '…'} pending)`, active: activeTab === 'jobs', color: '#00D2FF', bg: 'rgba(0,210,255,0.12)' },
             { key: 'consulting', label: `📚 Casebooks (${casebookStats?.totalLeads ?? '…'} leads)`, active: activeTab === 'consulting', color: '#93BBFF', bg: 'rgba(79,124,255,0.15)' },
             { key: 'apti-users', label: `🧮 Apti Users (${aptiStats?.totalUsers ?? '…'})`, active: activeTab === 'apti-users', color: '#f59e0b', bg: 'rgba(245,158,11,0.15)' },
+            { key: 'channels', label: `📈 Channels${channels ? ` (${channels.attributedLeads} attributed)` : ''}`, active: activeTab === 'channels', color: '#00D2FF', bg: 'rgba(0,210,255,0.12)' },
             { key: 'email-health', label: `📧 Email Health${emailHealth ? ` (${emailHealth.bouncePct}% bounce)` : ''}`, active: activeTab === 'email-health', color: '#10b981', bg: 'rgba(16,185,129,0.15)' },
             { key: 'read-receipts', label: `📩 Read Receipts (${rrStats?.totalOpens ?? '…'} opens)`, active: activeTab === 'read-receipts', color: '#7B61FF', bg: 'rgba(123,97,255,0.15)' },
           ].map(tab => (
@@ -1157,6 +1182,89 @@ export default function AdminPage() {
                     </table>
                   )}
                 </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Channels Tab — first-touch acquisition attribution */}
+        {activeTab === 'channels' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>Where leads and signups actually came from, credited to the FIRST touch.</span>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {[7, 30, 90].map(d => (
+                  <button key={d} onClick={() => { setChannelDays(d); fetchChannels(d) }} style={{ padding: '8px 14px', borderRadius: 100, background: channelDays === d ? 'rgba(0,210,255,0.15)' : 'transparent', border: `1px solid ${channelDays === d ? 'rgba(0,210,255,0.4)' : 'rgba(255,255,255,0.1)'}`, color: channelDays === d ? '#00D2FF' : 'rgba(255,255,255,0.5)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
+                    {d}d
+                  </button>
+                ))}
+                <button onClick={() => fetchChannels()} style={{ padding: '10px 20px', borderRadius: 100, background: 'rgba(0,210,255,0.12)', border: '1px solid rgba(0,210,255,0.3)', color: '#00D2FF', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                  &#8635; Refresh
+                </button>
+              </div>
+            </div>
+
+            {channelsLoading && !channels ? (
+              <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>Loading channels...</p>
+            ) : !channels ? (
+              <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>Could not load. Has <code>supabase/attribution-schema.sql</code> been run?</p>
+            ) : channels.pendingSetup ? (
+              <div style={{ background: '#111827', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 16, padding: 24 }}>
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#fcd34d', marginBottom: 10 }}>&#9881;&#65039; Attribution not set up yet</div>
+                <ol style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.7)', lineHeight: 1.9, paddingLeft: 18, margin: 0 }}>
+                  <li>Open the Supabase SQL editor for project <code>jpznmvkngoeoeprrckiv</code>.</li>
+                  <li>Paste the whole of <code>supabase/attribution-schema.sql</code> and run it.</li>
+                  <li>Come back here and hit Refresh.</li>
+                </ol>
+                <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.4)', marginTop: 12, marginBottom: 0 }}>Tagged links start recording from the moment the SQL runs. Nothing before that can be backfilled.</p>
+              </div>
+            ) : (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 24 }}>
+                  {([
+                    [String(channels.totalLeads), 'Leads', `last ${channels.windowDays} days`, '#10b981'],
+                    [String(channels.totalSignups), 'Signups', `last ${channels.windowDays} days`, '#7B61FF'],
+                    [String(channels.attributedLeads), 'Attributed leads', 'came from a tagged link', '#00D2FF'],
+                    [`${channels.totalLeads > 0 ? Math.round((channels.attributedLeads / channels.totalLeads) * 100) : 0}%`, 'Attribution rate', 'the rest are direct/unknown', '#f59e0b'],
+                  ] as [string, string, string, string][]).map(([value, label, sub, color]) => (
+                    <div key={label} style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: '18px 20px' }}>
+                      <div style={{ fontSize: 28, fontWeight: 800, color }}>{value}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>{label}</div>
+                      <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>{sub}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {channels.rows.length === 0 ? (
+                  <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: 24, fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.8 }}>
+                    No leads or signups in this window yet. Start tagging the links you post:
+                    <div style={{ marginTop: 10, fontFamily: 'monospace', fontSize: 12.5, color: '#93BBFF' }}>
+                      https://www.beyond-campus.in/aptitude?utm_source=instagram&amp;utm_medium=reel&amp;utm_campaign=apti_launch
+                    </div>
+                  </div>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Source</th><th>Medium</th><th>Leads</th><th>Signups</th><th>Campaigns</th><th>Last seen</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {channels.rows.map(r => (
+                        <tr key={`${r.source}|${r.medium}`}>
+                          <td style={{ fontWeight: 700, color: r.source === 'direct' ? 'rgba(255,255,255,0.45)' : '#00D2FF' }}>{r.source}</td>
+                          <td style={{ color: 'rgba(255,255,255,0.55)' }}>{r.medium}</td>
+                          <td style={{ fontWeight: 700 }}>{r.leads}</td>
+                          <td style={{ fontWeight: 700, color: r.signups > 0 ? '#a78bfa' : 'rgba(255,255,255,0.3)' }}>{r.signups}</td>
+                          <td style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+                            {Object.entries(r.campaigns).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => `${name} (${n})`).join(', ') || '—'}
+                          </td>
+                          <td style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>{r.lastSeen ? new Date(r.lastSeen).toLocaleDateString() : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </>
             )}
           </div>

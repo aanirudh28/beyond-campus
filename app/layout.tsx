@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, DM_Sans, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
 import WhatsAppButton from "./components/WhatsAppButton";
+import AttributionCapture from "./components/AttributionCapture";
 import Script from "next/script";
 
 const geistSans = Geist({
@@ -108,6 +109,7 @@ export default function RootLayout({
             gtag('config', 'G-KPET6Y3JGQ');
           `}
         </Script>
+        <AttributionCapture />
         {children}
         <WhatsAppButton />
       </body>

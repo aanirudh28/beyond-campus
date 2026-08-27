@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { getAttribution } from '@/lib/attribution'
 
 export interface UnlockPopupProps {
   isOpen: boolean
@@ -43,7 +44,7 @@ export default function UnlockPopup({
       await fetch('/api/capture-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, resource: `${resourceName} - Email Unlock` }),
+        body: JSON.stringify({ email, resource: `${resourceName} - Email Unlock`, attribution: getAttribution() }),
       })
     } catch {}
     localStorage.setItem(`${localStorageKey}EmailUnlocked`, 'true')

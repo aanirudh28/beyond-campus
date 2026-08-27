@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { emailShell, ctaButton } from '@/lib/nurture'
 import { CASEBOOKS, CASEBOOK_NAMES, casebookUrl, SITE } from '@/lib/casebooks'
+import { attributionColumns } from '@/lib/attribution'
 
 // Delivers the full casebook pack the moment a lead is captured on
 // /resources/consulting, then records the lead for the weekly-case drip.
@@ -25,7 +26,7 @@ function packEmail(): string {
 
 export async function POST(req: Request) {
   try {
-    const { email, resource } = await req.json()
+    const { email, resource, attribution } = await req.json()
     if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return NextResponse.json({ error: 'Valid email required' }, { status: 400 })
     }
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
-    await supabase.from('leads').insert({ email: clean, resource })
+    await supabase.from('leads').insert({ email: clean, resource, ...attributionColumns(attribution) })
 
     // Immediate pack delivery — only for casebook captures. Never let an email
     // failure fail the capture; the lead row is what matters most.

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { getAttribution } from '@/lib/attribution'
 
 export default function SummerRegisterPage() {
   const [email, setEmail]       = useState('')
@@ -18,7 +19,7 @@ export default function SummerRegisterPage() {
       await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), source: 'Summer Waitlist' }),
+        body: JSON.stringify({ email: email.trim(), source: 'Summer Waitlist', attribution: getAttribution() }),
       })
     } catch { /* silent fail */ }
     setDone(true)

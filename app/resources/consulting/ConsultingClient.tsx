@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { casebookPath, COUNT_FLOOR, type DownloadCounts } from '@/lib/casebooks'
+import { getAttribution } from '@/lib/attribution'
 
 // Real numbers only — anything under the floor is omitted rather than padded.
 function DownloadStat({ total, week }: { total: number; week: number }) {
@@ -83,7 +84,7 @@ function LeadCapture({ resource, accent = 'blue' }: { resource: string; accent?:
       const res = await fetch('/api/capture-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, resource }),
+        body: JSON.stringify({ email, resource, attribution: getAttribution() }),
       })
       setState(res.ok ? 'done' : 'error')
     } catch { setState('error') }

@@ -14,6 +14,7 @@ import type { DiaryChapter } from '@/lib/life/diary'
 import type { NearMissResult } from '@/lib/life/nearmiss'
 import type { Seat } from '@/lib/life/table'
 import type { Reckoning } from '@/lib/life/reckoning'
+import { getAttribution } from '@/lib/attribution'
 
 export type GhostView = GhostSummary
 
@@ -166,7 +167,7 @@ export default function EndingScreen({
       const res = await fetch('/api/life/claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ runId, email }),
+        body: JSON.stringify({ runId, email, attribution: getAttribution() }),
       })
       if (!res.ok) throw new Error('claim failed')
       setClaimed(true)
