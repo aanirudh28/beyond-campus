@@ -625,7 +625,7 @@ export default function ColdEmailPackPage() {
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <a href="/cohort" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 28px', borderRadius: 100, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, boxShadow: '0 0 32px rgba(79,124,255,0.3)', transition: 'all 0.2s' }}>
-              Join the Cohort — ₹999 →
+              Join the Cohort →
             </a>
             <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 28px', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.75)', fontWeight: 600, fontSize: 15, transition: 'all 0.2s' }}>
               Book a Session — ₹299

@@ -31,7 +31,7 @@ export default function InternshipPage() {
 
   const testimonials = [
     { name: 'Priya S.', college: 'Tier-3 College, Delhi', result: 'Got internship at Razorpay', quote: 'I had zero connections. After week 2, I got 3 replies from cold emails. By week 5, I had an internship offer!' },
-    { name: 'Rohan M.', college: 'GGSIPU, Delhi', result: 'Placed at a Series B startup', quote: 'The cold messaging strategy alone was worth ₹999. I landed my dream role without a single campus placement.' },
+    { name: 'Rohan M.', college: 'GGSIPU, Delhi', result: 'Placed at a Series B startup', quote: 'The cold messaging strategy alone was worth every rupee. I landed my dream role without a single campus placement.' },
     { name: 'Sneha K.', college: 'Amity University', result: 'Internship at a product company', quote: 'The resume template and LinkedIn tips got me 5x more profile views in a week.' },
   ]
 
@@ -101,7 +101,7 @@ export default function InternshipPage() {
           <p className="text-indigo-200 text-lg mb-8">A structured cohort with real mentors, proven strategies, and weekly accountability — designed for Indian students who want results.</p>
           <a href="/cohort"
             className="inline-block bg-orange-500 hover:bg-orange-600 text-white font-bold px-10 py-4 rounded-xl text-lg transition">
-            Join Cohort – ₹999
+            Join the Cohort
           </a>
           <p className="text-indigo-300 text-sm mt-3">One-time payment • Lifetime access • 100% practical</p>
         </div>
@@ -205,10 +205,9 @@ export default function InternshipPage() {
         <div className="max-w-2xl mx-auto">
           <h2 className="text-3xl font-bold mb-3">Ready to Land Your Internship?</h2>
           <p className="text-indigo-200 mb-6">Join 2,500+ students who stopped waiting and started getting offers.</p>
-          <p className="text-2xl font-bold mb-1">₹999 <span className="text-indigo-300 line-through text-lg ml-2">₹4,999</span></p>
           <a href="/cohort"
             className="inline-block bg-orange-500 hover:bg-orange-600 text-white font-bold px-10 py-4 rounded-xl text-lg transition">
-            Join Now – ₹999
+            Join the Cohort
           </a>
         </div>
       </section>

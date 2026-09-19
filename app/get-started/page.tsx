@@ -345,8 +345,7 @@ export default function GetStarted() {
                 <div style={{ display: 'inline-flex', padding: '5px 14px', background: 'rgba(123,97,255,0.12)', border: '1px solid rgba(123,97,255,0.3)', borderRadius: 100, fontSize: 11, fontWeight: 700, color: '#C4B5FD', marginBottom: 20, letterSpacing: 1, textTransform: 'uppercase' }}>Cohort Program</div>
                 <div style={{ fontFamily: 'var(--serif)', fontSize: 26, lineHeight: 1.2, marginBottom: 20 }}>8-Week Placement<br />Accelerator</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-                  <span style={{ fontSize: 40, fontWeight: 800, color: '#7B61FF' }}>₹999</span>
-                  <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.35)', textDecoration: 'line-through' }}>₹4,999</span>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#7B61FF' }}>Fee shared on the form</span>
                 </div>
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 28 }}>8 weeks · Live sessions</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 32 }}>

@@ -206,8 +206,7 @@ export default function UnlockPopup({
                 <div style={{ flex:1, minWidth:160 }}>
                   <div style={{ fontSize:15, fontWeight:700, color:'white', marginBottom:4 }}>Summer Internship Program</div>
                   <div style={{ display:'flex', alignItems:'baseline', gap:8, marginBottom:8 }}>
-                    <span style={{ fontSize:20, fontWeight:800, color:'#f59e0b' }}>₹699</span>
-                    <span style={{ fontSize:13, color:'rgba(255,255,255,0.3)', textDecoration:'line-through' }}>₹2,999</span>
+                    <span style={{ fontSize:14, fontWeight:700, color:'#f59e0b' }}>4 weeks · live · small batch</span>
                   </div>
                   <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
                     {['Everything in Resource Pack','4-week live program + mentor','Community + warm introductions'].map(item => (
@@ -223,14 +222,13 @@ export default function UnlockPopup({
               </div>
             </div>
 
-            {/* Card 3: Cohort ₹999 */}
+            {/* Card 3: Placement Cohort */}
             <div style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.06)', borderRadius:16, padding:'16px 20px' }}>
               <div style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap' }}>
                 <div style={{ flex:1, minWidth:160 }}>
                   <div style={{ fontSize:15, fontWeight:700, color:'white', marginBottom:4 }}>8-Week Job Placement Cohort</div>
                   <div style={{ display:'flex', alignItems:'baseline', gap:8, marginBottom:8 }}>
-                    <span style={{ fontSize:20, fontWeight:800, color:'white' }}>₹999</span>
-                    <span style={{ fontSize:13, color:'rgba(255,255,255,0.3)', textDecoration:'line-through' }}>₹4,999</span>
+                    <span style={{ fontSize:14, fontWeight:700, color:'rgba(255,255,255,0.8)' }}>8 weeks · live · until placed</span>
                   </div>
                   <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
                     {['Everything in Resource Pack','8-week live program + mentor','Full-time job placement focus'].map(item => (
@@ -240,7 +238,7 @@ export default function UnlockPopup({
                     ))}
                   </div>
                 </div>
-                <a href="/internship" style={{ display:'block', padding:'12px 20px', borderRadius:12, border:'1.5px solid rgba(255,255,255,0.2)', color:'rgba(255,255,255,0.75)', fontWeight:700, fontSize:14, textDecoration:'none', flexShrink:0, whiteSpace:'nowrap' }}>
+                <a href="/cohort" style={{ display:'block', padding:'12px 20px', borderRadius:12, border:'1.5px solid rgba(255,255,255,0.2)', color:'rgba(255,255,255,0.75)', fontWeight:700, fontSize:14, textDecoration:'none', flexShrink:0, whiteSpace:'nowrap' }}>
                   Join Cohort →
                 </a>
               </div>

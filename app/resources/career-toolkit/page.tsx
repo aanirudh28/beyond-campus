@@ -2120,7 +2120,7 @@ export default function CareerToolkitPage() {
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <a href="/summer" style={{ display: 'inline-flex', alignItems: 'center', padding: '13px 24px', borderRadius: 12, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, boxShadow: '0 4px 20px rgba(79,124,255,0.35)' }}>
-              Join Summer Program — ₹699 →
+              Join the Internship Cohort →
             </a>
             <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', padding: '13px 24px', borderRadius: 12, border: '1.5px solid rgba(79,124,255,0.4)', background: 'rgba(79,124,255,0.08)', color: '#93BBFF', fontWeight: 700, fontSize: 15 }}>
               Book a 1:1 Session — ₹299

@@ -1,14 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import LeadCapturePopup from '@/app/components/LeadCapturePopup'
 import { NoiseOverlay } from '@/app/components/SiteChrome'
 import { FAQS } from './faqs'
-
-declare global {
-  interface Window { Razorpay: any }
-}
+import { ENROLL_FORM_URL } from '@/lib/enroll'
 
 const TESTIMONIALS = [
   {
@@ -77,8 +73,6 @@ export default function CohortPage() {
   const [scrollY, setScrollY] = useState(0)
   const [showSticky, setShowSticky] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(null)
-  const [isEnrolling, setIsEnrolling] = useState(false)
-  const [enrolled, setEnrolled] = useState(false)
   const [popupOpen, setPopupOpen] = useState(false)
   const heroRef = useRef<HTMLDivElement>(null)
 
@@ -92,69 +86,6 @@ export default function CohortPage() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const loadRazorpay = () => new Promise<boolean>((resolve) => {
-    if (window.Razorpay) return resolve(true)
-    const s = document.createElement('script')
-    s.src = 'https://checkout.razorpay.com/v1/checkout.js'
-    s.onload = () => resolve(true)
-    s.onerror = () => resolve(false)
-    document.head.appendChild(s)
-  })
-
-  const handleEnroll = async () => {
-    setIsEnrolling(true)
-    try {
-      const loaded = await loadRazorpay()
-      if (!loaded) { alert('Could not load payment gateway. Please try again.'); setIsEnrolling(false); return }
-      const res = await fetch('/api/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: 'placement_cohort' }),
-      })
-      const { orderId, amount, key } = await res.json()
-      new window.Razorpay({
-        key, amount, currency: 'INR',
-        name: 'Beyond Campus',
-        description: 'Placement Cohort — 8-Week Program',
-        order_id: orderId,
-        theme: { color: '#4F7CFF' },
-        modal: { ondismiss: () => setIsEnrolling(false) },
-        handler: async (response: { razorpay_payment_id: string }) => {
-          const supabase = createClient()
-          await supabase.from('bookings').insert({ type: 'placement-cohort', payment_id: response.razorpay_payment_id, amount: 2500 })
-          setEnrolled(true)
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        },
-      }).open()
-    } catch {
-      alert('Something went wrong. Please try again or reach us on WhatsApp.')
-      setIsEnrolling(false)
-    }
-  }
-
-  if (enrolled) {
-    return (
-      <main style={{ background: '#0B0B0F', color: '#fff', fontFamily: 'var(--sans)', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}`}</style>
-        <div style={{ maxWidth: 460, textAlign: 'center', animation: 'fadeUp 0.6s ease both' }}>
-          <div style={{ fontSize: 64, marginBottom: 20 }}>🎉</div>
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(28px,5vw,40px)', lineHeight: 1.1, marginBottom: 14 }}>You're enrolled!</h1>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.5)', lineHeight: 1.8, marginBottom: 28 }}>
-            Welcome to the Placement Cohort. Our team will reach out on WhatsApp within 2 hours with your onboarding details and community access.
-          </p>
-          <div style={{ background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', borderRadius: 16, padding: '18px 22px', marginBottom: 28, textAlign: 'left' }}>
-            {['WhatsApp community access within 2 hours', 'Onboarding scheduled this week', 'Resource folder shared immediately'].map((s, i) => (
-              <div key={i} style={{ display: 'flex', gap: 10, fontSize: 14, color: 'rgba(255,255,255,0.7)', marginBottom: i < 2 ? 8 : 0 }}>
-                <span style={{ color: '#4F7CFF', fontWeight: 700, flexShrink: 0 }}>→</span>{s}
-              </div>
-            ))}
-          </div>
-          <a href="/" style={{ display: 'inline-block', padding: '13px 30px', borderRadius: 100, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>Back to Home</a>
-        </div>
-      </main>
-    )
-  }
-
   return (
     <main style={{ background: '#0B0B0F', color: '#fff', fontFamily: 'var(--sans)', minHeight: '100vh', overflowX: 'hidden' }}>
       <style>{`
@@ -164,7 +95,7 @@ export default function CohortPage() {
         @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
         @keyframes slideUp{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
         .grad{background:linear-gradient(135deg,#4F7CFF,#7B61FF,#00D2FF);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 5s linear infinite}
-        .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:16px 36px;border-radius:100px;background:linear-gradient(135deg,#4F7CFF,#7B61FF);color:white;font-weight:800;font-size:16px;cursor:pointer;border:none;font-family:var(--sans);box-shadow:0 0 40px rgba(79,124,255,0.4);transition:all 0.25s}
+        .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:16px 36px;border-radius:100px;background:linear-gradient(135deg,#4F7CFF,#7B61FF);color:white;font-weight:800;font-size:16px;cursor:pointer;border:none;font-family:var(--sans);box-shadow:0 0 40px rgba(79,124,255,0.4);transition:all 0.25s;text-decoration:none}
         .btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 56px rgba(79,124,255,0.55)}
         .btn-primary:disabled{opacity:0.6;cursor:not-allowed;transform:none}
         .btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:15px 32px;border-radius:100px;background:transparent;color:rgba(255,255,255,0.8);font-weight:600;font-size:15px;cursor:pointer;border:1.5px solid rgba(255,255,255,0.18);font-family:var(--sans);transition:all 0.25s;text-decoration:none}
@@ -195,9 +126,9 @@ export default function CohortPage() {
         </a>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <a href="/book" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>Book Session</a>
-          <button onClick={handleEnroll} disabled={isEnrolling} className="btn-primary" style={{ padding: '9px 22px', fontSize: 13 }}>
-            Enroll — ₹2,500
-          </button>
+          <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ padding: '9px 22px', fontSize: 13 }}>
+            Enroll Now
+          </a>
         </div>
       </nav>
 
@@ -220,18 +151,16 @@ export default function CohortPage() {
           </p>
 
           <div className="cta-row" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 28 }}>
-            <button onClick={handleEnroll} disabled={isEnrolling} className="btn-primary" style={{ fontSize: 17, padding: '17px 40px' }}>
-              {isEnrolling
-                ? <><span style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'white', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />Opening...</>
-                : 'Enroll Now — ₹2,500 →'}
-            </button>
+            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ fontSize: 17, padding: '17px 40px' }}>
+              Apply to Enroll →
+            </a>
             <button onClick={() => setPopupOpen(true)} className="btn-outline">
               Talk to a Mentor First
             </button>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', justifyContent: 'center' }}>
-            {['300+ students placed', '50+ colleges', 'Results in 2 weeks', '🔒 Secure checkout'].map((item, i) => (
+            {['300+ students placed', '50+ colleges', 'Results in 2 weeks'].map((item, i) => (
               <span key={item} style={{ fontSize: 12, color: 'rgba(255,255,255,0.33)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 {i > 0 && <span style={{ color: 'rgba(255,255,255,0.1)' }}>·</span>}{item}
               </span>
@@ -298,26 +227,19 @@ export default function CohortPage() {
         </div>
       </section>
 
-      {/* PRICING */}
+      {/* WHAT YOU GET */}
       <section style={{ padding: '72px 24px', maxWidth: 560, margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase', color: '#4F7CFF', display: 'block', marginBottom: 10 }}>PRICING</span>
-          <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(24px,4vw,38px)', lineHeight: 1.15 }}>One payment. Lifetime access.</h2>
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase', color: '#4F7CFF', display: 'block', marginBottom: 10 }}>WHAT YOU GET</span>
+          <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(24px,4vw,38px)', lineHeight: 1.15 }}>Everything in the cohort.</h2>
         </div>
 
         <div style={{ background: '#111827', border: '1.5px solid rgba(79,124,255,0.38)', borderRadius: 26, padding: '36px 32px', position: 'relative', boxShadow: '0 0 0 1px rgba(79,124,255,0.1),0 20px 72px rgba(79,124,255,0.16)' }}>
           <div style={{ position: 'absolute', top: -1, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', borderRadius: '0 0 10px 10px', padding: '5px 18px', fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
             Placement Cohort
           </div>
-          <div style={{ marginTop: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-              <span style={{ fontSize: 52, fontWeight: 900, color: 'white', letterSpacing: -2, lineHeight: 1 }}>₹2,500</span>
-              <div>
-                <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.22)', textDecoration: 'line-through' }}>₹6,000</div>
-                <div style={{ fontSize: 11, color: '#4ade80', fontWeight: 700, background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)', padding: '2px 9px', borderRadius: 100, display: 'inline-block', marginTop: 3 }}>58% off</div>
-              </div>
-            </div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.28)', marginBottom: 26 }}>One-time · Lifetime access · No hidden fees</div>
+          <div style={{ marginTop: 26 }}>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.28)', marginBottom: 26 }}>8 weeks · Lifetime access to every resource</div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
               {['8 weekly live sessions', '50+ cold email templates', 'Resume rewrite by a mentor', 'LinkedIn DM scripts', 'Personalized company target list', 'Private WhatsApp community + direct support', 'Lifetime resource access', 'Warm introductions to target companies'].map((f, i) => (
@@ -327,15 +249,13 @@ export default function CohortPage() {
               ))}
             </div>
 
-            <button onClick={handleEnroll} disabled={isEnrolling} className="btn-primary" style={{ width: '100%', padding: '17px', fontSize: 16 }}>
-              {isEnrolling
-                ? <><span style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'white', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />Opening...</>
-                : 'Enroll Now — ₹2,500 →'}
-            </button>
-            <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>🔒 Secure checkout via Razorpay</div>
+            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ width: '100%', padding: '17px', fontSize: 16 }}>
+              Apply to Enroll →
+            </a>
+            <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>Takes 2 minutes · We reply on WhatsApp within a day</div>
             <div style={{ textAlign: 'center', marginTop: 12, padding: '9px 14px', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, fontSize: 12, color: '#6ee7b7', lineHeight: 1.6 }}>
-              Took the ₹549 strategy call in the last 30 days? It&apos;s fully credited — reply to your booking
-              confirmation email and we&apos;ll send your discounted enrollment link.
+              Took the ₹549 strategy call in the last 30 days? It&apos;s fully credited toward your cohort seat —
+              just mention it in the form.
             </div>
           </div>
         </div>
@@ -382,9 +302,9 @@ export default function CohortPage() {
             Every week without a system is a week someone else is sending the cold email you didn't.
           </p>
           <div className="cta-row" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button onClick={handleEnroll} disabled={isEnrolling} className="btn-primary" style={{ padding: '17px 40px', fontSize: 16 }}>
-              Enroll Now — ₹2,500 →
-            </button>
+            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ padding: '17px 40px', fontSize: 16 }}>
+              Apply to Enroll →
+            </a>
             <button onClick={() => setPopupOpen(true)} className="btn-outline" style={{ padding: '16px 32px', fontSize: 15 }}>
               Talk to a Mentor First
             </button>
@@ -400,9 +320,9 @@ export default function CohortPage() {
       {/* MOBILE STICKY */}
       {showSticky && (
         <div className="mobile-sticky">
-          <button onClick={handleEnroll} disabled={isEnrolling} className="btn-primary" style={{ flex: 1, padding: '13px', fontSize: 14 }}>
-            Enroll — ₹2,500
-          </button>
+          <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ flex: 1, padding: '13px', fontSize: 14 }}>
+            Enroll Now
+          </a>
           <button onClick={() => setPopupOpen(true)} className="btn-outline" style={{ flexShrink: 0, fontSize: 13, padding: '12px 18px', whiteSpace: 'nowrap' }}>
             Ask a Mentor
           </button>

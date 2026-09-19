@@ -267,7 +267,7 @@ export default function Home() {
     { q: "I'm from a tier-2 or tier-3 college. Will this actually work for me?", a: "Most of our students are from tier-2 and tier-3 colleges. Off-campus hiring is about strategy, not your college name. The tactics we teach are built specifically for students who don't get recruiters walking onto campus." },
     { q: 'What kind of roles do your students get placed in?', a: "Consulting and finance are the most common. We also see a lot of placements in Founder's Office roles at startups, and in marketing, operations, and BD at fast-growing companies." },
     { q: 'How long will it take to see results?', a: 'Most students get their first meaningful signal — a reply, a LinkedIn intro, or an interview call — within two weeks. By week four, most have at least one active conversation going.' },
-    { q: 'How much does it cost?', a: 'The 1:1 strategy session is ₹549, the Internship Cohort is ₹1,750, and the Placement Cohort is ₹2,500 — all one-time payments. And if you take the strategy session first, the full ₹549 is credited toward any cohort you join within 30 days, so trying us costs you nothing extra.' },
+    { q: 'How much does it cost?', a: 'The 1:1 strategy session is ₹549. Cohort fees are shared when you fill the enrollment form — one-time payment, no subscriptions. And if you take the strategy session first, the full ₹549 is credited toward any cohort you join within 30 days, so trying us costs you nothing extra.' },
     { q: 'How is this different from watching YouTube videos or buying a course?', a: "Personalization and accountability. We review your resume, build your specific target list, and stay with you until something moves. No generic content." },
     { q: 'What if I\'ve been scammed by a placement program before?', a: "That's a fair concern — there are a lot of programs that over-promise. We keep all our free resources fully open so you can see exactly how we think before spending anything, and you can always book a free 15-minute call first. If you want a deeper test, the ₹549 strategy session is fully credited toward a cohort if you join within 30 days — so testing us costs nothing extra." },
     { q: 'Is my payment secure?', a: "Yes — payments go through Razorpay. We never store card details." },
@@ -1186,8 +1186,8 @@ export default function Home() {
             <div style={{ fontFamily: 'var(--serif)', fontSize: 30, marginBottom: 6, lineHeight: 1.1 }}>Internship Cohort</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16, lineHeight: 1.5 }}>A 4-week live program to land your first off-campus internship in consulting, finance, or startups.</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '20px 0' }}>
-              <span style={{ fontSize: 42, fontWeight: 800, color: '#fbbf24' }}>₹1,750</span>
-              <span style={{ color: 'var(--muted)', fontSize: 14 }}>/ program</span>
+              <span style={{ fontSize: 26, fontWeight: 800, color: '#fbbf24' }}>4 weeks, live</span>
+              <span style={{ color: 'var(--muted)', fontSize: 14 }}>· small batch</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 32 }}>
               {[
@@ -1219,8 +1219,7 @@ export default function Home() {
             <div style={{ fontFamily: 'var(--serif)', fontSize: 30, marginBottom: 6, lineHeight: 1.1 }}>Placement Cohort</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16, lineHeight: 1.5 }}>An extended program with weekly accountability, live sessions, and mentor support until you&apos;re placed.</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '20px 0' }}>
-              <span style={{ fontSize: 42, fontWeight: 800, color: '#7B61FF' }}>₹2,500</span>
-              <span style={{ color: 'var(--muted)', fontSize: 14 }}>/ program</span>
+              <span style={{ fontSize: 26, fontWeight: 800, color: '#7B61FF' }}>Until you&apos;re placed</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 32 }}>
               {[
@@ -1326,7 +1325,7 @@ export default function Home() {
                   { label: 'Cold emails written with you',   yt: { kind: 'no',      text: 'DIY in the dark' },    bc: { kind: 'yes',     text: 'Drafted with mentor' },  c: { kind: 'partial', text: 'Generic templates' } },
                   { label: 'Warm intros to hiring managers', yt: { kind: 'no',      text: 'None' },               bc: { kind: 'yes',     text: 'Mentor-driven' },        c: { kind: 'no',      text: 'None' } },
                   { label: 'Weekly accountability',          yt: { kind: 'no',      text: "No one's watching" },  bc: { kind: 'yes',     text: "Until you're placed" },  c: { kind: 'no',      text: 'You + a video' } },
-                  { label: 'Total investment',               yt: { kind: 'price',   text: 'Free*' },              bc: { kind: 'price',   text: '₹549–₹2,500' },          c: { kind: 'price',   text: '₹5K–₹50K' } },
+                  { label: 'Total investment',               yt: { kind: 'price',   text: 'Free*' },              bc: { kind: 'price',   text: 'One-time fee' },          c: { kind: 'price',   text: '₹5K–₹50K' } },
                 ]
 
                 return rows.map((row, i) => (

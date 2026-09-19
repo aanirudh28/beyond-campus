@@ -160,7 +160,7 @@ export default function ProgramPage() {
             <a href="/book" className="btn-outlined" style={{ padding: '17px 36px', fontSize: 16 }}>Start with a 1:1 Session</a>
           </div>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', letterSpacing: 0.3 }}>
-            📱 WhatsApp support · 🌍 Students from 50+ colleges · 🔒 Secure checkout via Razorpay
+            📱 WhatsApp support · 🌍 Students from 50+ colleges · 🎯 Small batches
           </div>
         </div>
       </section>
@@ -354,7 +354,7 @@ export default function ProgramPage() {
       <section style={{ padding: '80px 24px', maxWidth: 1000, margin: '0 auto' }}>
         <Section>
           <div style={{ textAlign: 'center', marginBottom: 52 }}>
-            <span className="section-label">SIMPLE PRICING</span>
+            <span className="section-label">WORK WITH US</span>
             <h2 className="section-title">One decision. One investment.<br />One outcome.</h2>
           </div>
           <div className="products-row" style={{ display: 'flex', gap: 24, alignItems: 'stretch', marginBottom: 28 }}>
@@ -382,8 +382,7 @@ export default function ProgramPage() {
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16 }}>For students who want the complete system</div>
                 <div style={{ fontFamily: 'var(--serif)', fontSize: 26, lineHeight: 1.2, marginBottom: 20 }}>8-Week Placement<br />Accelerator</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-                  <span style={{ fontSize: 40, fontWeight: 800, color: '#7B61FF' }}>₹2,500</span>
-                  <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.3)', textDecoration: 'line-through' }}>₹6,000</span>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: '#7B61FF' }}>Fee shared on the form</span>
                 </div>
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', marginBottom: 28 }}>8 weeks · Live sessions</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 32 }}>
@@ -440,7 +439,7 @@ export default function ProgramPage() {
             <a href="/book" className="btn-outlined" style={{ padding: '17px 36px', fontSize: 16 }}>Start with a 1:1 Session</a>
           </div>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.28)', letterSpacing: 0.3 }}>
-            📱 WhatsApp support · 🌍 50+ colleges · 🔒 Secure checkout via Razorpay
+            📱 WhatsApp support · 🌍 50+ colleges · 🎯 Small batches
           </div>
         </Section>
       </section>
@@ -454,7 +453,7 @@ export default function ProgramPage() {
       {showMobileSticky && (
         <div className="mobile-sticky">
           <a href="/cohort" className="btn-orange" style={{ width: '100%', justifyContent: 'center', fontSize: 15 }}>
-            Join the Cohort — ₹2,500 →
+            Join the Cohort →
           </a>
         </div>
       )}

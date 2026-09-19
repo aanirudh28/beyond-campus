@@ -28,9 +28,9 @@ export default function LeadCapturePopup({ isOpen, onClose, preselectedCohort }:
   useEffect(() => {
     if (!isOpen) return
     if (preselectedCohort === 'Internship Cohort') {
-      setFormData(f => ({ ...f, interestedIn: 'Internship Cohort (₹1,750)' }))
+      setFormData(f => ({ ...f, interestedIn: 'Internship Cohort' }))
     } else if (preselectedCohort === 'Placement Cohort') {
-      setFormData(f => ({ ...f, interestedIn: 'Placement Cohort (₹2,500)' }))
+      setFormData(f => ({ ...f, interestedIn: 'Placement Cohort' }))
     } else if (preselectedCohort === 'Strategy Session') {
       setFormData(f => ({ ...f, interestedIn: '1:1 Strategy Session (₹549)' }))
     } else {
@@ -286,8 +286,8 @@ export default function LeadCapturePopup({ isOpen, onClose, preselectedCohort }:
                 >
                   <option value="">Not sure yet — help me decide</option>
                   <option value="1:1 Strategy Session (₹549)">1:1 Strategy Session (₹549)</option>
-                  <option value="Placement Cohort (₹2,500)">Placement Cohort (₹2,500)</option>
-                  <option value="Internship Cohort (₹1,750)">Internship Cohort (₹1,750)</option>
+                  <option value="Placement Cohort">Placement Cohort</option>
+                  <option value="Internship Cohort">Internship Cohort</option>
                 </select>
               </div>
 
