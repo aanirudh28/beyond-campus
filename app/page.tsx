@@ -50,6 +50,133 @@ const COMPANY_LOGOS = [
   { name: 'Snabbit',          src: '/logos/snabbit.png',          h: 13 },
 ]
 
+// Cohort 3 mentor brief — source: "Beyond Campus Mentors.pdf" carousel
+type MentorProof =
+  | { kind: 'chips'; label: string; items: string[] }
+  | { kind: 'stats'; items: { value: string; label: string }[]; chips?: string[] }
+  | { kind: 'path'; items: { org: string; note: string }[] }
+type Mentor = {
+  name: string; photo: string; role: string; meta: string; founder?: boolean; linkedin?: string
+  hook: [string, string]; bio: string; proof: MentorProof; pronoun: 'him' | 'her'; talkIf: string
+}
+const MENTORS: Mentor[] = [
+  {
+    name: 'Anirudh Agarwal', photo: '/founders/anirudh.png', role: 'Associate Consultant @ Aon', meta: 'Christ University',
+    founder: true, linkedin: 'https://www.linkedin.com/in/anirudh-agarwal-36591220b/',
+    hook: ['When you can’t tell what’s going wrong,', 'talk to Anirudh.'],
+    bio: 'Went straight from undergrad into a consulting role — off-campus. Did multiple HR internships in college, and has been through consulting, HR and VC processes. Students just call him everyone’s favourite bhaiya.',
+    proof: { kind: 'chips', label: 'Processes he’s been through', items: ['Aon', 'FSG', 'Samagra', 'Michael Page', 'KKR'] },
+    pronoun: 'him', talkIf: 'you’re applying, getting nowhere, and can’t work out why.',
+  },
+  {
+    name: 'Sanya Srivastava', photo: '/founders/sanya.png', role: 'FP&A @ Palo Alto Networks', meta: 'Christ University',
+    founder: true, linkedin: 'https://www.linkedin.com/in/sanya-srivastava-bb8806273/',
+    hook: ['A “no” isn’t the end of the road.', 'Find the next door.'],
+    bio: 'No CA, no CFA, no MBA. Placed into a role she didn’t want, she went off-campus instead and moved into core finance. She knows how to find the right hiring manager.',
+    proof: { kind: 'stats', items: [{ value: '5,000+', label: 'cold emails sent' }, { value: '300+', label: 'students mentored' }] },
+    pronoun: 'her', talkIf: 'you’re aiming for finance or corporate roles without the “right” degree.',
+  },
+  {
+    name: 'Aditya', photo: '/mentors/aditya.webp', role: 'BCG PPO · ex-Bain Capability Network', meta: 'IIM Ahmedabad',
+    hook: ['From Bain to McKinsey', 'to a BCG PPO.'],
+    bio: 'If you’re trying to break into consulting, Aditya has seen the recruiting process from more than one side.',
+    proof: { kind: 'path', items: [{ org: 'Bain', note: 'Capability Network' }, { org: 'McKinsey', note: 'Summer Analyst' }, { org: 'BCG', note: 'PPO' }] },
+    pronoun: 'him', talkIf: 'you want to know how consulting recruiting actually works.',
+  },
+  {
+    name: 'Aman', photo: '/results/aman.webp', role: 'Financial Operations @ S&P Global', meta: 'Delhi University · ex-Hike',
+    hook: ['Stop sending cold emails randomly.', 'Build a system around them.'],
+    bio: 'Automated his cold emails and built a proper outreach database — interview calls started within about a month.',
+    proof: { kind: 'chips', label: 'From his outreach tracker', items: ['S&P Global · joined', 'Zomato · offer', 'RedSeer · interview', 'Blinkit · interview', 'Aon · interview', 'Masters’ Union · interview'] },
+    pronoun: 'him', talkIf: 'your outreach feels random and you want a process you can run end-to-end.',
+  },
+  {
+    name: 'Reesa Kaur', photo: '/mentors/reesa.webp', role: 'Educational Initiatives', meta: 'St. Stephen’s College',
+    hook: ['The one who knows how to', 'make the approach work.'],
+    bio: 'You tried an approach. It isn’t working. Reesa is the one who works out exactly what to change — and why.',
+    proof: { kind: 'chips', label: 'Previously', items: ['PepsiCo', 'adidas', 'The Economic Times'] },
+    pronoun: 'her', talkIf: 'the strategy isn’t working and you need to figure out what to change.',
+  },
+  {
+    name: 'Suhani', photo: '/mentors/suhani.webp', role: 'Brand Marketing Executive @ Plum', meta: 'Symbiosis, Pune',
+    hook: ['Wanted brand marketing.', 'So she went after it.'],
+    bio: 'Landed brand marketing offers through cold emailing alone — from first outreach to offers in about a month.',
+    proof: { kind: 'stats', items: [{ value: '4+', label: 'offers via cold email' }, { value: '~1 mo', label: 'outreach to offers' }], chips: ['Plum', 'Nykaa', 'Snapdeal', 'Newme Asia'] },
+    pronoun: 'her', talkIf: 'brand marketing is the goal — especially at consumer brands.',
+  },
+]
+
+const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
+  <article className="mentor-card" data-reveal style={{ transitionDelay: `${(i % 3) * 0.08}s` }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 24, marginBottom: 22 }}>
+      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.3)' }}>Nº 0{i + 1}</span>
+      {m.founder && <span className="mentor-badge">Co-founder</span>}
+    </div>
+
+    <h3 style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 400, lineHeight: 1.3, color: 'white', margin: '0 0 24px' }}>
+      {m.hook[0]} <em style={{ color: '#93BBFF' }}>{m.hook[1]}</em>
+    </h3>
+
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+      <Image src={m.photo} alt={m.name} width={56} height={56} quality={80} style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, boxShadow: '0 0 0 3px rgba(79,124,255,0.18)' }} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 16, fontWeight: 700, color: 'white' }}>{m.name}</span>
+          {m.linkedin && (
+            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} className="mentor-li">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+            </a>
+          )}
+        </div>
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginTop: 2 }}>{m.role}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)', marginTop: 1 }}>{m.meta}</div>
+      </div>
+    </div>
+
+    <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.58)', lineHeight: 1.75, margin: '0 0 22px' }}>{m.bio}</p>
+
+    <div style={{ marginBottom: 24 }}>
+      {m.proof.kind === 'chips' && (
+        <>
+          <div className="mentor-label">{m.proof.label}</div>
+          <div className="mentor-chips">{m.proof.items.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>
+        </>
+      )}
+      {m.proof.kind === 'stats' && (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: m.proof.chips ? 14 : 0 }}>
+            {m.proof.items.map(s => (
+              <div key={s.label} style={{ borderLeft: '2px solid rgba(79,124,255,0.45)', paddingLeft: 12 }}>
+                <div style={{ fontFamily: 'var(--serif)', fontSize: 26, color: 'white', lineHeight: 1.1 }}>{s.value}</div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 4 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+          {m.proof.chips && <div className="mentor-chips">{m.proof.chips.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>}
+        </>
+      )}
+      {m.proof.kind === 'path' && (
+        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+          {m.proof.items.map((p, j, arr) => (
+            <div key={p.org} style={{ flex: 1, position: 'relative' }}>
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, border: '2px solid #4F7CFF', background: j === arr.length - 1 ? '#4F7CFF' : 'transparent' }} />
+                {j < arr.length - 1 && <span style={{ flex: 1, height: 1, background: 'rgba(79,124,255,0.4)' }} />}
+              </div>
+              <div style={{ fontFamily: 'var(--serif)', fontSize: 18, color: 'white' }}>{p.org}</div>
+              <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.42)', marginTop: 2, paddingRight: 8 }}>{p.note}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div style={{ marginTop: 'auto', paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: 13.5, lineHeight: 1.6, color: 'rgba(255,255,255,0.78)' }}>
+      <em style={{ fontFamily: 'var(--serif)', color: '#93BBFF', fontSize: 15 }}>Talk to {m.pronoun} if</em> {m.talkIf}
+    </div>
+  </article>
+)
+
 const TRUST_ITEMS = ['Personalized Mentorship', 'Weekly Accountability', 'Resume & LinkedIn Reviews', 'Internship & Placement Support']
 
 const TrustStrip = () => (
@@ -437,8 +564,27 @@ export default function Home() {
         @media(max-width:900px) { .nav-links .nav-hide-mobile { display: none; } }
         .nav-links .nav-show-mobile { display: none; }
         @media(max-width:900px) { .nav-links .nav-show-mobile { display: inline; } }
+        @media(max-width:480px) {
+          .sticky-nav, .sticky-nav.scrolled { padding-left: 14px; padding-right: 14px; }
+          .nav-links { gap: 12px; }
+          .nav-logo { font-size: 19px !important; }
+          .sticky-nav .btn-primary { padding: 9px 14px !important; font-size: 13px !important; white-space: nowrap; }
+        }
+        @media(max-width:380px) { .nav-free { display: none; } }
         html { scroll-behavior: smooth; }
         #mentors { scroll-margin-top: 80px; }
+        .mentor-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+        @media(max-width:1020px) { .mentor-grid { grid-template-columns:repeat(2, 1fr); } }
+        @media(max-width:660px) { .mentor-grid { grid-template-columns:1fr; } }
+        .mentor-card { display:flex; flex-direction:column; padding:30px 28px 26px; border-radius:24px; background:linear-gradient(165deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012)); border:1px solid rgba(255,255,255,0.07); transition:border-color .25s, transform .25s; }
+        .mentor-card:hover { border-color:rgba(79,124,255,0.35); transform:translateY(-3px); }
+        .mentor-badge { font-family:var(--mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#93BBFF; padding:4px 10px; border-radius:100px; background:rgba(79,124,255,0.12); border:1px solid rgba(79,124,255,0.28); }
+        .mentor-li { display:inline-flex; color:rgba(255,255,255,0.4); transition:color .2s; }
+        .mentor-li:hover { color:#93BBFF; }
+        .mentor-label { font-family:var(--mono); font-size:10px; letter-spacing:1.8px; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:10px; }
+        .mentor-chips { display:flex; flex-wrap:wrap; gap:6px; }
+        .mentor-chips span { padding:4px 11px; border-radius:100px; font-size:12px; font-weight:600; color:rgba(255,255,255,0.65); border:1px solid rgba(255,255,255,0.1); }
+        .mentor-chips span.on { background:#4F7CFF; border-color:#4F7CFF; color:white; }
 
         .logo-strip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px 36px; max-width: 980px; margin: 0 auto; }
         .logo-item { display: inline-flex; align-items: center; flex-shrink: 0; filter: brightness(0) invert(1); opacity: 0.5; transition: opacity 0.25s ease, transform 0.25s ease; }
@@ -493,7 +639,7 @@ export default function Home() {
       {/* NAV — one primary action; everything else is quiet */}
       <nav className={`sticky-nav${scrollY > 40 ? ' scrolled' : ''}`}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-          <span style={{ fontFamily: 'var(--serif)', fontSize: 22, letterSpacing: -0.5 }}>
+          <span className="nav-logo" style={{ fontFamily: 'var(--serif)', fontSize: 22, letterSpacing: -0.5 }}>
             Beyond<span style={{ color: 'var(--blue)' }}>Campus</span>
           </span>
           <span className="nav-hide-mobile" style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: 2, color: 'rgba(255,255,255,0.3)' }}>EST. 2026</span>
@@ -568,7 +714,7 @@ export default function Home() {
             Lost? Let&apos;s talk →
           </button>
           <a href="/resources/resume-roast" className="btn-primary" style={{ padding: '10px 22px', fontSize: 14, fontFamily: 'inherit' }} onClick={cta('roast', 'nav')}>
-            <span>🔥 Free Resume Roast</span>
+            <span>🔥 <span className="nav-free">Free </span>Resume Roast</span>
           </a>
         </div>
       </nav>
@@ -1095,76 +1241,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ───────────────── Nº 05 — THE PEOPLE ───────────────── */}
-      <section id="mentors" style={{ padding: '110px 24px', maxWidth: 1000, margin: '0 auto' }}>
-        <Ledger no="Nº 05" label="The people" />
+      {/* ───────────────── Nº 05 — THE MENTORS ───────────────── */}
+      <section id="mentors" style={{ padding: '110px 24px', maxWidth: 1160, margin: '0 auto' }}>
+        <Ledger no="Nº 05" label="The mentors · Cohort 3" />
         <h2 className="section-title" data-reveal style={{ marginBottom: 12 }}>
-          Built by people who&apos;ve been<br /><em>exactly where you are</em>
+          Meet the mentors<br /><em>behind Cohort 3</em>
         </h2>
-        <p data-reveal style={{ color: 'var(--muted)', fontSize: 16, maxWidth: 520, lineHeight: 1.8, marginBottom: 56 }}>
-          No professors. No career coaches who&apos;ve never applied. Just two people who cracked
-          off-campus hiring — and built a system so you don&apos;t have to figure it out alone.
+        <p data-reveal style={{ color: 'var(--muted)', fontSize: 16, maxWidth: 560, lineHeight: 1.8, marginBottom: 56 }}>
+          Six people who&apos;ve navigated the off-campus market themselves. No professors, no career
+          coaches who&apos;ve never applied. Pick the one whose story looks most like yours.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 20, marginBottom: 56 }}>
-          {/* Founder 1 */}
-          <div data-reveal style={{ padding: 2, borderRadius: 32, background: 'linear-gradient(145deg, rgba(79,70,229,0.6) 0%, rgba(123,97,255,0.25) 50%, rgba(255,255,255,0.04) 100%)' }}>
-            <div style={{ background: 'linear-gradient(160deg, #131020 0%, #0c0b15 100%)', borderRadius: 30, padding: '44px 40px', height: '100%', position: 'relative', overflow: 'hidden' }}>
-              <div style={{ position: 'absolute', top: -100, left: -60, width: 260, height: 260, background: 'radial-gradient(circle, rgba(79,70,229,0.2) 0%, transparent 70%)', pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', top: 16, right: 24, fontFamily: 'var(--serif)', fontSize: 140, lineHeight: 1, color: 'rgba(79,70,229,0.07)', userSelect: 'none', pointerEvents: 'none' }}>&ldquo;</div>
-              <Image src="/founders/anirudh.png" alt="Anirudh Agarwal" width={84} height={84} quality={80} style={{ width: 84, height: 84, borderRadius: '50%', objectFit: 'cover', marginBottom: 24, boxShadow: '0 0 0 5px rgba(79,70,229,0.18), 0 0 40px rgba(79,70,229,0.28)', display: 'block' }} />
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 26, fontWeight: 400, color: 'white', marginBottom: 10, lineHeight: 1.2 }}>Anirudh Agarwal</div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 14px', background: 'rgba(79,70,229,0.18)', border: '1px solid rgba(79,70,229,0.35)', borderRadius: 100, fontSize: 12, fontWeight: 700, color: '#a5b4fc', marginBottom: 6 }}>
-                <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#a5b4fc', display: 'inline-block' }} />
-                Associate Consultant @ Aon
-              </div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 28 }}>Christ University, Bangalore</div>
-              <div style={{ height: 1, background: 'linear-gradient(90deg, rgba(79,70,229,0.4), rgba(123,97,255,0.15), transparent)', marginBottom: 28 }} />
-              <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', lineHeight: 1.85, marginBottom: 28, position: 'relative', zIndex: 1 }}>
-                Cracked consulting off-campus straight after his undergrad. Spent months figuring out what actually gets you interviews — then wrote it down so you don&apos;t have to.
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-                {['Consulting', 'Off-Campus Strategy', 'Cold Outreach'].map(tag => (
-                  <span key={tag} style={{ padding: '5px 13px', background: 'rgba(79,70,229,0.12)', border: '1px solid rgba(79,70,229,0.22)', borderRadius: 100, fontSize: 12, color: '#a5b4fc', fontWeight: 600 }}>{tag}</span>
-                ))}
-              </div>
-              <a href="https://www.linkedin.com/in/anirudh-agarwal-36591220b/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', background: 'rgba(79,70,229,0.14)', border: '1px solid rgba(79,70,229,0.3)', borderRadius: 12, fontSize: 13, color: '#a5b4fc', fontWeight: 600 }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-                View LinkedIn
-              </a>
-            </div>
-          </div>
-
-          {/* Founder 2 */}
-          <div data-reveal style={{ transitionDelay: '0.12s', padding: 2, borderRadius: 32, background: 'linear-gradient(145deg, rgba(6,182,212,0.5) 0%, rgba(8,145,178,0.2) 50%, rgba(255,255,255,0.04) 100%)' }}>
-            <div style={{ background: 'linear-gradient(160deg, #0a1418 0%, #0b0f14 100%)', borderRadius: 30, padding: '44px 40px', height: '100%', position: 'relative', overflow: 'hidden' }}>
-              <div style={{ position: 'absolute', top: -100, left: -60, width: 260, height: 260, background: 'radial-gradient(circle, rgba(6,182,212,0.18) 0%, transparent 70%)', pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', top: 16, right: 24, fontFamily: 'var(--serif)', fontSize: 140, lineHeight: 1, color: 'rgba(6,182,212,0.07)', userSelect: 'none', pointerEvents: 'none' }}>&ldquo;</div>
-              <Image src="/founders/sanya.png" alt="Sanya Srivastava" width={84} height={84} quality={80} style={{ width: 84, height: 84, borderRadius: '50%', objectFit: 'cover', marginBottom: 24, boxShadow: '0 0 0 5px rgba(6,182,212,0.15), 0 0 40px rgba(6,182,212,0.22)', display: 'block' }} />
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 26, fontWeight: 400, color: 'white', marginBottom: 10, lineHeight: 1.2 }}>Sanya Srivastava</div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 14px', background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.3)', borderRadius: 100, fontSize: 12, fontWeight: 700, color: '#67e8f9', marginBottom: 6 }}>
-                <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#67e8f9', display: 'inline-block' }} />
-                FP&amp;A @ Palo Alto Networks
-              </div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 28 }}>Finance · Corporate Strategy</div>
-              <div style={{ height: 1, background: 'linear-gradient(90deg, rgba(6,182,212,0.4), rgba(8,145,178,0.15), transparent)', marginBottom: 28 }} />
-              <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', lineHeight: 1.85, marginBottom: 28, position: 'relative', zIndex: 1 }}>
-                Built a career in finance and corporate strategy at a global tech company — without the &ldquo;right&rdquo; pedigree. Knows exactly what finance and strategy roles look for, and how to get there when no one hands you a roadmap.
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-                {['Finance', 'FP&A', 'Corporate Strategy'].map(tag => (
-                  <span key={tag} style={{ padding: '5px 13px', background: 'rgba(6,182,212,0.1)', border: '1px solid rgba(6,182,212,0.22)', borderRadius: 100, fontSize: 12, color: '#67e8f9', fontWeight: 600 }}>{tag}</span>
-                ))}
-              </div>
-              <a href="https://www.linkedin.com/in/sanya-srivastava-bb8806273/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', background: 'rgba(6,182,212,0.1)', border: '1px solid rgba(6,182,212,0.25)', borderRadius: 12, fontSize: 13, color: '#67e8f9', fontWeight: 600 }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-                View LinkedIn
-              </a>
-            </div>
-          </div>
+        <div className="mentor-grid">
+          {MENTORS.map((m, i) => <MentorCard key={m.name} m={m} i={i} />)}
         </div>
 
-        <div data-reveal style={{ textAlign: 'center', padding: '0 16px' }}>
+        <div data-reveal style={{ textAlign: 'center', padding: '64px 16px 0' }}>
           <p style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(20px, 3vw, 28px)', color: 'rgba(255,255,255,0.82)', lineHeight: 1.55, fontStyle: 'italic', maxWidth: 600, margin: '0 auto' }}>
             &ldquo;We built this because the system wasn&apos;t built for us.<br />Now it&apos;s built for you.&rdquo;
           </p>
