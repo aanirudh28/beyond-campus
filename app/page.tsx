@@ -52,8 +52,9 @@ const COMPANY_LOGOS = [
 
 // Cohort 3 mentor brief — source: "Beyond Campus Mentors.pdf" carousel
 type MentorProof =
-  | { kind: 'chips'; label: string; items: string[] }
-  | { kind: 'stats'; items: { value: string; label: string }[]; chips?: string[] }
+  | { kind: 'chips'; label: string; items: string[]; highlight?: number }
+  | { kind: 'stats'; items: { value: string; label: string }[]; chips?: string[]; chipsLabel?: string }
+  | { kind: 'tracker'; label: string; rows: { org: string; outcome: 'Joined' | 'Offer' | 'Interview call' }[] }
   | { kind: 'path'; items: { org: string; note: string }[] }
 type Mentor = {
   name: string; photo: string; role: string; meta: string; founder?: boolean; linkedin?: string
@@ -64,8 +65,8 @@ const MENTORS: Mentor[] = [
     name: 'Anirudh Agarwal', photo: '/founders/anirudh.png', role: 'Associate Consultant @ Aon', meta: 'Christ University',
     founder: true, linkedin: 'https://www.linkedin.com/in/anirudh-agarwal-36591220b/',
     hook: ['When you can’t tell what’s going wrong,', 'talk to Anirudh.'],
-    bio: 'Went straight from undergrad into a consulting role — off-campus. Did multiple HR internships in college, and has been through consulting, HR and VC processes. Students just call him everyone’s favourite bhaiya.',
-    proof: { kind: 'chips', label: 'Processes he’s been through', items: ['Aon', 'FSG', 'Samagra', 'Michael Page', 'KKR'] },
+    bio: 'His thing is diagnosis, not generic advice. Anirudh figures out exactly what’s not working in your approach, then how to fix it.',
+    proof: { kind: 'chips', label: 'A few notable mentee calls, among others', items: ['Deloitte', 'EY', 'KPMG', 'BCN', 'BCG', 'FSG', 'Samagra', 'Everest Group', 'NRI'], highlight: 3 },
     pronoun: 'him', talkIf: 'you’re applying, getting nowhere, and can’t work out why.',
   },
   {
@@ -86,8 +87,14 @@ const MENTORS: Mentor[] = [
   {
     name: 'Aman', photo: '/results/aman.webp', role: 'Financial Operations @ S&P Global', meta: 'Delhi University · ex-Hike',
     hook: ['Stop sending cold emails randomly.', 'Build a system around them.'],
-    bio: 'Automated his cold emails and built a proper outreach database — interview calls started within about a month.',
-    proof: { kind: 'chips', label: 'From his outreach tracker', items: ['S&P Global · joined', 'Zomato · offer', 'RedSeer · interview', 'Blinkit · interview', 'Aon · interview', 'Masters’ Union · interview'] },
+    bio: 'Automated his cold emails and built a proper outreach database. The calls followed within about a month.',
+    proof: { kind: 'tracker', label: 'From his outreach tracker', rows: [
+      { org: 'S&P Global', outcome: 'Joined' },
+      { org: 'Zomato · Hyperpure', outcome: 'Offer' },
+      { org: 'RegisterKaro · Masters’ Union', outcome: 'Offer' },
+      { org: 'RedSeer · Blinkit · Aon', outcome: 'Interview call' },
+      { org: 'Google Operations Center', outcome: 'Interview call' },
+    ] },
     pronoun: 'him', talkIf: 'your outreach feels random and you want a process you can run end-to-end.',
   },
   {
@@ -101,8 +108,8 @@ const MENTORS: Mentor[] = [
     name: 'Suhani', photo: '/mentors/suhani.webp', role: 'Brand Marketing Executive @ Plum', meta: 'Symbiosis, Pune',
     hook: ['Wanted brand marketing.', 'So she went after it.'],
     bio: 'Landed brand marketing offers through cold emailing alone — from first outreach to offers in about a month.',
-    proof: { kind: 'stats', items: [{ value: '4+', label: 'offers via cold email' }, { value: '~1 mo', label: 'outreach to offers' }], chips: ['Plum', 'Nykaa', 'Snapdeal', 'Newme Asia'] },
-    pronoun: 'her', talkIf: 'brand marketing is the goal — especially at consumer brands.',
+    proof: { kind: 'stats', items: [{ value: '4+', label: 'offers via cold email' }, { value: '~1 mo', label: 'outreach to offers' }], chips: ['Plum', 'Nykaa', 'Snapdeal', 'Newme Asia'], chipsLabel: 'Joined · other offers & opportunities' },
+    pronoun: 'her', talkIf: 'brand marketing is the goal, especially at consumer brands.',
   },
 ]
 
@@ -139,7 +146,7 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
       {m.proof.kind === 'chips' && (
         <>
           <div className="mentor-label">{m.proof.label}</div>
-          <div className="mentor-chips">{m.proof.items.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>
+          <div className="mentor-chips">{m.proof.items.map((c, j) => <span key={c} className={j < (m.proof.kind === 'chips' ? m.proof.highlight ?? 1 : 1) ? 'on' : ''}>{c}</span>)}</div>
         </>
       )}
       {m.proof.kind === 'stats' && (
@@ -152,7 +159,21 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
               </div>
             ))}
           </div>
+          {m.proof.chipsLabel && <div className="mentor-label">{m.proof.chipsLabel}</div>}
           {m.proof.chips && <div className="mentor-chips">{m.proof.chips.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>}
+        </>
+      )}
+      {m.proof.kind === 'tracker' && (
+        <>
+          <div className="mentor-label">{m.proof.label}</div>
+          <div className="mentor-tracker">
+            {m.proof.rows.map(r => (
+              <div key={r.org}>
+                <span>{r.org}</span>
+                <span className={`mt-pill mt-${r.outcome === 'Joined' ? 'joined' : r.outcome === 'Offer' ? 'offer' : 'call'}`}>{r.outcome}</span>
+              </div>
+            ))}
+          </div>
         </>
       )}
       {m.proof.kind === 'path' && (
@@ -585,6 +606,13 @@ export default function Home() {
         .mentor-chips { display:flex; flex-wrap:wrap; gap:6px; }
         .mentor-chips span { padding:4px 11px; border-radius:100px; font-size:12px; font-weight:600; color:rgba(255,255,255,0.65); border:1px solid rgba(255,255,255,0.1); }
         .mentor-chips span.on { background:#4F7CFF; border-color:#4F7CFF; color:white; }
+        .mentor-tracker { border:1px solid rgba(255,255,255,0.08); border-radius:14px; overflow:hidden; }
+        .mentor-tracker > div { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.78); }
+        .mentor-tracker > div + div { border-top:1px solid rgba(255,255,255,0.06); }
+        .mt-pill { flex-shrink:0; font-size:10.5px; font-weight:700; padding:2px 9px; border-radius:100px; white-space:nowrap; }
+        .mt-joined { background:#4F7CFF; color:white; }
+        .mt-offer { border:1px solid rgba(147,187,255,0.6); color:#93BBFF; }
+        .mt-call { background:rgba(255,255,255,0.07); color:rgba(255,255,255,0.6); }
 
         .logo-strip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px 36px; max-width: 980px; margin: 0 auto; }
         .logo-item { display: inline-flex; align-items: center; flex-shrink: 0; filter: brightness(0) invert(1); opacity: 0.5; transition: opacity 0.25s ease, transform 0.25s ease; }
