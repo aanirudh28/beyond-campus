@@ -435,6 +435,10 @@ export default function Home() {
         .sticky-nav.scrolled { background: rgba(11,11,15,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.06); padding: 14px 40px; }
         .nav-links { display: flex; align-items: center; gap: 22px; }
         @media(max-width:900px) { .nav-links .nav-hide-mobile { display: none; } }
+        .nav-links .nav-show-mobile { display: none; }
+        @media(max-width:900px) { .nav-links .nav-show-mobile { display: inline; } }
+        html { scroll-behavior: smooth; }
+        #mentors { scroll-margin-top: 80px; }
 
         .logo-strip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px 36px; max-width: 980px; margin: 0 auto; }
         .logo-item { display: inline-flex; align-items: center; flex-shrink: 0; filter: brightness(0) invert(1); opacity: 0.5; transition: opacity 0.25s ease, transform 0.25s ease; }
@@ -548,6 +552,12 @@ export default function Home() {
           <a href="#programs" className="nav-hide-mobile" style={{ padding: '10px 4px', fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.7)', transition: 'color 0.2s' }}
             onMouseEnter={e => (e.currentTarget.style.color = 'white')}
             onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}>Cohorts</a>
+          <a href="#mentors" onClick={cta('mentors', 'nav')} style={{ padding: '10px 4px', fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.7)', transition: 'color 0.2s', whiteSpace: 'nowrap' }}
+            onMouseEnter={e => (e.currentTarget.style.color = 'white')}
+            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}>
+            <span className="nav-hide-mobile">Check your mentors</span>
+            <span className="nav-show-mobile">Mentors</span>
+          </a>
           <a href="/dashboard" className="nav-hide-mobile" style={{ padding: '10px 4px', fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.7)', transition: 'color 0.2s' }}
             onMouseEnter={e => (e.currentTarget.style.color = 'white')}
             onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}>Dashboard</a>
@@ -1086,7 +1096,7 @@ export default function Home() {
       </section>
 
       {/* ───────────────── Nº 05 — THE PEOPLE ───────────────── */}
-      <section style={{ padding: '110px 24px', maxWidth: 1000, margin: '0 auto' }}>
+      <section id="mentors" style={{ padding: '110px 24px', maxWidth: 1000, margin: '0 auto' }}>
         <Ledger no="Nº 05" label="The people" />
         <h2 className="section-title" data-reveal style={{ marginBottom: 12 }}>
           Built by people who&apos;ve been<br /><em>exactly where you are</em>
