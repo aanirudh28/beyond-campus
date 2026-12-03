@@ -50,7 +50,7 @@ const COMPANY_LOGOS = [
   { name: 'Snabbit',          src: '/logos/snabbit.png',          h: 13 },
 ]
 
-// Cohort 3 mentor brief — source: "Beyond Campus Mentors.pdf" carousel
+// Mentor brief — source: "Beyond Campus Mentors.pdf" carousel
 type MentorProof =
   | { kind: 'chips'; label: string; items: string[]; highlight?: number }
   | { kind: 'stats'; items: { value: string; label: string }[]; chips?: string[]; chipsLabel?: string }
@@ -115,85 +115,82 @@ const MENTORS: Mentor[] = [
 
 const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
   <article className="mentor-card" data-reveal style={{ transitionDelay: `${(i % 3) * 0.08}s` }}>
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 24, marginBottom: 22 }}>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.3)' }}>Nº 0{i + 1}</span>
-      {m.founder && <span className="mentor-badge">Co-founder</span>}
-    </div>
-
-    <h3 style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 400, lineHeight: 1.3, color: 'white', margin: '0 0 24px' }}>
-      {m.hook[0]} <em style={{ color: '#93BBFF' }}>{m.hook[1]}</em>
-    </h3>
-
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-      <Image src={m.photo} alt={m.name} width={56} height={56} quality={80} style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, boxShadow: '0 0 0 3px rgba(79,124,255,0.18)' }} />
-      <div style={{ minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 16, fontWeight: 700, color: 'white' }}>{m.name}</span>
-          {m.linkedin && (
-            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} className="mentor-li">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-            </a>
-          )}
+    <div className="mentor-inner">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div className="mentor-avatar">
+          <Image src={m.photo} alt={m.name} width={68} height={68} quality={85} />
         </div>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginTop: 2 }}>{m.role}</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)', marginTop: 1 }}>{m.meta}</div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontFamily: 'var(--serif)', fontSize: 22, color: 'white', lineHeight: 1.15 }}>{m.name}</span>
+            {m.linkedin && (
+              <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} className="mentor-li">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+              </a>
+            )}
+          </div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.78)', marginTop: 5 }}>{m.role}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{m.meta}</div>
+        </div>
       </div>
-    </div>
 
-    <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.58)', lineHeight: 1.75, margin: '0 0 22px' }}>{m.bio}</p>
+      <h3 className="mentor-hook">{m.hook[0]} <em>{m.hook[1]}</em></h3>
+      <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.56)', lineHeight: 1.75, margin: '0 0 22px' }}>{m.bio}</p>
 
-    <div style={{ marginBottom: 24 }}>
-      {m.proof.kind === 'chips' && (
-        <>
-          <div className="mentor-label">{m.proof.label}</div>
-          <div className="mentor-chips">{m.proof.items.map((c, j) => <span key={c} className={j < (m.proof.kind === 'chips' ? m.proof.highlight ?? 1 : 1) ? 'on' : ''}>{c}</span>)}</div>
-        </>
-      )}
-      {m.proof.kind === 'stats' && (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: m.proof.chips ? 14 : 0 }}>
-            {m.proof.items.map(s => (
-              <div key={s.label} style={{ borderLeft: '2px solid rgba(79,124,255,0.45)', paddingLeft: 12 }}>
-                <div style={{ fontFamily: 'var(--serif)', fontSize: 26, color: 'white', lineHeight: 1.1 }}>{s.value}</div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 4 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-          {m.proof.chipsLabel && <div className="mentor-label">{m.proof.chipsLabel}</div>}
-          {m.proof.chips && <div className="mentor-chips">{m.proof.chips.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>}
-        </>
-      )}
-      {m.proof.kind === 'tracker' && (
-        <>
-          <div className="mentor-label">{m.proof.label}</div>
-          <div className="mentor-tracker">
-            {m.proof.rows.map(r => (
-              <div key={r.org}>
-                <span>{r.org}</span>
-                <span className={`mt-pill mt-${r.outcome === 'Joined' ? 'joined' : r.outcome === 'Offer' ? 'offer' : 'call'}`}>{r.outcome}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {m.proof.kind === 'path' && (
-        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-          {m.proof.items.map((p, j, arr) => (
-            <div key={p.org} style={{ flex: 1, position: 'relative' }}>
-              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, border: '2px solid #4F7CFF', background: j === arr.length - 1 ? '#4F7CFF' : 'transparent' }} />
-                {j < arr.length - 1 && <span style={{ flex: 1, height: 1, background: 'rgba(79,124,255,0.4)' }} />}
-              </div>
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 18, color: 'white' }}>{p.org}</div>
-              <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.42)', marginTop: 2, paddingRight: 8 }}>{p.note}</div>
+      <div style={{ marginBottom: 24 }}>
+        {m.proof.kind === 'chips' && (
+          <>
+            <div className="mentor-label">{m.proof.label}</div>
+            <div className="mentor-chips">{m.proof.items.map((c, j) => <span key={c} className={j < (m.proof.kind === 'chips' ? m.proof.highlight ?? 1 : 1) ? 'on' : ''}>{c}</span>)}</div>
+          </>
+        )}
+        {m.proof.kind === 'stats' && (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: m.proof.chips ? 18 : 0 }}>
+              {m.proof.items.map(s => (
+                <div key={s.label} className="mentor-stat">
+                  <div style={{ fontFamily: 'var(--serif)', fontSize: 28, color: 'white', lineHeight: 1.05 }}>{s.value}</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 6 }}>{s.label}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
-    </div>
+            {m.proof.chipsLabel && <div className="mentor-label">{m.proof.chipsLabel}</div>}
+            {m.proof.chips && <div className="mentor-chips">{m.proof.chips.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>}
+          </>
+        )}
+        {m.proof.kind === 'tracker' && (
+          <>
+            <div className="mentor-label">{m.proof.label}</div>
+            <div className="mentor-tracker">
+              {m.proof.rows.map(r => (
+                <div key={r.org}>
+                  <span>{r.org}</span>
+                  <span className={`mt-pill mt-${r.outcome === 'Joined' ? 'joined' : r.outcome === 'Offer' ? 'offer' : 'call'}`}>{r.outcome}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {m.proof.kind === 'path' && (
+          <div className="mentor-stat" style={{ display: 'flex', alignItems: 'flex-start', padding: '16px 16px 14px' }}>
+            {m.proof.items.map((p, j, arr) => (
+              <div key={p.org} style={{ flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, border: '2px solid #7B8CFF', background: j === arr.length - 1 ? 'linear-gradient(135deg,#4F7CFF,#7B61FF)' : 'transparent', boxShadow: j === arr.length - 1 ? '0 0 12px rgba(123,97,255,0.7)' : 'none' }} />
+                  {j < arr.length - 1 && <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, rgba(123,140,255,0.6), rgba(123,140,255,0.2))' }} />}
+                </div>
+                <div style={{ fontFamily: 'var(--serif)', fontSize: 18, color: 'white' }}>{p.org}</div>
+                <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.42)', marginTop: 2, paddingRight: 8 }}>{p.note}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
-    <div style={{ marginTop: 'auto', paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.07)', fontSize: 13.5, lineHeight: 1.6, color: 'rgba(255,255,255,0.78)' }}>
-      <em style={{ fontFamily: 'var(--serif)', color: '#93BBFF', fontSize: 15 }}>Talk to {m.pronoun} if</em> {m.talkIf}
+      <div className="mentor-talk">
+        <span className="mentor-talk-k">Talk to {m.pronoun} if</span>
+        {m.talkIf}
+      </div>
     </div>
   </article>
 )
@@ -597,20 +594,27 @@ export default function Home() {
         .mentor-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
         @media(max-width:1020px) { .mentor-grid { grid-template-columns:repeat(2, 1fr); } }
         @media(max-width:660px) { .mentor-grid { grid-template-columns:1fr; } }
-        .mentor-card { display:flex; flex-direction:column; padding:30px 28px 26px; border-radius:24px; background:linear-gradient(165deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012)); border:1px solid rgba(255,255,255,0.07); transition:border-color .25s, transform .25s; }
-        .mentor-card:hover { border-color:rgba(79,124,255,0.35); transform:translateY(-3px); }
-        .mentor-badge { font-family:var(--mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#93BBFF; padding:4px 10px; border-radius:100px; background:rgba(79,124,255,0.12); border:1px solid rgba(79,124,255,0.28); }
-        .mentor-li { display:inline-flex; color:rgba(255,255,255,0.4); transition:color .2s; }
+        .mentor-card { padding:1px; border-radius:26px; background:linear-gradient(155deg, rgba(123,97,255,0.55), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0.04) 62%, rgba(79,124,255,0.35)); box-shadow:0 24px 60px -30px rgba(0,0,0,0.8); transition:transform .3s ease, box-shadow .3s ease; }
+        .mentor-card:hover { transform:translateY(-4px); box-shadow:0 30px 70px -28px rgba(79,124,255,0.35); }
+        .mentor-inner { height:100%; display:flex; flex-direction:column; padding:28px 26px 24px; border-radius:25px; background:radial-gradient(120% 55% at 0% 0%, rgba(79,124,255,0.13), transparent 60%), radial-gradient(90% 40% at 100% 100%, rgba(123,97,255,0.08), transparent 70%), #0f1017; }
+        .mentor-avatar { flex-shrink:0; width:74px; height:74px; padding:3px; border-radius:50%; background:linear-gradient(135deg, #4F7CFF, #7B61FF 60%, #B794FF); box-shadow:0 0 28px rgba(123,97,255,0.35); }
+        .mentor-avatar img { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; border:3px solid #0f1017; }
+        .mentor-hook { font-family:var(--serif); font-size:20px; font-weight:400; line-height:1.35; color:rgba(255,255,255,0.94); margin:24px 0 12px; }
+        .mentor-hook em { background:linear-gradient(90deg, #93BBFF, #B9A6FF); -webkit-background-clip:text; background-clip:text; color:transparent; }
+        .mentor-li { display:inline-flex; color:rgba(255,255,255,0.35); transition:color .2s; }
         .mentor-li:hover { color:#93BBFF; }
-        .mentor-label { font-family:var(--mono); font-size:10px; letter-spacing:1.8px; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:10px; }
-        .mentor-chips { display:flex; flex-wrap:wrap; gap:6px; }
-        .mentor-chips span { padding:4px 11px; border-radius:100px; font-size:12px; font-weight:600; color:rgba(255,255,255,0.65); border:1px solid rgba(255,255,255,0.1); }
-        .mentor-chips span.on { background:#4F7CFF; border-color:#4F7CFF; color:white; }
-        .mentor-tracker { border:1px solid rgba(255,255,255,0.08); border-radius:14px; overflow:hidden; }
-        .mentor-tracker > div { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.78); }
-        .mentor-tracker > div + div { border-top:1px solid rgba(255,255,255,0.06); }
+        .mentor-label { font-size:10.5px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:rgba(255,255,255,0.38); margin-bottom:10px; }
+        .mentor-chips { display:flex; flex-wrap:wrap; gap:7px; }
+        .mentor-chips span { padding:5px 12px; border-radius:100px; font-size:12px; font-weight:600; color:rgba(255,255,255,0.72); background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.07); }
+        .mentor-chips span.on { background:linear-gradient(135deg, #4F7CFF, #7B61FF); border-color:transparent; color:white; box-shadow:0 4px 14px -4px rgba(79,124,255,0.6); }
+        .mentor-stat { padding:14px 16px; border-radius:16px; background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.06); }
+        .mentor-tracker { border-radius:16px; overflow:hidden; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); }
+        .mentor-tracker > div { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.8); }
+        .mentor-tracker > div + div { border-top:1px solid rgba(255,255,255,0.05); }
+        .mentor-talk { margin-top:auto; padding:14px 16px; border-radius:16px; background:linear-gradient(135deg, rgba(79,124,255,0.12), rgba(123,97,255,0.07)); border:1px solid rgba(123,140,255,0.18); font-size:13.5px; line-height:1.6; color:rgba(255,255,255,0.82); }
+        .mentor-talk-k { display:block; font-family:var(--serif); font-style:italic; font-size:15px; color:#A5B8FF; margin-bottom:2px; }
         .mt-pill { flex-shrink:0; font-size:10.5px; font-weight:700; padding:2px 9px; border-radius:100px; white-space:nowrap; }
-        .mt-joined { background:#4F7CFF; color:white; }
+        .mt-joined { background:linear-gradient(135deg,#4F7CFF,#7B61FF); color:white; }
         .mt-offer { border:1px solid rgba(147,187,255,0.6); color:#93BBFF; }
         .mt-call { background:rgba(255,255,255,0.07); color:rgba(255,255,255,0.6); }
 
@@ -1271,9 +1275,9 @@ export default function Home() {
 
       {/* ───────────────── Nº 05 — THE MENTORS ───────────────── */}
       <section id="mentors" style={{ padding: '110px 24px', maxWidth: 1160, margin: '0 auto' }}>
-        <Ledger no="Nº 05" label="The mentors · Cohort 3" />
+        <Ledger no="Nº 05" label="The mentors" />
         <h2 className="section-title" data-reveal style={{ marginBottom: 12 }}>
-          Meet the mentors<br /><em>behind Cohort 3</em>
+          Meet your mentors<br /><em>who&apos;ve done it themselves</em>
         </h2>
         <p data-reveal style={{ color: 'var(--muted)', fontSize: 16, maxWidth: 560, lineHeight: 1.8, marginBottom: 56 }}>
           Six people who&apos;ve navigated the off-campus market themselves. No professors, no career
