@@ -258,6 +258,22 @@ export default function DashboardPage() {
           ))}
         </div>
 
+        {/* ── 1:1 mentor sessions (cohort members) ── */}
+        <Link href="/sessions" style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
+          background: 'linear-gradient(135deg, rgba(79,124,255,0.14), rgba(123,97,255,0.12))',
+          border: '1px solid rgba(123,140,255,0.4)', borderRadius: 24, padding: '24px 36px',
+          marginBottom: 16, textDecoration: 'none',
+        }}>
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: 'white', marginBottom: 4 }}>📅 Book a 1:1 with your mentor</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>
+              Cohort members: pick an open slot, see your next session and your action items.
+            </div>
+          </div>
+          <span style={{ color: '#93BBFF', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>Open →</span>
+        </Link>
+
         {/* ── Aptitude practice cross-link ── */}
         <Link href="/practice" style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,

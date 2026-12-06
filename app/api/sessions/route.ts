@@ -1,0 +1,114 @@
+export const runtime = 'nodejs'
+
+import { NextRequest, NextResponse } from 'next/server'
+import { getAuthedUser, serviceClient } from '@/lib/tracker'
+import { getRoles, cleanUrl, emailBooked, emailCancelled } from '@/lib/sessions'
+import { MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
+
+const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
+
+// Mentee view: open slots across active mentors + the caller's own bookings.
+export async function GET() {
+  const user = await getAuthedUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const roles = await getRoles(user)
+  if (!roles.isMember) return NextResponse.json({ member: false, email: roles.email })
+
+  const svc = serviceClient()
+  const horizon = new Date(Date.now() + 28 * 86_400_000).toISOString()
+  const [mentorsRes, slotsRes, bookingsRes] = await Promise.all([
+    svc.from('mentors').select('*').eq('active', true).order('created_at'),
+    svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
+      .eq('status', 'open').gt('starts_at', new Date().toISOString()).lt('starts_at', horizon)
+      .order('starts_at'),
+    svc.from('session_bookings').select(BOOKING_SELECT).eq('mentee_email', roles.email)
+      .order('created_at', { ascending: false }).limit(50),
+  ])
+
+  const mentors = (mentorsRes.data || []) as Mentor[]
+  const byId = new Map(mentors.map(m => [m.id, m]))
+  const bookings = ((bookingsRes.data || []) as Booking[]).map(b => {
+    const m = byId.get(b.mentor_id)
+    const live = b.status === 'booked' && !sessionEnded(b)
+    return {
+      ...b,
+      mentor: m ? { name: m.name, title: m.title, photo_url: m.photo_url, meet_link: live ? m.meet_link : null } : null,
+    }
+  })
+
+  return NextResponse.json({
+    member: true,
+    email: roles.email,
+    mentors: mentors.map(m => ({ id: m.id, name: m.name, title: m.title, photo_url: m.photo_url })),
+    slots: (slotsRes.data || []).filter(s => byId.has(s.mentor_id)),
+    bookings,
+  })
+}
+
+export async function POST(req: NextRequest) {
+  const user = await getAuthedUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const roles = await getRoles(user)
+  if (!roles.isMember) return NextResponse.json({ error: 'Only cohort members can book sessions.' }, { status: 403 })
+
+  const body = await req.json().catch(() => ({}))
+  const svc = serviceClient()
+
+  if (body.action === 'book') {
+    const topic = typeof body.topic === 'string' ? body.topic.trim() : ''
+    if (topic.length < 5) return NextResponse.json({ error: 'Tell your mentor a little about what you want help with.' }, { status: 400 })
+    if (typeof body.slotId !== 'string') return NextResponse.json({ error: 'Pick a slot.' }, { status: 400 })
+    const resume = cleanUrl(body.resumeLink)
+
+    const { data: member } = await svc.from('cohort_members').select('name').eq('email', roles.email).maybeSingle()
+    const name: string = member?.name || user.user_metadata?.full_name || user.user_metadata?.name || roles.email.split('@')[0]
+
+    const { error } = await svc.rpc('book_mentor_slot', {
+      p_slot_id: body.slotId, p_user_id: user.id, p_email: roles.email, p_name: name,
+      p_topic: topic.slice(0, 1000), p_resume: resume,
+    })
+    if (error) {
+      const msg = error.message || ''
+      if (msg.includes('HAS_UPCOMING')) return NextResponse.json({ error: 'You already have an upcoming session. You can book the next one after it.' }, { status: 409 })
+      if (msg.includes('SLOT_TAKEN') || msg.includes('duplicate')) return NextResponse.json({ error: 'Someone just booked this slot. Please pick another one.' }, { status: 409 })
+      if (msg.includes('SLOT_PAST') || msg.includes('SLOT_NOT_FOUND')) return NextResponse.json({ error: 'This slot is no longer available.' }, { status: 409 })
+      console.error('[sessions] book failed', error)
+      return NextResponse.json({ error: 'Could not book. Please try again.' }, { status: 500 })
+    }
+
+    const { data: slot } = await svc.from('mentor_slots').select('starts_at, duration_min, mentors(name, email, meet_link)').eq('id', body.slotId).single()
+    const mentor = slot?.mentors as unknown as Pick<Mentor, 'name' | 'email' | 'meet_link'> | null
+    if (slot && mentor) {
+      await emailBooked({ mentor, menteeName: name, menteeEmail: roles.email, startsAt: slot.starts_at, durationMin: slot.duration_min, topic, resumeLink: resume })
+    }
+    return NextResponse.json({ ok: true })
+  }
+
+  if (body.action === 'cancel') {
+    const { data: b } = await svc.from('session_bookings').select(BOOKING_SELECT)
+      .eq('id', body.bookingId).eq('mentee_email', roles.email).maybeSingle()
+    const booking = b as Booking | null
+    if (!booking || booking.status !== 'booked' || !booking.mentor_slots) {
+      return NextResponse.json({ error: 'Booking not found.' }, { status: 404 })
+    }
+    const hoursLeft = (new Date(booking.mentor_slots.starts_at).getTime() - Date.now()) / 3_600_000
+    if (hoursLeft < MENTEE_CANCEL_CUTOFF_HOURS) {
+      return NextResponse.json({ error: `Sessions can only be cancelled up to ${MENTEE_CANCEL_CUTOFF_HOURS} hours before. Please message your mentor directly.` }, { status: 400 })
+    }
+
+    await svc.from('session_bookings').update({ status: 'cancelled', cancelled_by: 'mentee', updated_at: new Date().toISOString() }).eq('id', booking.id)
+    await svc.from('mentor_slots').update({ status: 'open' }).eq('id', booking.slot_id).eq('status', 'booked')
+
+    const { data: mentor } = await svc.from('mentors').select('name, email, meet_link').eq('id', booking.mentor_id).single()
+    if (mentor) {
+      await emailCancelled({
+        mentor, menteeName: booking.mentee_name || roles.email, menteeEmail: roles.email,
+        startsAt: booking.mentor_slots.starts_at, durationMin: booking.mentor_slots.duration_min,
+        topic: booking.topic, resumeLink: booking.resume_link,
+      }, 'mentee')
+    }
+    return NextResponse.json({ ok: true })
+  }
+
+  return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+}

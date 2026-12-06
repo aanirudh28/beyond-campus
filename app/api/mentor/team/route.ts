@@ -1,0 +1,96 @@
+export const runtime = 'nodejs'
+
+import { NextRequest, NextResponse } from 'next/server'
+import { getAuthedUser, serviceClient } from '@/lib/tracker'
+import { getRoles, cleanEmail, cleanUrl } from '@/lib/sessions'
+
+async function requireAdmin() {
+  const user = await getAuthedUser()
+  if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
+  const roles = await getRoles(user)
+  if (!roles.isAdmin) return { error: NextResponse.json({ error: 'Only founders can manage the team.' }, { status: 403 }) }
+  return { roles }
+}
+
+// Admin: all mentors, cohort members, and upcoming open slots (for the WhatsApp blast).
+export async function GET() {
+  const gate = await requireAdmin()
+  if (gate.error) return gate.error
+
+  const svc = serviceClient()
+  const now = new Date().toISOString()
+  const horizon = new Date(Date.now() + 14 * 86_400_000).toISOString()
+  const [mentors, members, slots] = await Promise.all([
+    svc.from('mentors').select('*').order('created_at'),
+    svc.from('cohort_members').select('*').order('created_at', { ascending: false }),
+    svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
+      .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
+  ])
+
+  return NextResponse.json({
+    mentors: mentors.data || [],
+    members: members.data || [],
+    openSlots: slots.data || [],
+  })
+}
+
+export async function POST(req: NextRequest) {
+  const gate = await requireAdmin()
+  if (gate.error) return gate.error
+  const body = await req.json().catch(() => ({}))
+  const svc = serviceClient()
+
+  switch (body.action) {
+    case 'save_mentor': {
+      const email = cleanEmail(body.email)
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
+      if (!email || !name) return NextResponse.json({ error: 'Name and a valid email are required.' }, { status: 400 })
+      const row = {
+        email, name: name.slice(0, 80),
+        title: typeof body.title === 'string' ? body.title.trim().slice(0, 120) || null : null,
+        photo_url: cleanUrl(body.photoUrl),
+        meet_link: cleanUrl(body.meetLink),
+        active: true,
+      }
+      const { error } = body.id
+        ? await svc.from('mentors').update(row).eq('id', body.id)
+        : await svc.from('mentors').upsert(row, { onConflict: 'email' })
+      if (error) {
+        const dup = error.message.includes('duplicate')
+        return NextResponse.json({ error: dup ? 'Another mentor already uses that email.' : 'Could not save mentor.' }, { status: dup ? 409 : 500 })
+      }
+      return NextResponse.json({ ok: true })
+    }
+
+    case 'set_mentor_active': {
+      await svc.from('mentors').update({ active: !!body.active }).eq('id', body.id)
+      return NextResponse.json({ ok: true })
+    }
+
+    case 'add_members': {
+      const text: string = typeof body.text === 'string' ? body.text : ''
+      const cohort = typeof body.cohort === 'string' ? body.cohort.trim().slice(0, 60) || null : null
+      const rows = new Map<string, { email: string; name: string | null; cohort: string | null; added_by: string }>()
+      for (const line of text.split(/\r?\n/)) {
+        const parts = line.split(/[,\t]/).map(p => p.trim()).filter(Boolean)
+        const email = parts.map(cleanEmail).find(Boolean)
+        if (!email) continue
+        const name = parts.find(p => !p.includes('@')) || null
+        rows.set(email, { email, name, cohort, added_by: gate.roles.email })
+      }
+      if (!rows.size) return NextResponse.json({ error: 'No valid emails found.' }, { status: 400 })
+      const { error } = await svc.from('cohort_members').upsert([...rows.values()], { onConflict: 'email' })
+      if (error) return NextResponse.json({ error: 'Could not add members.' }, { status: 500 })
+      return NextResponse.json({ ok: true, added: rows.size })
+    }
+
+    case 'remove_member': {
+      const email = cleanEmail(body.email)
+      if (!email) return NextResponse.json({ error: 'Invalid email.' }, { status: 400 })
+      await svc.from('cohort_members').delete().eq('email', email)
+      return NextResponse.json({ ok: true })
+    }
+  }
+
+  return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+}

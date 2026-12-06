@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   const { pathname } = request.nextUrl
-  if (!user && (pathname.startsWith('/dashboard') || pathname.startsWith('/tracker') || pathname.startsWith('/practice'))) {
+  if (!user && (pathname.startsWith('/dashboard') || pathname.startsWith('/tracker') || pathname.startsWith('/practice') || pathname.startsWith('/sessions') || pathname.startsWith('/mentor'))) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''
@@ -49,5 +49,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/tracker/:path*', '/practice/:path*', '/login', '/signup'],
+  matcher: ['/dashboard/:path*', '/tracker/:path*', '/practice/:path*', '/sessions/:path*', '/mentor/:path*', '/login', '/signup'],
 }
