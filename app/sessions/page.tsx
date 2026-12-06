@@ -14,16 +14,16 @@ type MentorLite = { id: string; name: string; title: string | null; photo_url: s
 type MyBooking = Booking & { mentor: (Omit<MentorLite, 'id'> & { meet_link: string | null }) | null }
 type Data =
   | { member: false; email: string }
-  | { member: true; email: string; mentors: MentorLite[]; slots: Slot[]; bookings: MyBooking[] }
+  | { member: true; email: string; unallocated?: boolean; mentors: MentorLite[]; slots: Slot[]; bookings: MyBooking[] }
 
-const EMPTY_FORM = { type: '', company: '', role: '', interviewer: '', jd: '', topic: '', resume: '' }
+const EMPTY_FORM = { type: '', company: '', role: '', interviewerName: '', recruiterName: '', interviewer: '', jd: '', topic: '', resume: '' }
 
 const BOOK_CSS = `
   .ss-types { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .ss-type { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; text-align:left; font:inherit; color:rgba(255,255,255,0.85); background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); cursor:pointer; }
   .ss-type.on { background:linear-gradient(135deg, rgba(79,124,255,0.28), rgba(123,97,255,0.22)); border-color:rgba(123,140,255,0.7); color:white; }
   .ss-mock { margin-top:14px; padding:16px; border-radius:16px; background:rgba(79,124,255,0.06); border:1px solid rgba(123,140,255,0.25); }
-  .ss-2col { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .ss-2col { display:grid; grid-template-columns:1fr 1fr; gap:12px 10px; }
   @media(max-width:480px) { .ss-types, .ss-2col { grid-template-columns:1fr; } }
 `
 
@@ -83,11 +83,14 @@ export default function SessionsPage() {
   const book = async () => {
     if (!picked) return
     if (!form.type) { flash('Pick what this session is for.', 'err'); return }
-    if (form.type === 'mock' && (!form.company.trim() || !form.role.trim())) { flash('Add the company and role you are interviewing for.', 'err'); return }
+    if (form.type === 'mock' && [form.company, form.role, form.interviewerName, form.recruiterName].some(v => !v.trim())) {
+      flash('Fill in the company, role, interviewer and recruiter.', 'err'); return
+    }
     if (form.type === 'other' && form.topic.trim().length < 5) { flash('Tell your mentor what you want help with.', 'err'); return }
     const ok = await post({
       action: 'book', slotId: picked.id, sessionType: form.type, topic: form.topic, resumeLink: form.resume,
-      company: form.company, role: form.role, interviewerLinkedin: form.interviewer, jdLink: form.jd,
+      company: form.company, role: form.role, interviewerName: form.interviewerName, recruiterName: form.recruiterName,
+      interviewerLinkedin: form.interviewer, jdLink: form.jd,
     })
     if (ok) {
       setPicked(null); setForm(EMPTY_FORM)
@@ -169,6 +172,12 @@ export default function SessionsPage() {
 
             <section style={{ marginBottom: 40 }}>
               <h2 className="ss-h2">Open slots</h2>
+              {member.mentors.length === 1 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, fontSize: 14 }}>
+                  <Avatar name={member.mentors[0].name} photo={member.mentors[0].photo_url} size={30} />
+                  <span className="ss-muted">Your mentor: <b style={{ color: 'white' }}>{member.mentors[0].name}</b>{member.mentors[0].title ? ` · ${member.mentors[0].title}` : ''}</span>
+                </div>
+              )}
               {member.mentors.length > 1 && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
                   <button className={`ss-chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>All mentors</button>
@@ -187,7 +196,11 @@ export default function SessionsPage() {
               )}
 
               {days.length === 0 ? (
-                <Empty>No open slots right now. Mentors add new ones every week. Keep an eye on the WhatsApp group.</Empty>
+                <Empty>
+                  {member.unallocated
+                    ? 'You haven’t been allocated a mentor yet. We’ll assign one soon and let you know on WhatsApp.'
+                    : 'No open slots right now. Your mentor adds new ones every week. Keep an eye on the WhatsApp group.'}
+                </Empty>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
                   {days.map(([date, slots]) => (
@@ -292,8 +305,16 @@ export default function SessionsPage() {
                     <label className="ss-label" htmlFor="role">Role *</label>
                     <input id="role" className="ss-input" value={form.role} onChange={set('role')} placeholder="e.g. Business Analyst" />
                   </div>
+                  <div>
+                    <label className="ss-label" htmlFor="iname">Interviewer&apos;s name *</label>
+                    <input id="iname" className="ss-input" value={form.interviewerName} onChange={set('interviewerName')} placeholder="Who will interview you" />
+                  </div>
+                  <div>
+                    <label className="ss-label" htmlFor="rname">Recruiter&apos;s name *</label>
+                    <input id="rname" className="ss-input" value={form.recruiterName} onChange={set('recruiterName')} placeholder="HR who set it up" />
+                  </div>
                 </div>
-                <label className="ss-label" htmlFor="interviewer" style={{ marginTop: 12 }}>Interviewer&apos;s LinkedIn <span className="ss-muted">(if you know who it is)</span></label>
+                <label className="ss-label" htmlFor="interviewer" style={{ marginTop: 12 }}>Interviewer&apos;s LinkedIn <span className="ss-muted">(optional)</span></label>
                 <input id="interviewer" className="ss-input" value={form.interviewer} onChange={set('interviewer')} placeholder="linkedin.com/in/…" />
                 <label className="ss-label" htmlFor="jd" style={{ marginTop: 12 }}>Job description link <span className="ss-muted">(optional)</span></label>
                 <input id="jd" className="ss-input" value={form.jd} onChange={set('jd')} placeholder="Link to the JD or job post" />

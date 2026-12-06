@@ -1,0 +1,283 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import {
+  countsAsDone, doneTypes, fmtWhen, istDate, sessionEnded, SESSION_TYPES, typeInfo,
+  type Booking, type Mentor, type Slot,
+} from '@/lib/sessions-shared'
+import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
+
+export type Flash = (msg: string, kind?: 'ok' | 'err') => void
+export type Post = (url: string, payload: Record<string, unknown>) => Promise<Record<string, unknown> | null>
+export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; created_at: string }
+export type TeamBooking = Pick<Booking,
+  'id' | 'mentor_id' | 'mentee_email' | 'mentee_name' | 'session_type' | 'company' | 'role' | 'interviewer_name' |
+  'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots'>
+export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; loadedAt: number }
+
+const NO_COHORT = 'No cohort'
+const startOf = (b: TeamBooking) => (b.mentor_slots ? new Date(b.mentor_slots.starts_at).getTime() : 0)
+
+function csv(name: string, header: string[], rows: (string | number | null | undefined)[][]) {
+  const q = (v: string | number | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const text = [header, ...rows].map(r => r.map(q).join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }))
+  const a = document.createElement('a')
+  a.href = url; a.download = `${name}-${istDate()}.csv`; a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Founders: every cohort member with their mentor, 1:1s and interview calls. */
+export default function StudentsTab({ post, busy, flash }: { post: Post; busy: boolean; flash: Flash }) {
+  const [team, setTeam] = useState<TeamData | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [cohort, setCohort] = useState('all')
+  const [search, setSearch] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const reload = () => setReloadKey(k => k + 1)
+
+  useEffect(() => {
+    let alive = true
+    fetch('/api/mentor/team', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(json => { if (alive && json) setTeam({ ...json, loadedAt: Date.now() }) })
+    return () => { alive = false }
+  }, [reloadKey])
+
+  const students = useMemo(() => {
+    if (!team) return []
+    const byEmail = new Map<string, TeamBooking[]>()
+    for (const b of team.bookings) byEmail.set(b.mentee_email, [...(byEmail.get(b.mentee_email) || []), b])
+    return team.members.map(m => {
+      const bs = (byEmail.get(m.email) || []).sort((a, b) => startOf(b) - startOf(a))
+      const calls = new Map<string, TeamBooking>()
+      for (const b of bs) if (b.session_type === 'mock' && b.company) calls.set(`${b.company}|${b.role}`.toLowerCase(), b)
+      return {
+        ...m,
+        cohortLabel: m.cohort || NO_COHORT,
+        bookings: bs,
+        connected: bs.filter(countsAsDone).length,
+        done: doneTypes(bs),
+        calls: [...calls.values()],
+        noShows: bs.filter(b => b.status === 'no_show').length,
+        upcoming: bs.find(b => b.status === 'booked' && !sessionEnded(b)) || null,
+      }
+    })
+  }, [team])
+
+  if (!team) return <div className="ss-muted" style={{ fontSize: 14 }}>Loading students…</div>
+
+  type Student = (typeof students)[number]
+  const mentorById = new Map(team.mentors.map(m => [m.id, m]))
+  const activeMentors = team.mentors.filter(m => m.active)
+  const cohorts = [...new Set(students.map(s => s.cohortLabel))].sort()
+  const q = search.trim().toLowerCase()
+  const shown = students.filter(s =>
+    (cohort === 'all' || s.cohortLabel === cohort) &&
+    (!q || `${s.name || ''} ${s.email} ${s.calls.map(c => c.company).join(' ')}`.toLowerCase().includes(q)))
+  const groups = cohorts.map(c => ({ cohort: c, list: shown.filter(s => s.cohortLabel === c) })).filter(g => g.list.length)
+  const memberEmails = new Set(team.members.map(m => m.email))
+  const interviews = team.bookings
+    .filter(b => b.session_type === 'mock' && b.company && memberEmails.has(b.mentee_email))
+    .filter(b => cohort === 'all' || (team.members.find(m => m.email === b.mentee_email)?.cohort || NO_COHORT) === cohort)
+
+  const assign = async (s: Student, mentorId: string) => {
+    if (await post('/api/mentor/team', { action: 'assign_mentor', email: s.email, mentorId })) {
+      flash(mentorId ? `${s.name || s.email} → ${mentorById.get(mentorId)?.name}` : 'Mentor removed.')
+      reload()
+    }
+  }
+
+  const remove = async (s: Student) => {
+    if (!confirm(`Remove ${s.email} from cohort members? They won't be able to book new sessions. Their history is kept.`)) return
+    if (await post('/api/mentor/team', { action: 'remove_member', email: s.email })) { flash('Removed.'); reload() }
+  }
+
+  const exportStudents = () => csv('students',
+    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Next session'],
+    shown.map(s => [
+      s.name, s.email, s.cohortLabel, s.mentor_id ? mentorById.get(s.mentor_id)?.name : '', s.connected, s.done.size,
+      SESSION_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
+      s.calls.map(c => `${c.company} (${c.role})`).join('; '), s.noShows,
+      s.upcoming?.mentor_slots ? fmtWhen(s.upcoming.mentor_slots.starts_at) : '',
+    ]))
+
+  const exportCalls = () => csv('interview-calls',
+    ['Student', 'Email', 'Company', 'Role', 'Interviewer', 'Recruiter', 'Interviewer LinkedIn', 'JD', 'Mock date', 'Mentor'],
+    interviews.map(b => [
+      b.mentee_name, b.mentee_email, b.company, b.role, b.interviewer_name, b.recruiter_name, b.interviewer_linkedin, b.jd_link,
+      b.mentor_slots ? istDate(b.mentor_slots.starts_at) : '', mentorById.get(b.mentor_id)?.name,
+    ]))
+
+  if (!team.members.length) {
+    return <Empty>No students yet. Add cohort members from the Team tab and they&apos;ll show up here, grouped by cohort.</Empty>
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+      <style>{STUDENTS_CSS}</style>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className={`ss-chip${cohort === 'all' ? ' on' : ''}`} onClick={() => setCohort('all')}>All cohorts</button>
+          {cohorts.map(c => <button key={c} className={`ss-chip${cohort === c ? ' on' : ''}`} onClick={() => setCohort(c)}>{c}</button>)}
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <input className="ss-input" style={{ flex: '1 1 240px' }} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email or company…" />
+          <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={exportStudents}>Download CSV</button>
+        </div>
+      </div>
+
+      {groups.length === 0 && <Empty>No students match.</Empty>}
+
+      {groups.map(g => {
+        const stats = [
+          { k: 'Students', v: g.list.length },
+          { k: '1:1s done', v: g.list.reduce((n, s) => n + s.connected, 0) },
+          { k: 'Interview calls', v: g.list.reduce((n, s) => n + s.calls.length, 0) },
+          { k: 'No mentor yet', v: g.list.filter(s => !s.mentor_id).length, warn: true },
+        ]
+        return (
+          <section key={g.cohort}>
+            <h2 className="ss-h2">{g.cohort}</h2>
+            <div className="st-stats">
+              {stats.map(x => (
+                <div key={x.k} className="ss-card" style={{ padding: '14px 16px' }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: x.warn && x.v ? '#fcd34d' : 'white' }}>{x.v}</div>
+                  <div className="ss-muted" style={{ fontSize: 12 }}>{x.k}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {g.list.map(s => {
+                const isOpen = open === s.email
+                return (
+                  <div key={s.email} className="ss-card" style={{ padding: 16, ...(!s.mentor_id ? { borderColor: 'rgba(245,158,11,0.4)' } : {}) }}>
+                    <div className="st-head">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 220px' }}>
+                        <Avatar name={s.name || s.email} size={38} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name || s.email.split('@')[0]}</div>
+                          <div className="ss-muted" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.email}</div>
+                        </div>
+                      </div>
+                      <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'dark' }}
+                        value={s.mentor_id || ''} disabled={busy} onChange={e => assign(s, e.target.value)} aria-label="Allocated mentor">
+                        <option value="">⚠ No mentor allocated</option>
+                        {activeMentors.map(m => <option key={m.id} value={m.id}>Mentor: {m.name}</option>)}
+                        {s.mentor_id && !activeMentors.some(m => m.id === s.mentor_id) && (
+                          <option value={s.mentor_id}>Mentor: {mentorById.get(s.mentor_id)?.name || '?'} (removed)</option>
+                        )}
+                      </select>
+                    </div>
+
+                    <div className="st-grid">
+                      <div>
+                        <div className="st-k">1:1s connected</div>
+                        <div className="st-v">{s.connected}{s.noShows > 0 && <span style={{ fontSize: 12, color: '#fcd34d', fontWeight: 600 }}> · {s.noShows} no-show</span>}</div>
+                      </div>
+                      <div>
+                        <div className="st-k">Curriculum {s.done.size}/{SESSION_TYPES.length}</div>
+                        <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+                          {SESSION_TYPES.map(t => (
+                            <span key={t.id} title={`${t.week}. ${t.label}${s.done.has(t.id) ? ' ✓' : ''}`}
+                              style={{ width: 14, height: 14, borderRadius: 4, background: s.done.has(t.id) ? '#10b981' : 'rgba(255,255,255,0.08)' }} />
+                          ))}
+                        </div>
+                      </div>
+                      <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
+                        <div className="st-k">Interview calls ({s.calls.length})</div>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
+                          {s.calls.length === 0 && <span className="ss-muted" style={{ fontSize: 13 }}>—</span>}
+                          {s.calls.map(c => (
+                            <span key={c.id} className="ss-pill" style={{ background: 'rgba(79,124,255,0.12)', color: '#C7D2FE', fontSize: 12, padding: '3px 9px' }}>
+                              {c.company} <span style={{ opacity: 0.6, fontWeight: 500 }}>· {c.role}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+                      <span className="ss-muted" style={{ fontSize: 12.5 }}>
+                        {s.upcoming?.mentor_slots
+                          ? <>Next: <b style={{ color: '#B9C8FF' }}>{typeInfo(s.upcoming.session_type).label}</b> · {fmtWhen(s.upcoming.mentor_slots.starts_at)}</>
+                          : 'No upcoming session'}
+                      </span>
+                      <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setOpen(isOpen ? null : s.email)}>
+                        {isOpen ? 'Hide history' : `History (${s.bookings.length})`}
+                      </button>
+                    </div>
+
+                    {isOpen && (
+                      <div style={{ marginTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 10 }}>
+                        {s.bookings.length === 0 && <div className="ss-muted" style={{ fontSize: 13, padding: '6px 0' }}>No sessions yet.</div>}
+                        {s.bookings.map(b => (
+                          <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', fontSize: 13, flexWrap: 'wrap' }}>
+                            <span style={{ width: 150, color: 'rgba(255,255,255,0.6)' }}>{b.mentor_slots ? fmtWhen(b.mentor_slots.starts_at) : '—'}</span>
+                            <span style={{ flex: '1 1 200px', minWidth: 0 }}>
+                              {typeInfo(b.session_type).icon} {typeInfo(b.session_type).label}
+                              {b.company && <span className="ss-muted"> · {b.role} @ {b.company}{b.interviewer_name ? ` · interviewer ${b.interviewer_name}` : ''}{b.recruiter_name ? ` · recruiter ${b.recruiter_name}` : ''}</span>}
+                              <span className="ss-muted"> · with {mentorById.get(b.mentor_id)?.name.split(' ')[0] || '—'}</span>
+                            </span>
+                            <StatusPill status={b.status === 'booked' ? (sessionEnded(b) ? 'completed' : 'booked') : b.status} />
+                          </div>
+                        ))}
+                        <button onClick={() => remove(s)} disabled={busy} style={{ marginTop: 8, background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: 12.5, padding: 0 }}>
+                          Remove from cohort
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+
+      <section>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+          <h2 className="ss-h2" style={{ margin: 0 }}>All interview calls ({interviews.length})</h2>
+          {interviews.length > 0 && <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={exportCalls}>Download CSV</button>}
+        </div>
+        {interviews.length === 0 ? (
+          <Empty>Every time a student books a mock interview, the company, role, interviewer and recruiter land here automatically.</Empty>
+        ) : (
+          <div className="ss-card" style={{ padding: 6, maxHeight: 460, overflowY: 'auto' }}>
+            {interviews.map(b => (
+              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>{b.company} <span className="ss-muted" style={{ fontWeight: 500 }}>· {b.role}</span></div>
+                  <div className="ss-muted" style={{ fontSize: 12 }}>
+                    {b.mentee_name || b.mentee_email}
+                    {b.interviewer_name && ` · interviewer ${b.interviewer_name}`}
+                    {b.recruiter_name && ` · recruiter ${b.recruiter_name}`}
+                    {b.mentor_slots && ` · mock ${fmtWhen(b.mentor_slots.starts_at)}`}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 10, fontSize: 12.5 }}>
+                  {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#93BBFF' }}>LinkedIn</a>}
+                  {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" style={{ color: '#93BBFF' }}>JD</a>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+const STUDENTS_CSS = `
+  .st-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:14px; }
+  .st-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .st-grid { display:grid; grid-template-columns:120px 150px 1fr 1fr; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); }
+  .st-k { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:rgba(255,255,255,0.4); }
+  .st-v { font-size:20px; font-weight:800; margin-top:2px; }
+  @media(max-width:700px) {
+    .st-stats { grid-template-columns:1fr 1fr; }
+    .st-grid { grid-template-columns:1fr 1fr; }
+  }
+`

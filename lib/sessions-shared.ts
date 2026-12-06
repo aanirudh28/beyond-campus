@@ -66,6 +66,8 @@ export type Booking = {
   role: string | null
   interviewer_linkedin: string | null
   jd_link: string | null
+  interviewer_name?: string | null
+  recruiter_name?: string | null
   created_at: string
   mentor_slots: { starts_at: string; duration_min: number } | null
 }

@@ -16,17 +16,24 @@ export async function GET() {
 
   const svc = serviceClient()
   const horizon = new Date(Date.now() + 28 * 86_400_000).toISOString()
-  const [mentorsRes, slotsRes, bookingsRes] = await Promise.all([
-    svc.from('mentors').select('*').eq('active', true).order('created_at'),
+  const [mentorsRes, slotsRes, bookingsRes, memberRes] = await Promise.all([
+    svc.from('mentors').select('*').order('created_at'),
     svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
       .eq('status', 'open').gt('starts_at', new Date().toISOString()).lt('starts_at', horizon)
       .order('starts_at'),
     svc.from('session_bookings').select(BOOKING_SELECT).eq('mentee_email', roles.email)
       .order('created_at', { ascending: false }).limit(50),
+    svc.from('cohort_members').select('mentor_id').eq('email', roles.email).maybeSingle(),
   ])
 
-  const mentors = (mentorsRes.data || []) as Mentor[]
-  const byId = new Map(mentors.map(m => [m.id, m]))
+  const allMentors = (mentorsRes.data || []) as Mentor[]
+  const byId = new Map(allMentors.map(m => [m.id, m]))
+  // Cohort members only see the mentor they're allocated to. Founders/mentors
+  // without a cohort row (testing) see everyone.
+  const allocatedId: string | null = memberRes.data ? (memberRes.data.mentor_id ?? null) : null
+  const restricted = !!memberRes.data
+  const mentors = allMentors.filter(m => m.active && (!restricted || m.id === allocatedId))
+  const visible = new Set(mentors.map(m => m.id))
   const bookings = ((bookingsRes.data || []) as Booking[]).map(b => {
     const m = byId.get(b.mentor_id)
     const live = b.status === 'booked' && !sessionEnded(b)
@@ -39,8 +46,9 @@ export async function GET() {
   return NextResponse.json({
     member: true,
     email: roles.email,
+    unallocated: restricted && !mentors.length,
     mentors: mentors.map(m => ({ id: m.id, name: m.name, title: m.title, photo_url: m.photo_url })),
-    slots: (slotsRes.data || []).filter(s => byId.has(s.mentor_id)),
+    slots: (slotsRes.data || []).filter(s => visible.has(s.mentor_id)),
     bookings,
   })
 }
@@ -64,15 +72,24 @@ export async function POST(req: NextRequest) {
     const isMock = type === 'mock'
     const company = isMock ? str(body.company, 120) : ''
     const role = isMock ? str(body.role, 120) : ''
-    if (isMock && (!company || !role)) return NextResponse.json({ error: 'Add the company and role for your mock interview.' }, { status: 400 })
+    const interviewerName = isMock ? str(body.interviewerName, 120) : ''
+    const recruiterName = isMock ? str(body.recruiterName, 120) : ''
+    if (isMock && (!company || !role || !interviewerName || !recruiterName)) {
+      return NextResponse.json({ error: 'Add the company, role, interviewer and recruiter for your mock interview.' }, { status: 400 })
+    }
     const interviewer = isMock ? cleanUrl(body.interviewerLinkedin) : null
     const jd = isMock ? cleanUrl(body.jdLink) : null
     if (type === 'other' && topic.length < 5) return NextResponse.json({ error: 'Tell your mentor what you want help with.' }, { status: 400 })
 
-    const { data: member } = await svc.from('cohort_members').select('name').eq('email', roles.email).maybeSingle()
+    const { data: member } = await svc.from('cohort_members').select('name, mentor_id').eq('email', roles.email).maybeSingle()
     const name: string = member?.name || user.user_metadata?.full_name || user.user_metadata?.name || roles.email.split('@')[0]
+    if (member) {
+      if (!member.mentor_id) return NextResponse.json({ error: 'You have not been allocated a mentor yet. We will assign one soon.' }, { status: 403 })
+      const { data: target } = await svc.from('mentor_slots').select('mentor_id').eq('id', body.slotId).maybeSingle()
+      if (!target || target.mentor_id !== member.mentor_id) return NextResponse.json({ error: 'You can only book slots with your allocated mentor.' }, { status: 403 })
+    }
 
-    const { error } = await svc.rpc('book_mentor_slot', {
+    const { data: bookingId, error } = await svc.rpc('book_mentor_slot', {
       p_slot_id: body.slotId, p_user_id: user.id, p_email: roles.email, p_name: name,
       p_topic: topic, p_resume: resume, p_type: type,
       p_company: company || null, p_role: role || null, p_interviewer: interviewer, p_jd: jd,
@@ -85,13 +102,16 @@ export async function POST(req: NextRequest) {
       console.error('[sessions] book failed', error)
       return NextResponse.json({ error: 'Could not book. Please try again.' }, { status: 500 })
     }
+    if (isMock && bookingId) {
+      await svc.from('session_bookings').update({ interviewer_name: interviewerName, recruiter_name: recruiterName }).eq('id', bookingId)
+    }
 
     const { data: slot } = await svc.from('mentor_slots').select('starts_at, duration_min, mentors(name, email, meet_link)').eq('id', body.slotId).single()
     const mentor = slot?.mentors as unknown as Pick<Mentor, 'name' | 'email' | 'meet_link'> | null
     if (slot && mentor) {
       await emailBooked({
         mentor, menteeName: name, menteeEmail: roles.email, startsAt: slot.starts_at, durationMin: slot.duration_min, topic, resumeLink: resume,
-        sessionType: type, company, role, interviewerLinkedin: interviewer, jdLink: jd,
+        sessionType: type, company, role, interviewerLinkedin: interviewer, jdLink: jd, interviewerName, recruiterName,
       })
     }
     return NextResponse.json({ ok: true })

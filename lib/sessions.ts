@@ -80,6 +80,8 @@ type MailCtx = {
   role?: string | null
   interviewerLinkedin?: string | null
   jdLink?: string | null
+  interviewerName?: string | null
+  recruiterName?: string | null
 }
 
 async function send(to: string, subject: string, html: string) {
@@ -96,7 +98,7 @@ export async function emailBooked(c: MailCtx) {
   const link = (u: string | null | undefined, label: string) => (u ? `<a href="${esc(u)}" style="color:#93BBFF;">${label}</a>` : '—')
   const meet = c.mentor.meet_link ? link(c.mentor.meet_link, esc(c.mentor.meet_link)) : 'Your mentor will share the link'
   const mock = c.sessionType === 'mock'
-    ? `${row('Interview', `${esc(c.role || '')} @ ${esc(c.company || '')}`)}${row('Interviewer', link(c.interviewerLinkedin, 'LinkedIn profile'))}${row('JD', link(c.jdLink, 'Open JD'))}`
+    ? `${row('Interview', `${esc(c.role || '')} @ ${esc(c.company || '')}`)}${row('Interviewer', `${esc(c.interviewerName || '—')}${c.interviewerLinkedin ? ` · ${link(c.interviewerLinkedin, 'LinkedIn')}` : ''}`)}${row('Recruiter', esc(c.recruiterName || '—'))}${row('JD', link(c.jdLink, 'Open JD'))}`
     : ''
   const notes = c.topic ? row('Notes', esc(c.topic)) : ''
   await Promise.all([

@@ -27,7 +27,7 @@ export async function GET() {
       .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
     // every non-cancelled booking: drives the interview-calls log + per-member progress
     svc.from('session_bookings')
-      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_linkedin, jd_link, status, created_at, mentor_slots(starts_at, duration_min)')
+      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, mentor_slots(starts_at, duration_min)')
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(5000),
   ])
 
@@ -75,18 +75,28 @@ export async function POST(req: NextRequest) {
     case 'add_members': {
       const text: string = typeof body.text === 'string' ? body.text : ''
       const cohort = typeof body.cohort === 'string' ? body.cohort.trim().slice(0, 60) || null : null
-      const rows = new Map<string, { email: string; name: string | null; cohort: string | null; added_by: string }>()
+      const mentorId = typeof body.mentorId === 'string' && body.mentorId ? body.mentorId : null
+      const rows = new Map<string, { email: string; name: string | null; cohort: string | null; added_by: string; mentor_id?: string }>()
       for (const line of text.split(/\r?\n/)) {
         const parts = line.split(/[,\t]/).map(p => p.trim()).filter(Boolean)
         const email = parts.map(cleanEmail).find(Boolean)
         if (!email) continue
         const name = parts.find(p => !p.includes('@')) || null
-        rows.set(email, { email, name, cohort, added_by: gate.roles.email })
+        rows.set(email, { email, name, cohort, added_by: gate.roles.email, ...(mentorId ? { mentor_id: mentorId } : {}) })
       }
       if (!rows.size) return NextResponse.json({ error: 'No valid emails found.' }, { status: 400 })
       const { error } = await svc.from('cohort_members').upsert([...rows.values()], { onConflict: 'email' })
       if (error) return NextResponse.json({ error: 'Could not add members.' }, { status: 500 })
       return NextResponse.json({ ok: true, added: rows.size })
+    }
+
+    case 'assign_mentor': {
+      const email = cleanEmail(body.email)
+      if (!email) return NextResponse.json({ error: 'Invalid email.' }, { status: 400 })
+      const mentorId = typeof body.mentorId === 'string' && body.mentorId ? body.mentorId : null
+      const { error } = await svc.from('cohort_members').update({ mentor_id: mentorId }).eq('email', email)
+      if (error) return NextResponse.json({ error: 'Could not allocate mentor.' }, { status: 500 })
+      return NextResponse.json({ ok: true })
     }
 
     case 'remove_member': {
