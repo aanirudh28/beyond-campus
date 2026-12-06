@@ -20,17 +20,22 @@ export async function GET() {
   const svc = serviceClient()
   const now = new Date().toISOString()
   const horizon = new Date(Date.now() + 14 * 86_400_000).toISOString()
-  const [mentors, members, slots] = await Promise.all([
+  const [mentors, members, slots, bookings] = await Promise.all([
     svc.from('mentors').select('*').order('created_at'),
     svc.from('cohort_members').select('*').order('created_at', { ascending: false }),
     svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
       .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
+    // every non-cancelled booking: drives the interview-calls log + per-member progress
+    svc.from('session_bookings')
+      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_linkedin, jd_link, status, created_at, mentor_slots(starts_at, duration_min)')
+      .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(5000),
   ])
 
   return NextResponse.json({
     mentors: mentors.data || [],
     members: members.data || [],
     openSlots: slots.data || [],
+    bookings: bookings.data || [],
   })
 }
 

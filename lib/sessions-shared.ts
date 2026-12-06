@@ -4,6 +4,31 @@
 export const IST = 'Asia/Kolkata'
 export const MENTEE_CANCEL_CUTOFF_HOURS = 12
 export const SESSIONS_URL = 'https://www.beyond-campus.in/sessions'
+/** Every slot is 30 minutes. Mentees never pick or see a length. */
+export const SLOT_MINUTES = 30
+
+/**
+ * The 1:1 sessions promised in the cohort curriculum, one per week.
+ * Completing one ticks it off on the mentee's dashboard. 'other' is
+ * bookable but doesn't count towards the curriculum.
+ * To rename/reorder: edit labels here (keep the ids — they're stored in the DB).
+ */
+export const SESSION_TYPES = [
+  { id: 'resume',     week: 1, icon: '📄', label: 'Resume review',                 hint: 'Line-by-line feedback on your resume' },
+  { id: 'profiles',   week: 2, icon: '🔗', label: 'LinkedIn & Naukri optimisation', hint: 'Make recruiters find you' },
+  { id: 'outreach',   week: 3, icon: '📧', label: 'Outreach review',               hint: 'Cold emails, LinkedIn DMs, follow-ups' },
+  { id: 'targeting',  week: 4, icon: '🎯', label: 'Target list & referrals',       hint: 'Which companies, which people, how to get in' },
+  { id: 'guesstimate',week: 5, icon: '🧮', label: 'Guesstimate practice',          hint: 'Live guesstimate with feedback' },
+  { id: 'case',       week: 6, icon: '🧩', label: 'Case practice',                 hint: 'Live case interview with feedback' },
+  { id: 'mock',       week: 7, icon: '🎤', label: 'Mock interview',                hint: 'For a real interview call you have' },
+  { id: 'offer',      week: 8, icon: '🏁', label: 'Offers & next steps',           hint: 'Negotiation, choosing offers, what next' },
+] as const
+export const OTHER_TYPE = { id: 'other', week: 0, icon: '💬', label: 'Something else', hint: 'Any other doubt' } as const
+export type SessionTypeId = (typeof SESSION_TYPES)[number]['id'] | 'other'
+export const ALL_TYPES = [...SESSION_TYPES, OTHER_TYPE]
+export function typeInfo(id: string | null | undefined) {
+  return ALL_TYPES.find(t => t.id === id) || OTHER_TYPE
+}
 
 export type Mentor = {
   id: string
@@ -36,6 +61,11 @@ export type Booking = {
   status: BookingStatus
   cancelled_by: string | null
   action_items: string | null
+  session_type: string | null
+  company: string | null
+  role: string | null
+  interviewer_linkedin: string | null
+  jd_link: string | null
   created_at: string
   mentor_slots: { starts_at: string; duration_min: number } | null
 }
@@ -91,4 +121,14 @@ export function initials(name: string): string {
 export function sessionEnded(b: Pick<Booking, 'mentor_slots'>): boolean {
   if (!b.mentor_slots) return true
   return new Date(b.mentor_slots.starts_at).getTime() + b.mentor_slots.duration_min * 60_000 <= Date.now()
+}
+
+/** A session counts as done once it has happened (and wasn't a no-show/cancel). */
+export function countsAsDone(b: Pick<Booking, 'status' | 'mentor_slots'>): boolean {
+  return b.status === 'completed' || (b.status === 'booked' && sessionEnded(b))
+}
+
+/** Curriculum session ids this mentee has completed. */
+export function doneTypes(bookings: Pick<Booking, 'status' | 'mentor_slots' | 'session_type'>[]): Set<string> {
+  return new Set(bookings.filter(countsAsDone).map(b => b.session_type || 'other').filter(t => t !== 'other'))
 }

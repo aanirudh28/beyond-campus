@@ -5,9 +5,10 @@ import Link from 'next/link'
 import { ENROLL_FORM_URL } from '@/lib/enroll'
 import {
   fmtTime, fmtWhen, istDate, fmtDateLabel, sessionEnded, MENTEE_CANCEL_CUTOFF_HOURS,
+  SESSION_TYPES, OTHER_TYPE, typeInfo, doneTypes,
   type Booking, type Slot,
 } from '@/lib/sessions-shared'
-import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty } from '@/app/components/sessions/ui'
+import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, CurriculumGrid } from '@/app/components/sessions/ui'
 
 type MentorLite = { id: string; name: string; title: string | null; photo_url: string | null }
 type MyBooking = Booking & { mentor: (Omit<MentorLite, 'id'> & { meet_link: string | null }) | null }
@@ -15,13 +16,24 @@ type Data =
   | { member: false; email: string }
   | { member: true; email: string; mentors: MentorLite[]; slots: Slot[]; bookings: MyBooking[] }
 
+const EMPTY_FORM = { type: '', company: '', role: '', interviewer: '', jd: '', topic: '', resume: '' }
+
+const BOOK_CSS = `
+  .ss-types { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ss-type { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; text-align:left; font:inherit; color:rgba(255,255,255,0.85); background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); cursor:pointer; }
+  .ss-type.on { background:linear-gradient(135deg, rgba(79,124,255,0.28), rgba(123,97,255,0.22)); border-color:rgba(123,140,255,0.7); color:white; }
+  .ss-mock { margin-top:14px; padding:16px; border-radius:16px; background:rgba(79,124,255,0.06); border:1px solid rgba(123,140,255,0.25); }
+  .ss-2col { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media(max-width:480px) { .ss-types, .ss-2col { grid-template-columns:1fr; } }
+`
+
 export default function SessionsPage() {
   const [data, setData] = useState<Data | null>(null)
   const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState<string>('all')
   const [picked, setPicked] = useState<Slot | null>(null)
-  const [topic, setTopic] = useState('')
-  const [resume, setResume] = useState('')
+  const [form, setForm] = useState(EMPTY_FORM)
+  const set = (k: keyof typeof EMPTY_FORM) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }))
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null)
 
@@ -56,6 +68,7 @@ export default function SessionsPage() {
   const mentorById = useMemo(() => new Map((member?.mentors || []).map(m => [m.id, m])), [member])
   const upcoming = member?.bookings.find(b => b.status === 'booked' && !sessionEnded(b)) || null
   const past = (member?.bookings || []).filter(b => b !== upcoming && b.status !== 'cancelled')
+  const done = useMemo(() => doneTypes(member?.bookings || []), [member])
 
   const days = useMemo(() => {
     const slots = (member?.slots || []).filter(s => filter === 'all' || s.mentor_id === filter)
@@ -69,10 +82,15 @@ export default function SessionsPage() {
 
   const book = async () => {
     if (!picked) return
-    if (topic.trim().length < 5) { flash('Tell your mentor what you want help with.', 'err'); return }
-    const ok = await post({ action: 'book', slotId: picked.id, topic, resumeLink: resume })
+    if (!form.type) { flash('Pick what this session is for.', 'err'); return }
+    if (form.type === 'mock' && (!form.company.trim() || !form.role.trim())) { flash('Add the company and role you are interviewing for.', 'err'); return }
+    if (form.type === 'other' && form.topic.trim().length < 5) { flash('Tell your mentor what you want help with.', 'err'); return }
+    const ok = await post({
+      action: 'book', slotId: picked.id, sessionType: form.type, topic: form.topic, resumeLink: form.resume,
+      company: form.company, role: form.role, interviewerLinkedin: form.interviewer, jdLink: form.jd,
+    })
     if (ok) {
-      setPicked(null); setTopic(''); setResume('')
+      setPicked(null); setForm(EMPTY_FORM)
       flash('Booked! Check your email for the details.')
     }
   }
@@ -114,6 +132,14 @@ export default function SessionsPage() {
 
         {member && (
           <>
+            <section style={{ marginBottom: 36 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 14 }}>
+                <h2 className="ss-h2" style={{ margin: 0 }}>Your curriculum 1:1s</h2>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#B9C8FF' }}>{done.size} / {SESSION_TYPES.length} done</span>
+              </div>
+              <CurriculumGrid done={done} />
+            </section>
+
             {upcoming && (
               <section style={{ marginBottom: 36 }}>
                 <h2 className="ss-h2">Your next session</h2>
@@ -122,9 +148,12 @@ export default function SessionsPage() {
                   <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                     <div style={{ fontFamily: 'var(--serif)', fontSize: 22 }}>{upcoming.mentor?.name}</div>
                     <div style={{ fontSize: 14, color: '#B9C8FF', fontWeight: 600, marginTop: 3 }}>
-                      {upcoming.mentor_slots && `${fmtWhen(upcoming.mentor_slots.starts_at)} IST · ${upcoming.mentor_slots.duration_min} min`}
+                      {upcoming.mentor_slots && `${fmtWhen(upcoming.mentor_slots.starts_at)} IST`}
                     </div>
-                    <div className="ss-muted" style={{ fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>Topic: {upcoming.topic}</div>
+                    <div className="ss-muted" style={{ fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>
+                      {typeInfo(upcoming.session_type).icon} {typeInfo(upcoming.session_type).label}
+                      {upcoming.company && ` · ${upcoming.role} @ ${upcoming.company}`}
+                    </div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {upcoming.mentor?.meet_link
@@ -176,7 +205,7 @@ export default function SessionsPage() {
                               <span style={{ minWidth: 0 }}>
                                 <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{fmtTime(s.starts_at)}</span>
                                 <span className="ss-muted" style={{ display: 'block', fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  {m?.name.split(' ')[0]} · {s.duration_min} min
+                                  with {m?.name.split(' ')[0]}
                                 </span>
                               </span>
                             </button>
@@ -199,7 +228,7 @@ export default function SessionsPage() {
                         <Avatar name={b.mentor?.name || 'Mentor'} photo={b.mentor?.photo_url} size={36} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: 14.5 }}>{b.mentor?.name}</div>
-                          <div className="ss-muted" style={{ fontSize: 12.5 }}>{b.mentor_slots && fmtWhen(b.mentor_slots.starts_at)} · {b.topic}</div>
+                          <div className="ss-muted" style={{ fontSize: 12.5 }}>{b.mentor_slots && fmtWhen(b.mentor_slots.starts_at)} · {typeInfo(b.session_type).label}{b.company ? ` · ${b.company}` : ''}</div>
                         </div>
                         <StatusPill status={b.status === 'booked' ? 'completed' : b.status} />
                       </div>
@@ -222,6 +251,7 @@ export default function SessionsPage() {
 
       {picked && (
         <div className="ss-modal-bg" onClick={() => !busy && setPicked(null)}>
+          <style>{BOOK_CSS}</style>
           <div className="ss-card ss-glow ss-modal" onClick={e => e.stopPropagation()}>
             {(() => {
               const m = mentorById.get(picked.mentor_id)
@@ -230,16 +260,58 @@ export default function SessionsPage() {
                   <Avatar name={m?.name || '?'} photo={m?.photo_url} size={52} />
                   <div>
                     <div style={{ fontFamily: 'var(--serif)', fontSize: 21 }}>{m?.name}</div>
-                    <div style={{ fontSize: 13.5, color: '#B9C8FF', fontWeight: 600 }}>{fmtWhen(picked.starts_at)} IST · {picked.duration_min} min</div>
+                    <div style={{ fontSize: 13.5, color: '#B9C8FF', fontWeight: 600 }}>{fmtWhen(picked.starts_at)} IST</div>
                   </div>
                 </div>
               )
             })()}
-            <label className="ss-label" htmlFor="topic">What do you want help with? *</label>
-            <textarea id="topic" className="ss-input" rows={4} value={topic} onChange={e => setTopic(e.target.value)}
-              placeholder="e.g. I've sent 60 cold emails to consulting firms with 2 replies. I want to fix my outreach and resume positioning." style={{ resize: 'vertical', marginBottom: 14 }} />
-            <label className="ss-label" htmlFor="resume">Resume link <span className="ss-muted">(Google Drive, optional)</span></label>
-            <input id="resume" className="ss-input" value={resume} onChange={e => setResume(e.target.value)} placeholder="https://drive.google.com/…" style={{ marginBottom: 20 }} />
+            <div className="ss-label">What is this session for? *</div>
+            <div className="ss-types">
+              {[...SESSION_TYPES, OTHER_TYPE].map(t => (
+                <button key={t.id} type="button" className={`ss-type${form.type === t.id ? ' on' : ''}`} onClick={() => setForm(f => ({ ...f, type: t.id }))}>
+                  <span style={{ fontSize: 16 }}>{t.icon}</span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>{t.label}</span>
+                    {done.has(t.id) && <span style={{ display: 'block', fontSize: 11, color: '#6ee7b7' }}>✓ done before</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {form.type === 'mock' && (
+              <div className="ss-mock">
+                <div style={{ fontSize: 12.5, color: '#B9C8FF', fontWeight: 600, marginBottom: 12, lineHeight: 1.5 }}>
+                  Tell us about the interview so your mentor can prep for it.
+                </div>
+                <div className="ss-2col">
+                  <div>
+                    <label className="ss-label" htmlFor="company">Company *</label>
+                    <input id="company" className="ss-input" value={form.company} onChange={set('company')} placeholder="e.g. ZS Associates" />
+                  </div>
+                  <div>
+                    <label className="ss-label" htmlFor="role">Role *</label>
+                    <input id="role" className="ss-input" value={form.role} onChange={set('role')} placeholder="e.g. Business Analyst" />
+                  </div>
+                </div>
+                <label className="ss-label" htmlFor="interviewer" style={{ marginTop: 12 }}>Interviewer&apos;s LinkedIn <span className="ss-muted">(if you know who it is)</span></label>
+                <input id="interviewer" className="ss-input" value={form.interviewer} onChange={set('interviewer')} placeholder="linkedin.com/in/…" />
+                <label className="ss-label" htmlFor="jd" style={{ marginTop: 12 }}>Job description link <span className="ss-muted">(optional)</span></label>
+                <input id="jd" className="ss-input" value={form.jd} onChange={set('jd')} placeholder="Link to the JD or job post" />
+              </div>
+            )}
+
+            {form.type && (
+              <>
+                <label className="ss-label" htmlFor="topic" style={{ marginTop: 16 }}>
+                  {form.type === 'other' ? 'What do you want help with? *' : <>Anything specific? <span className="ss-muted">(optional)</span></>}
+                </label>
+                <textarea id="topic" className="ss-input" rows={2} value={form.topic} onChange={set('topic')}
+                  placeholder={form.type === 'mock' ? 'e.g. It is the second round, case-based.' : 'e.g. I have sent 60 cold emails with 2 replies.'} style={{ resize: 'vertical', marginBottom: 14 }} />
+                <label className="ss-label" htmlFor="resume">Resume link <span className="ss-muted">(Google Drive, optional)</span></label>
+                <input id="resume" className="ss-input" value={form.resume} onChange={set('resume')} placeholder="https://drive.google.com/…" style={{ marginBottom: 20 }} />
+              </>
+            )}
+            {!form.type && <div style={{ height: 16 }} />}
             <div style={{ display: 'flex', gap: 10 }}>
               <button className="ss-btn" style={{ flex: 1 }} disabled={busy} onClick={book}>{busy ? 'Booking…' : 'Confirm booking'}</button>
               <button className="ss-btn ss-btn-ghost" disabled={busy} onClick={() => setPicked(null)}>Back</button>

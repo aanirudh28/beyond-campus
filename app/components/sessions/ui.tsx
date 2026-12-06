@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties, ReactNode } from 'react'
-import { initials } from '@/lib/sessions-shared'
+import { initials, SESSION_TYPES, typeInfo } from '@/lib/sessions-shared'
 
 export const SESSIONS_CSS = `
   .ss-page { min-height:100vh; background:#0B0B0F; color:white; font-family:var(--sans, 'DM Sans', sans-serif); padding:28px 16px 80px; }
@@ -88,5 +88,45 @@ export function Empty({ children }: { children: ReactNode }) {
     <div style={{ padding: '28px 20px', textAlign: 'center', borderRadius: 18, border: '1px dashed rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)', fontSize: 14, lineHeight: 1.7 }}>
       {children}
     </div>
+  )
+}
+
+/** The 8 curriculum 1:1s as a tick-list. Inline styles so the dashboard can use it too. */
+export function CurriculumGrid({ done }: { done: Set<string> }) {
+  return (
+    <>
+      <div style={{ height: 6, borderRadius: 6, background: 'rgba(255,255,255,0.06)', overflow: 'hidden', marginBottom: 14 }}>
+        <div style={{ height: '100%', width: `${(done.size / SESSION_TYPES.length) * 100}%`, background: 'linear-gradient(90deg,#4F7CFF,#7B61FF)', borderRadius: 6, transition: 'width .4s' }} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
+        {SESSION_TYPES.map(t => {
+          const ok = done.has(t.id)
+          return (
+            <div key={t.id} style={{
+              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, fontSize: 13, fontWeight: 600,
+              color: ok ? 'white' : 'rgba(255,255,255,0.55)',
+              background: ok ? 'rgba(16,185,129,0.10)' : 'rgba(255,255,255,0.03)',
+              border: `1px solid ${ok ? 'rgba(16,185,129,0.35)' : 'rgba(255,255,255,0.07)'}`,
+            }}>
+              <span style={{
+                width: 22, height: 22, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 11, fontWeight: 800,
+                background: ok ? '#10b981' : 'rgba(255,255,255,0.06)', color: ok ? '#04120c' : 'rgba(255,255,255,0.45)',
+              }}>{ok ? '✓' : t.week}</span>
+              <span style={{ minWidth: 0 }}>{t.label}</span>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+export function TypeTag({ type }: { type: string | null }) {
+  const t = typeInfo(type)
+  return (
+    <span className="ss-pill" style={{ background: 'rgba(123,140,255,0.12)', color: '#C7D2FE', border: '1px solid rgba(123,140,255,0.3)' }}>
+      {t.icon} {t.label}
+    </span>
   )
 }

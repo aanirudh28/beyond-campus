@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, emailBooked, emailCancelled } from '@/lib/sessions'
-import { MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
+import { ALL_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
 
 const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
 
@@ -55,17 +55,27 @@ export async function POST(req: NextRequest) {
   const svc = serviceClient()
 
   if (body.action === 'book') {
-    const topic = typeof body.topic === 'string' ? body.topic.trim() : ''
-    if (topic.length < 5) return NextResponse.json({ error: 'Tell your mentor a little about what you want help with.' }, { status: 400 })
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+    const type = ALL_TYPES.some(t => t.id === body.sessionType) ? String(body.sessionType) : null
+    if (!type) return NextResponse.json({ error: 'Pick what the session is for.' }, { status: 400 })
     if (typeof body.slotId !== 'string') return NextResponse.json({ error: 'Pick a slot.' }, { status: 400 })
+    const topic = str(body.topic, 1000)
     const resume = cleanUrl(body.resumeLink)
+    const isMock = type === 'mock'
+    const company = isMock ? str(body.company, 120) : ''
+    const role = isMock ? str(body.role, 120) : ''
+    if (isMock && (!company || !role)) return NextResponse.json({ error: 'Add the company and role for your mock interview.' }, { status: 400 })
+    const interviewer = isMock ? cleanUrl(body.interviewerLinkedin) : null
+    const jd = isMock ? cleanUrl(body.jdLink) : null
+    if (type === 'other' && topic.length < 5) return NextResponse.json({ error: 'Tell your mentor what you want help with.' }, { status: 400 })
 
     const { data: member } = await svc.from('cohort_members').select('name').eq('email', roles.email).maybeSingle()
     const name: string = member?.name || user.user_metadata?.full_name || user.user_metadata?.name || roles.email.split('@')[0]
 
     const { error } = await svc.rpc('book_mentor_slot', {
       p_slot_id: body.slotId, p_user_id: user.id, p_email: roles.email, p_name: name,
-      p_topic: topic.slice(0, 1000), p_resume: resume,
+      p_topic: topic, p_resume: resume, p_type: type,
+      p_company: company || null, p_role: role || null, p_interviewer: interviewer, p_jd: jd,
     })
     if (error) {
       const msg = error.message || ''
@@ -79,7 +89,10 @@ export async function POST(req: NextRequest) {
     const { data: slot } = await svc.from('mentor_slots').select('starts_at, duration_min, mentors(name, email, meet_link)').eq('id', body.slotId).single()
     const mentor = slot?.mentors as unknown as Pick<Mentor, 'name' | 'email' | 'meet_link'> | null
     if (slot && mentor) {
-      await emailBooked({ mentor, menteeName: name, menteeEmail: roles.email, startsAt: slot.starts_at, durationMin: slot.duration_min, topic, resumeLink: resume })
+      await emailBooked({
+        mentor, menteeName: name, menteeEmail: roles.email, startsAt: slot.starts_at, durationMin: slot.duration_min, topic, resumeLink: resume,
+        sessionType: type, company, role, interviewerLinkedin: interviewer, jdLink: jd,
+      })
     }
     return NextResponse.json({ ok: true })
   }

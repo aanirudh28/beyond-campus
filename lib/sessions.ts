@@ -3,7 +3,7 @@
 import { Resend } from 'resend'
 import type { User } from '@supabase/supabase-js'
 import { serviceClient } from '@/lib/tracker'
-import { fmtWhen, SESSIONS_URL, type Mentor } from '@/lib/sessions-shared'
+import { fmtWhen, SESSIONS_URL, typeInfo, type Mentor } from '@/lib/sessions-shared'
 
 export type Roles = {
   email: string
@@ -75,6 +75,11 @@ type MailCtx = {
   durationMin: number
   topic: string
   resumeLink: string | null
+  sessionType?: string | null
+  company?: string | null
+  role?: string | null
+  interviewerLinkedin?: string | null
+  jdLink?: string | null
 }
 
 async function send(to: string, subject: string, html: string) {
@@ -86,14 +91,20 @@ async function send(to: string, subject: string, html: string) {
 }
 
 export async function emailBooked(c: MailCtx) {
-  const when = `${fmtWhen(c.startsAt)} IST (${c.durationMin} min)`
-  const meet = c.mentor.meet_link ? `<a href="${esc(c.mentor.meet_link)}" style="color:#93BBFF;">${esc(c.mentor.meet_link)}</a>` : 'Your mentor will share the link'
+  const when = `${fmtWhen(c.startsAt)} IST`
+  const t = typeInfo(c.sessionType)
+  const link = (u: string | null | undefined, label: string) => (u ? `<a href="${esc(u)}" style="color:#93BBFF;">${label}</a>` : '—')
+  const meet = c.mentor.meet_link ? link(c.mentor.meet_link, esc(c.mentor.meet_link)) : 'Your mentor will share the link'
+  const mock = c.sessionType === 'mock'
+    ? `${row('Interview', `${esc(c.role || '')} @ ${esc(c.company || '')}`)}${row('Interviewer', link(c.interviewerLinkedin, 'LinkedIn profile'))}${row('JD', link(c.jdLink, 'Open JD'))}`
+    : ''
+  const notes = c.topic ? row('Notes', esc(c.topic)) : ''
   await Promise.all([
-    send(c.menteeEmail, `Confirmed: your 1:1 with ${c.mentor.name}`, shell('Your 1:1 is booked ✅', `
-      <table style="width:100%;border-collapse:collapse;">${row('Mentor', esc(c.mentor.name))}${row('When', when)}${row('Join link', meet)}${row('Your topic', esc(c.topic))}</table>
+    send(c.menteeEmail, `Confirmed: your ${t.label.toLowerCase()} with ${c.mentor.name}`, shell('Your 1:1 is booked ✅', `
+      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentor', esc(c.mentor.name))}${row('When', when)}${row('Join link', meet)}${mock}${notes}</table>
       <p style="color:rgba(255,255,255,0.5);font-size:13px;line-height:1.6;margin:18px 0 0;">Need to cancel? Do it at least 12 hours before from <a href="${SESSIONS_URL}" style="color:#93BBFF;">your sessions page</a> so someone else can take the slot.</p>`)),
-    send(c.mentor.email, `New 1:1 booked: ${c.menteeName} · ${fmtWhen(c.startsAt)}`, shell('A mentee booked your slot', `
-      <table style="width:100%;border-collapse:collapse;">${row('Mentee', `${esc(c.menteeName)} (${esc(c.menteeEmail)})`)}${row('When', when)}${row('Topic', esc(c.topic))}${row('Resume', c.resumeLink ? `<a href="${esc(c.resumeLink)}" style="color:#93BBFF;">Open resume</a>` : '—')}</table>
+    send(c.mentor.email, `New ${t.label.toLowerCase()}: ${c.menteeName} · ${fmtWhen(c.startsAt)}`, shell('A mentee booked your slot', `
+      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentee', `${esc(c.menteeName)} (${esc(c.menteeEmail)})`)}${row('When', `${when} · 30 min`)}${mock}${notes}${row('Resume', link(c.resumeLink, 'Open resume'))}</table>
       <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:18px 0 0;">See all your bookings at <a href="https://www.beyond-campus.in/mentor" style="color:#93BBFF;">beyond-campus.in/mentor</a>.</p>`)),
   ])
 }

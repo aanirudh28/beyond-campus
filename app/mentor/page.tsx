@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   addDays, fmtDateLabel, fmtTime, fmtWhen, istDate, mondayOf, sessionEnded, SESSIONS_URL,
+  SESSION_TYPES, doneTypes, typeInfo,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
-import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty } from '@/app/components/sessions/ui'
+import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/components/sessions/ui'
 
 type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[] }
 type Flash = (msg: string, kind?: 'ok' | 'err') => void
@@ -97,8 +98,6 @@ export default function MentorPortal() {
 
 /* ─────────────────────────── My week ─────────────────────────── */
 
-const DURATIONS = [30, 45, 60, 90]
-
 function WeekTab({ data, mentor, load, post, busy, flash }: {
   data: PortalData; mentor: Mentor; load: (w?: string) => Promise<void>; post: Post; busy: boolean; flash: Flash
 }) {
@@ -108,7 +107,6 @@ function WeekTab({ data, mentor, load, post, busy, flash }: {
   const [pickedDays, setPickedDays] = useState<string[]>([])
   const [times, setTimes] = useState<string[]>([])
   const [timeInput, setTimeInput] = useState('19:00')
-  const [duration, setDuration] = useState(45)
   const [meet, setMeet] = useState(mentor.meet_link || '')
 
   const bookingBySlot = useMemo(() => {
@@ -124,10 +122,10 @@ function WeekTab({ data, mentor, load, post, busy, flash }: {
   const add = async () => {
     const allTimes = times.length ? times : timeInput ? [timeInput] : []
     if (!pickedDays.length || !allTimes.length) { flash('Pick at least one day and a time.', 'err'); return }
-    const res = await post('/api/mentor', { action: 'add_slots', dates: pickedDays, times: allTimes, durationMin: duration })
+    const res = await post('/api/mentor', { action: 'add_slots', dates: pickedDays, times: allTimes })
     if (res) {
       const skipped = Number(res.skipped) || 0
-      flash(`Added ${res.added} slot${res.added === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: already there or in the past)` : ''}.`)
+      flash(`Added ${res.added} slot${res.added === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: in the past or overlapping another slot)` : ''}.`)
       setPickedDays([]); setTimes([])
       load(week)
     }
@@ -185,9 +183,8 @@ function WeekTab({ data, mentor, load, post, busy, flash }: {
           ))}
         </div>
 
-        <div className="ss-label">3. Length</div>
-        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 20 }}>
-          {DURATIONS.map(d => <button key={d} className={`ss-chip${duration === d ? ' on' : ''}`} onClick={() => setDuration(d)}>{d} min</button>)}
+        <div className="ss-muted" style={{ fontSize: 12.5, marginBottom: 16, lineHeight: 1.6 }}>
+          Every slot is 30 minutes. Keep start times at least 30 min apart (e.g. 7:00, 7:30, 8:00). Overlapping times are skipped.
         </div>
 
         <button className="ss-btn" disabled={busy || !pickedDays.length} onClick={add}>
@@ -213,7 +210,7 @@ function WeekTab({ data, mentor, load, post, busy, flash }: {
                           ? <button onClick={() => remove(s)} disabled={busy} title="Remove slot" style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13, padding: 0 }}>✕</button>
                           : <StatusPill status={b?.status || s.status} />}
                       </div>
-                      <div className="ss-muted" style={{ fontSize: 11.5, marginTop: 2 }}>{s.duration_min} min{b ? ` · ${b.mentee_name || b.mentee_email}` : ''}</div>
+                      {b && <div className="ss-muted" style={{ fontSize: 11.5, marginTop: 2 }}>{typeInfo(b.session_type).icon} {b.mentee_name || b.mentee_email}</div>}
                     </div>
                   )
                 })}
@@ -252,8 +249,9 @@ function BookingsTab({ data, load, post, busy, flash }: {
       <Avatar name={b.mentee_name || b.mentee_email} size={38} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: 15 }}>{b.mentee_name || b.mentee_email}</div>
-        <div className="ss-muted" style={{ fontSize: 12.5 }}>{b.mentor_slots && `${fmtWhen(b.mentor_slots.starts_at)} · ${b.mentor_slots.duration_min} min`} · {b.mentee_email}</div>
+        <div className="ss-muted" style={{ fontSize: 12.5 }}>{b.mentor_slots && fmtWhen(b.mentor_slots.starts_at)} · {b.mentee_email}</div>
       </div>
+      <TypeTag type={b.session_type} />
       <StatusPill status={b.status === 'booked' && sessionEnded(b) ? 'pending' : b.status} />
     </div>
   )
@@ -267,9 +265,12 @@ function BookingsTab({ data, load, post, busy, flash }: {
             {upcoming.map(b => (
               <div key={b.id} className="ss-card ss-glow">
                 {menteeHead(b)}
-                <div style={{ marginTop: 14, fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.82)', whiteSpace: 'pre-wrap' }}>{b.topic}</div>
+                <InterviewBox b={b} />
+                {b.topic && <div style={{ marginTop: 14, fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.82)', whiteSpace: 'pre-wrap' }}>{b.topic}</div>}
                 <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
                   {b.resume_link && <a href={b.resume_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Open resume ↗</a>}
+                  {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Interviewer&apos;s LinkedIn ↗</a>}
+                  {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Job description ↗</a>}
                   <button className="ss-btn ss-btn-danger ss-btn-sm" disabled={busy} onClick={() => cancel(b)}>Cancel session</button>
                 </div>
               </div>
@@ -287,7 +288,11 @@ function BookingsTab({ data, load, post, busy, flash }: {
               return (
                 <div key={b.id} className="ss-card" style={b.status === 'booked' ? { borderColor: 'rgba(123,97,255,0.5)' } : undefined}>
                   {menteeHead(b)}
-                  <div className="ss-muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>Topic: {b.topic}</div>
+                  {(b.company || b.topic) && (
+                    <div className="ss-muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
+                      {b.company && `${b.role} @ ${b.company}`}{b.company && b.topic ? ' · ' : ''}{b.topic}
+                    </div>
+                  )}
                   {b.status !== 'no_show' && (
                     <>
                       <label className="ss-label" style={{ marginTop: 14 }}>Action items for {b.mentee_name?.split(' ')[0] || 'your mentee'}</label>
@@ -319,10 +324,21 @@ function BookingsTab({ data, load, post, busy, flash }: {
   )
 }
 
+function InterviewBox({ b }: { b: Booking }) {
+  if (b.session_type !== 'mock' || !b.company) return null
+  return (
+    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: 'rgba(79,124,255,0.07)', border: '1px solid rgba(123,140,255,0.25)' }}>
+      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 4 }}>Real interview</div>
+      <div style={{ fontSize: 15, fontWeight: 700 }}>{b.role} @ {b.company}</div>
+    </div>
+  )
+}
+
 /* ─────────────────────────── Team (founders) ─────────────────────────── */
 
 type Member = { email: string; name: string | null; cohort: string | null; created_at: string }
-type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; loadedAt: number }
+type TeamBooking = Pick<Booking, 'id' | 'mentor_id' | 'mentee_email' | 'mentee_name' | 'session_type' | 'company' | 'role' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots'>
+type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; loadedAt: number }
 const EMPTY_FORM = { id: '', name: '', email: '', title: '', photoUrl: '', meetLink: '' }
 
 function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: boolean; flash: Flash; onMentorsChanged: () => void }) {
@@ -385,6 +401,22 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
 
   if (!team) return <div className="ss-muted" style={{ fontSize: 14 }}>Loading team…</div>
 
+  const mentorName = new Map(team.mentors.map(m => [m.id, m.name]))
+  const interviews = team.bookings.filter(b => b.session_type === 'mock' && b.company && b.status !== 'no_show')
+  const progressOf = (email: string) => doneTypes(team.bookings.filter(b => b.mentee_email === email)).size
+  const downloadCsv = () => {
+    const q = (v: string | null | undefined) => `"${(v || '').replace(/"/g, '""')}"`
+    const lines = [['Mentee', 'Email', 'Company', 'Role', 'Interviewer LinkedIn', 'JD', 'Mock date', 'Mentor'].join(',')]
+    for (const b of interviews) {
+      lines.push([b.mentee_name, b.mentee_email, b.company, b.role, b.interviewer_linkedin, b.jd_link,
+        b.mentor_slots ? istDate(b.mentor_slots.starts_at) : '', mentorName.get(b.mentor_id)].map(q).join(','))
+    }
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }))
+    const a = document.createElement('a')
+    a.href = url; a.download = `interview-calls-${istDate()}.csv`; a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const shownMembers = team.members.filter(m => !search || `${m.email} ${m.name || ''} ${m.cohort || ''}`.toLowerCase().includes(search.toLowerCase()))
   const field = (key: keyof typeof EMPTY_FORM, label: string, placeholder: string) => (
     <div>
@@ -405,6 +437,33 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
             </>
           ) : <div className="ss-muted" style={{ fontSize: 14 }}>No open slots in the next 7 days yet. Once mentors add slots, the message builds itself here.</div>}
         </div>
+      </section>
+
+      <section>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+          <h2 className="ss-h2" style={{ margin: 0 }}>Interview calls ({interviews.length})</h2>
+          {interviews.length > 0 && <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={downloadCsv}>Download CSV</button>}
+        </div>
+        {interviews.length === 0 ? (
+          <Empty>Every time a mentee books a mock interview, the company and role they got a call from land here automatically.</Empty>
+        ) : (
+          <div className="ss-card" style={{ padding: 6, maxHeight: 420, overflowY: 'auto' }}>
+            {interviews.map(b => (
+              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px', borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>{b.company} <span className="ss-muted" style={{ fontWeight: 500 }}>· {b.role}</span></div>
+                  <div className="ss-muted" style={{ fontSize: 12 }}>
+                    {b.mentee_name || b.mentee_email}{b.mentor_slots ? ` · mock on ${fmtWhen(b.mentor_slots.starts_at)}` : ''} · with {mentorName.get(b.mentor_id)?.split(' ')[0] || '—'}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 10, fontSize: 12.5 }}>
+                  {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#93BBFF' }}>Interviewer</a>}
+                  {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" style={{ color: '#93BBFF' }}>JD</a>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section>
@@ -464,6 +523,9 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
                     <div style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name || m.email}</div>
                     <div className="ss-muted" style={{ fontSize: 12 }}>{m.name ? m.email : ''}{m.cohort ? `${m.name ? ' · ' : ''}${m.cohort}` : ''}</div>
                   </div>
+                  <span title="Curriculum 1:1s completed" style={{ fontSize: 12, fontWeight: 700, color: progressOf(m.email) ? '#6ee7b7' : 'rgba(255,255,255,0.35)', whiteSpace: 'nowrap' }}>
+                    {progressOf(m.email)}/{SESSION_TYPES.length} 1:1s
+                  </span>
                   <button onClick={() => removeMember(m.email)} disabled={busy} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>Remove</button>
                 </div>
               ))}
