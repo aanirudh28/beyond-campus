@@ -53,7 +53,7 @@ const COMPANY_LOGOS = [
 // Mentor brief — source: "Beyond Campus Mentors.pdf" carousel
 type MentorProof =
   | { kind: 'chips'; label: string; items: string[]; highlight?: number }
-  | { kind: 'stats'; items: { value: string; label: string }[]; chips?: string[]; chipsLabel?: string }
+  | { kind: 'stats'; items: { value: string; label: string }[]; groups?: { label: string; items: string[]; highlight?: number }[] }
   | { kind: 'tracker'; label: string; rows: { org: string; outcome: 'Joined' | 'Offer' | 'Interview call' }[] }
   | { kind: 'path'; items: { org: string; note: string }[] }
 type Mentor = {
@@ -74,15 +74,18 @@ const MENTORS: Mentor[] = [
     founder: true, linkedin: 'https://www.linkedin.com/in/sanya-srivastava-bb8806273/',
     hook: ['A “no” isn’t the end of the road.', 'Find the next door.'],
     bio: 'No CA, no CFA, no MBA. Placed into a role she didn’t want, she went off-campus instead and moved into core finance. She knows how to find the right hiring manager.',
-    proof: { kind: 'stats', items: [{ value: '5,000+', label: 'cold emails sent' }, { value: '300+', label: 'students mentored' }] },
+    proof: { kind: 'stats', items: [{ value: '5,000+', label: 'cold emails sent' }, { value: '300+', label: 'students mentored' }], groups: [
+      { label: 'Offers', items: ['Accenture Strategy', 'Palo Alto Networks'], highlight: 2 },
+      { label: 'Interview calls', items: ['FSG', 'ZS Associates', 'Everest Group', 'NRI', 'Finalta by McKinsey', 'RedSeer', 'Aon', 'BCN', 'Samagra'], highlight: 0 },
+    ] },
     pronoun: 'her', talkIf: 'you’re aiming for finance or corporate roles without the “right” degree.',
   },
   {
-    name: 'Aditya', photo: '/mentors/aditya.webp', role: 'BCG PPO · ex-Bain Capability Network', meta: 'IIM Ahmedabad',
-    hook: ['From Bain to McKinsey', 'to a BCG PPO.'],
+    name: 'Aditya', photo: '/mentors/aditya.webp', role: 'BCG PPO · ex-Bain, ex-McKinsey', meta: 'IIM Ahmedabad',
+    hook: ['From McKinsey to Bain', 'to a BCG PPO.'],
     bio: 'If you’re trying to break into consulting, Aditya has seen the recruiting process from more than one side.',
-    proof: { kind: 'path', items: [{ org: 'Bain', note: 'Capability Network' }, { org: 'McKinsey', note: 'Summer Analyst' }, { org: 'BCG', note: 'PPO' }] },
-    pronoun: 'him', talkIf: 'you want to know how consulting recruiting actually works.',
+    proof: { kind: 'path', items: [{ org: 'McKinsey', note: 'Intern' }, { org: 'Bain', note: 'Analyst' }, { org: 'BCG', note: 'PPO' }] },
+    pronoun: 'him', talkIf: 'you want to get to the depths of consulting.',
   },
   {
     name: 'Aman', photo: '/results/aman.webp', role: 'Financial Operations @ S&P Global', meta: 'Delhi University · ex-Hike',
@@ -108,7 +111,7 @@ const MENTORS: Mentor[] = [
     name: 'Suhani', photo: '/mentors/suhani.webp', role: 'Brand Marketing Executive @ Plum', meta: 'Symbiosis, Pune',
     hook: ['Wanted brand marketing.', 'So she went after it.'],
     bio: 'Landed brand marketing offers through cold emailing alone — from first outreach to offers in about a month.',
-    proof: { kind: 'stats', items: [{ value: '4+', label: 'offers via cold email' }, { value: '~1 mo', label: 'outreach to offers' }], chips: ['Plum', 'Nykaa', 'Snapdeal', 'Newme Asia'], chipsLabel: 'Joined · other offers & opportunities' },
+    proof: { kind: 'stats', items: [{ value: '4+', label: 'offers via cold email' }, { value: '~1 mo', label: 'outreach to offers' }], groups: [{ label: 'Joined · other offers & opportunities', items: ['Plum', 'Nykaa', 'Snapdeal', 'Newme Asia'] }] },
     pronoun: 'her', talkIf: 'brand marketing is the goal, especially at consumer brands.',
   },
 ]
@@ -146,7 +149,7 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
         )}
         {m.proof.kind === 'stats' && (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: m.proof.chips ? 18 : 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: m.proof.groups ? 18 : 0 }}>
               {m.proof.items.map(s => (
                 <div key={s.label} className="mentor-stat">
                   <div style={{ fontFamily: 'var(--serif)', fontSize: 28, color: 'white', lineHeight: 1.05 }}>{s.value}</div>
@@ -154,8 +157,12 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
                 </div>
               ))}
             </div>
-            {m.proof.chipsLabel && <div className="mentor-label">{m.proof.chipsLabel}</div>}
-            {m.proof.chips && <div className="mentor-chips">{m.proof.chips.map((c, j) => <span key={c} className={j === 0 ? 'on' : ''}>{c}</span>)}</div>}
+            {m.proof.groups?.map((g, gi) => (
+              <div key={g.label} style={{ marginTop: gi ? 16 : 0 }}>
+                <div className="mentor-label">{g.label}</div>
+                <div className="mentor-chips">{g.items.map((c, j) => <span key={c} className={j < (g.highlight ?? 1) ? 'on' : ''}>{c}</span>)}</div>
+              </div>
+            ))}
           </>
         )}
         {m.proof.kind === 'tracker' && (
