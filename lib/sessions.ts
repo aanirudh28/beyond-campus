@@ -3,7 +3,10 @@
 import { Resend } from 'resend'
 import type { User } from '@supabase/supabase-js'
 import { serviceClient } from '@/lib/tracker'
-import { fmtWhen, SESSIONS_URL, typeInfo, type Mentor } from '@/lib/sessions-shared'
+import {
+  addDays, fmtWhen, gcalUrl, icsFile, istDate, istToIso, SESSIONS_URL, SLOT_MINUTES, typeInfo,
+  type Booking, type Mentor,
+} from '@/lib/sessions-shared'
 
 export type Roles = {
   email: string
@@ -84,31 +87,79 @@ type MailCtx = {
   recruiterName?: string | null
 }
 
-async function send(to: string, subject: string, html: string) {
+type Attachment = { filename: string; content: string }
+
+async function send(to: string, subject: string, html: string, attachments?: Attachment[]) {
   try {
-    await resend.emails.send({ from: FROM, to, subject, html })
+    await resend.emails.send({ from: FROM, to, subject, html, ...(attachments ? { attachments } : {}) })
   } catch (e) {
     console.error('[sessions] email failed', to, e)
   }
 }
 
+const btn = (href: string, label: string, primary = false) =>
+  `<a href="${esc(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;text-decoration:none;${primary ? 'background:#4F7CFF;color:#fff;' : 'background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15);'}">${label}</a>`
+
+const link = (u: string | null | undefined, label: string) => (u ? `<a href="${esc(u)}" style="color:#93BBFF;">${label}</a>` : '—')
+
+/** Calendar event for one side of the session (title names the other person). */
+function calendar(c: MailCtx, forWhom: 'mentee' | 'mentor') {
+  const t = typeInfo(c.sessionType)
+  const other = forWhom === 'mentee' ? c.mentor.name : c.menteeName
+  const ev = {
+    uid: `${c.startsAt}-${c.menteeEmail}`.replace(/[^a-zA-Z0-9]/g, ''),
+    title: `${t.label} · ${other} (Beyond Campus)`,
+    startsAt: c.startsAt,
+    minutes: c.durationMin || SLOT_MINUTES,
+    details: `${t.label} with ${other}.${c.mentor.meet_link ? `\nJoin: ${c.mentor.meet_link}` : ''}\nDetails: ${forWhom === 'mentee' ? SESSIONS_URL : 'https://www.beyond-campus.in/mentor'}`,
+    location: c.mentor.meet_link,
+  }
+  return {
+    button: btn(gcalUrl(ev), '📅 Add to Google Calendar'),
+    file: { filename: 'beyond-campus-session.ics', content: Buffer.from(icsFile(ev)).toString('base64') },
+  }
+}
+
+function mockRows(c: MailCtx) {
+  if (c.sessionType !== 'mock') return ''
+  return `${row('Interview', `${esc(c.role || '')} @ ${esc(c.company || '')}`)}${row('Interviewer', `${esc(c.interviewerName || '—')}${c.interviewerLinkedin ? ` · ${link(c.interviewerLinkedin, 'LinkedIn')}` : ''}`)}${row('Recruiter', esc(c.recruiterName || '—'))}${row('JD', link(c.jdLink, 'Open JD'))}`
+}
+
 export async function emailBooked(c: MailCtx) {
   const when = `${fmtWhen(c.startsAt)} IST`
   const t = typeInfo(c.sessionType)
-  const link = (u: string | null | undefined, label: string) => (u ? `<a href="${esc(u)}" style="color:#93BBFF;">${label}</a>` : '—')
   const meet = c.mentor.meet_link ? link(c.mentor.meet_link, esc(c.mentor.meet_link)) : 'Your mentor will share the link'
-  const mock = c.sessionType === 'mock'
-    ? `${row('Interview', `${esc(c.role || '')} @ ${esc(c.company || '')}`)}${row('Interviewer', `${esc(c.interviewerName || '—')}${c.interviewerLinkedin ? ` · ${link(c.interviewerLinkedin, 'LinkedIn')}` : ''}`)}${row('Recruiter', esc(c.recruiterName || '—'))}${row('JD', link(c.jdLink, 'Open JD'))}`
-    : ''
   const notes = c.topic ? row('Notes', esc(c.topic)) : ''
+  const calMentee = calendar(c, 'mentee')
+  const calMentor = calendar(c, 'mentor')
   await Promise.all([
     send(c.menteeEmail, `Confirmed: your ${t.label.toLowerCase()} with ${c.mentor.name}`, shell('Your 1:1 is booked ✅', `
-      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentor', esc(c.mentor.name))}${row('When', when)}${row('Join link', meet)}${mock}${notes}</table>
-      <p style="color:rgba(255,255,255,0.5);font-size:13px;line-height:1.6;margin:18px 0 0;">Need to cancel? Do it at least 12 hours before from <a href="${SESSIONS_URL}" style="color:#93BBFF;">your sessions page</a> so someone else can take the slot.</p>`)),
+      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentor', esc(c.mentor.name))}${row('When', when)}${row('Join link', meet)}${mockRows(c)}${notes}</table>
+      <div style="margin-top:18px;">${calMentee.button}</div>
+      <p style="color:rgba(255,255,255,0.5);font-size:13px;line-height:1.6;margin:10px 0 0;">We'll also email you a reminder on the morning of the session. Need to cancel? Do it at least 12 hours before from <a href="${SESSIONS_URL}" style="color:#93BBFF;">your sessions page</a> so someone else can take the slot.</p>`),
+      [calMentee.file]),
     send(c.mentor.email, `New ${t.label.toLowerCase()}: ${c.menteeName} · ${fmtWhen(c.startsAt)}`, shell('A mentee booked your slot', `
-      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentee', `${esc(c.menteeName)} (${esc(c.menteeEmail)})`)}${row('When', `${when} · 30 min`)}${mock}${notes}${row('Resume', link(c.resumeLink, 'Open resume'))}</table>
-      <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:18px 0 0;">See all your bookings at <a href="https://www.beyond-campus.in/mentor" style="color:#93BBFF;">beyond-campus.in/mentor</a>.</p>`)),
+      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentee', `${esc(c.menteeName)} (${esc(c.menteeEmail)})`)}${row('When', `${when} · 30 min`)}${mockRows(c)}${notes}${row('Resume', link(c.resumeLink, 'Open resume'))}</table>
+      <div style="margin-top:18px;">${calMentor.button}</div>
+      <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:10px 0 0;">See all your bookings at <a href="https://www.beyond-campus.in/mentor" style="color:#93BBFF;">beyond-campus.in/mentor</a>.</p>`),
+      [calMentor.file]),
   ])
+}
+
+/** Morning-of reminder, one email per side. */
+async function emailReminder(c: MailCtx) {
+  const t = typeInfo(c.sessionType)
+  const time = `${fmtWhen(c.startsAt).split(' · ')[1]} IST`
+  const join = c.mentor.meet_link ? btn(c.mentor.meet_link, 'Join call →', true) : ''
+  await send(c.menteeEmail, `Today at ${time}: your ${t.label.toLowerCase()} with ${c.mentor.name}`, shell('Your 1:1 is today ⏰', `
+    <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentor', esc(c.mentor.name))}${row('Time', time)}</table>
+    <div style="margin-top:18px;">${join}${btn(SESSIONS_URL, 'View session')}</div>
+    <p style="color:rgba(255,255,255,0.5);font-size:13px;line-height:1.6;margin:10px 0 0;">Join a couple of minutes early, with your resume open and your questions ready.</p>`))
+  await new Promise(r => setTimeout(r, 550)) // Resend rate limit
+  await send(c.mentor.email, `Today at ${time}: ${c.menteeName} · ${t.label}`, shell('You have a 1:1 today', `
+    <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentee', esc(c.menteeName))}${row('Time', time)}${mockRows(c)}${c.topic ? row('Notes', esc(c.topic)) : ''}${row('Resume', link(c.resumeLink, 'Open resume'))}</table>
+    <div style="margin-top:18px;">${join}${btn('https://www.beyond-campus.in/mentor', 'Open portal')}</div>`))
+  await new Promise(r => setTimeout(r, 550))
 }
 
 export async function emailCancelled(c: MailCtx, by: 'mentee' | 'mentor') {
@@ -128,4 +179,81 @@ export async function emailActionItems(c: MailCtx, items: string) {
     <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:0 0 12px;">From your session on ${fmtWhen(c.startsAt)} IST</p>
     <div style="white-space:pre-wrap;color:#fff;font-size:14px;line-height:1.7;background:rgba(79,124,255,0.08);border:1px solid rgba(79,124,255,0.2);border-radius:12px;padding:16px;">${esc(items)}</div>
     <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:16px 0 0;">They're also saved on <a href="${SESSIONS_URL}" style="color:#93BBFF;">your sessions page</a>.</p>`))
+}
+
+// ── Slots ─────────────────────────────────────────────────────────────
+
+/**
+ * Adds 30-min slots for a mentor at the given start instants, skipping past
+ * times and anything that would overlap an existing (or another new) slot.
+ */
+export async function insertSlots(mentorId: string, starts: string[]) {
+  const svc = serviceClient()
+  const now = Date.now()
+  const gap = SLOT_MINUTES * 60_000
+  const wanted = [...new Set(starts.map(s => new Date(s).getTime()))].filter(t => Number.isFinite(t) && t > now).sort((a, b) => a - b)
+  if (!wanted.length) return 0
+  const { data: existing } = await svc.from('mentor_slots').select('starts_at')
+    .eq('mentor_id', mentorId).neq('status', 'closed')
+    .gt('starts_at', new Date(wanted[0] - gap).toISOString())
+    .lt('starts_at', new Date(wanted[wanted.length - 1] + gap).toISOString())
+  const taken = (existing || []).map(e => new Date(e.starts_at).getTime())
+  const rows: { mentor_id: string; starts_at: string; duration_min: number }[] = []
+  for (const t of wanted) {
+    if (taken.some(x => Math.abs(x - t) < gap)) continue
+    taken.push(t)
+    rows.push({ mentor_id: mentorId, starts_at: new Date(t).toISOString(), duration_min: SLOT_MINUTES })
+  }
+  if (!rows.length) return 0
+  const { error } = await svc.from('mentor_slots').insert(rows)
+  if (error) throw error
+  return rows.length
+}
+
+/** Copies a mentor's live slots in [fromIso, toIso) forward by `days`. */
+export async function copySlots(mentorId: string, fromIso: string, toIso: string, days: number) {
+  const { data } = await serviceClient().from('mentor_slots').select('starts_at')
+    .eq('mentor_id', mentorId).neq('status', 'closed').gte('starts_at', fromIso).lt('starts_at', toIso)
+  const starts = (data || []).map(p => new Date(new Date(p.starts_at).getTime() + days * 86_400_000).toISOString())
+  return starts.length ? insertSlots(mentorId, starts) : 0
+}
+
+// ── Daily job (rides on the 09:00 IST cron) ─────────────────────────────
+
+/** Repeats weekly slots and sends morning-of reminders. Never throws. */
+export async function runSessionsDaily() {
+  const out = { repeated: 0, reminders: 0, errors: 0 }
+  const svc = serviceClient()
+  const today = istDate()
+
+  // 1. "Repeat every week": today's slots → same time next week.
+  try {
+    const { data: mentors } = await svc.from('mentors').select('id').eq('active', true).eq('repeat_weekly', true)
+    for (const m of mentors || []) {
+      out.repeated += await copySlots(m.id, istToIso(today, '00:00'), istToIso(addDays(today, 1), '00:00'), 7)
+    }
+  } catch (e) { out.errors++; console.error('[sessions] repeat failed', e) }
+
+  // 2. Reminders for sessions later today.
+  try {
+    const { data } = await svc.from('session_bookings')
+      .select('*, mentor_slots!inner(starts_at, duration_min), mentors(name, email, meet_link)')
+      .eq('status', 'booked').is('reminder_sent_at', null)
+      .gt('mentor_slots.starts_at', new Date().toISOString())
+      .lt('mentor_slots.starts_at', istToIso(addDays(today, 1), '00:00'))
+    for (const raw of data || []) {
+      const b = raw as Booking & { mentors: Pick<Mentor, 'name' | 'email' | 'meet_link'> | null }
+      if (!b.mentor_slots || !b.mentors) continue
+      await svc.from('session_bookings').update({ reminder_sent_at: new Date().toISOString() }).eq('id', b.id)
+      await emailReminder({
+        mentor: b.mentors, menteeName: b.mentee_name || b.mentee_email, menteeEmail: b.mentee_email,
+        startsAt: b.mentor_slots.starts_at, durationMin: b.mentor_slots.duration_min, topic: b.topic, resumeLink: b.resume_link,
+        sessionType: b.session_type, company: b.company, role: b.role, interviewerLinkedin: b.interviewer_linkedin,
+        jdLink: b.jd_link, interviewerName: b.interviewer_name, recruiterName: b.recruiter_name,
+      })
+      out.reminders++
+    }
+  } catch (e) { out.errors++; console.error('[sessions] reminders failed', e) }
+
+  return out
 }

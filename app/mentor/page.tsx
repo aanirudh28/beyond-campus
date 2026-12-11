@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  addDays, fmtDateLabel, fmtTime, fmtWhen, istDate, mondayOf, sessionEnded, SESSIONS_URL,
-  typeInfo,
+  fmtWhen, sessionEnded, SESSIONS_URL,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/components/sessions/ui'
 import StudentsTab, { type TeamData, type Post, type Flash } from './StudentsTab'
+import WeekTab from './WeekTab'
 
 type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[] }
 
@@ -94,133 +94,6 @@ export default function MentorPortal() {
       </div>
       {toast && <Toast msg={toast.msg} kind={toast.kind} />}
     </main>
-  )
-}
-
-/* ─────────────────────────── My week ─────────────────────────── */
-
-function WeekTab({ data, mentor, load, post, busy, flash }: {
-  data: PortalData; mentor: Mentor; load: (w?: string) => Promise<void>; post: Post; busy: boolean; flash: Flash
-}) {
-  const week = data.week
-  const today = istDate()
-  const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i))
-  const [pickedDays, setPickedDays] = useState<string[]>([])
-  const [times, setTimes] = useState<string[]>([])
-  const [timeInput, setTimeInput] = useState('19:00')
-  const [meet, setMeet] = useState(mentor.meet_link || '')
-
-  const bookingBySlot = useMemo(() => {
-    const map = new Map<string, Booking>()
-    for (const b of data.bookings) if (b.status !== 'cancelled') map.set(b.slot_id, b)
-    return map
-  }, [data.bookings])
-
-  const go = (w: string) => { setPickedDays([]); load(w) }
-  const toggleDay = (d: string) => setPickedDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d])
-  const addTime = () => { if (timeInput && !times.includes(timeInput)) setTimes(t => [...t, timeInput].sort()) }
-
-  const add = async () => {
-    const allTimes = times.length ? times : timeInput ? [timeInput] : []
-    if (!pickedDays.length || !allTimes.length) { flash('Pick at least one day and a time.', 'err'); return }
-    const res = await post('/api/mentor', { action: 'add_slots', dates: pickedDays, times: allTimes })
-    if (res) {
-      const skipped = Number(res.skipped) || 0
-      flash(`Added ${res.added} slot${res.added === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: in the past or overlapping another slot)` : ''}.`)
-      setPickedDays([]); setTimes([])
-      load(week)
-    }
-  }
-
-  const copyLast = async () => {
-    const res = await post('/api/mentor', { action: 'copy_week', week })
-    if (res) { flash(res.added ? `Copied ${res.added} slot${res.added === 1 ? '' : 's'} from last week.` : 'Nothing new to copy from last week.'); load(week) }
-  }
-
-  const remove = async (s: Slot) => {
-    if (await post('/api/mentor', { action: 'remove_slot', slotId: s.id })) { flash('Slot removed.'); load(week) }
-  }
-
-  const saveMeet = async () => {
-    if (await post('/api/mentor', { action: 'update_profile', meetLink: meet })) { flash('Meeting link saved.'); load(week) }
-  }
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="ss-card" style={!mentor.meet_link ? { borderColor: 'rgba(245,158,11,0.45)' } : undefined}>
-        <label className="ss-label" htmlFor="meet">Your meeting link {!mentor.meet_link && <span style={{ color: '#fcd34d' }}>· add this so mentees can join</span>}</label>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <input id="meet" className="ss-input" style={{ flex: '1 1 260px' }} value={meet} onChange={e => setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" />
-          <button className="ss-btn ss-btn-ghost" disabled={busy || meet === (mentor.meet_link || '')} onClick={saveMeet}>Save</button>
-        </div>
-      </div>
-
-      <div className="ss-card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => go(addDays(week, -7))} aria-label="Previous week">←</button>
-            <div style={{ fontWeight: 700, fontSize: 15, minWidth: 150, textAlign: 'center' }}>{fmtDateLabel(week)} – {fmtDateLabel(addDays(week, 6))}</div>
-            <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => go(addDays(week, 7))} aria-label="Next week">→</button>
-            {week !== mondayOf(today) && <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => go(mondayOf(today))}>This week</button>}
-          </div>
-          <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={copyLast}>⧉ Copy last week&apos;s slots</button>
-        </div>
-
-        <div className="ss-label">1. Pick days</div>
-        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 16 }}>
-          {dates.map(d => (
-            <button key={d} className={`ss-chip${pickedDays.includes(d) ? ' on' : ''}`} disabled={d < today} onClick={() => toggleDay(d)}>{fmtDateLabel(d)}</button>
-          ))}
-        </div>
-
-        <div className="ss-label">2. Add start times (IST)</div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-          <input type="time" className="ss-input" style={{ width: 130, colorScheme: 'dark' }} value={timeInput} onChange={e => setTimeInput(e.target.value)} step={900} />
-          <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={addTime}>+ Add time</button>
-          {times.map(t => (
-            <button key={t} className="ss-chip on" onClick={() => setTimes(ts => ts.filter(x => x !== t))} title="Remove">
-              {fmtTime(`2026-01-01T${t}:00+05:30`)} ✕
-            </button>
-          ))}
-        </div>
-
-        <div className="ss-muted" style={{ fontSize: 12.5, marginBottom: 16, lineHeight: 1.6 }}>
-          Every slot is 30 minutes. Keep start times at least 30 min apart (e.g. 7:00, 7:30, 8:00). Overlapping times are skipped.
-        </div>
-
-        <button className="ss-btn" disabled={busy || !pickedDays.length} onClick={add}>
-          Add {pickedDays.length ? pickedDays.length * Math.max(times.length, 1) : ''} slot{pickedDays.length * Math.max(times.length, 1) === 1 ? '' : 's'}
-        </button>
-      </div>
-
-      <div className="ss-grid-days">
-        {dates.map(d => {
-          const daySlots = data.slots.filter(s => istDate(s.starts_at) === d)
-          return (
-            <div key={d} className="ss-card" style={{ padding: 14, opacity: d < today ? 0.5 : 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, color: d === today ? '#93BBFF' : 'rgba(255,255,255,0.8)' }}>{d === today ? 'Today' : fmtDateLabel(d)}</div>
-              {daySlots.length === 0 && <div className="ss-muted" style={{ fontSize: 12 }}>No slots</div>}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                {daySlots.map(s => {
-                  const b = bookingBySlot.get(s.id)
-                  return (
-                    <div key={s.id} style={{ padding: '8px 10px', borderRadius: 11, background: s.status === 'booked' ? 'rgba(79,124,255,0.14)' : 'rgba(255,255,255,0.04)', border: `1px solid ${s.status === 'booked' ? 'rgba(123,140,255,0.4)' : 'rgba(255,255,255,0.07)'}` }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtTime(s.starts_at)}</span>
-                        {s.status === 'open' && new Date(s.starts_at).getTime() > Date.now()
-                          ? <button onClick={() => remove(s)} disabled={busy} title="Remove slot" style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13, padding: 0 }}>✕</button>
-                          : <StatusPill status={b?.status || s.status} />}
-                      </div>
-                      {b && <div className="ss-muted" style={{ fontSize: 11.5, marginTop: 2 }}>{typeInfo(b.session_type).icon} {b.mentee_name || b.mentee_email}</div>}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 

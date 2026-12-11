@@ -38,6 +38,7 @@ export type Mentor = {
   photo_url: string | null
   meet_link: string | null
   active: boolean
+  repeat_weekly?: boolean
 }
 
 export type Slot = {
@@ -133,4 +134,52 @@ export function countsAsDone(b: Pick<Booking, 'status' | 'mentor_slots'>): boole
 /** Curriculum session ids this mentee has completed. */
 export function doneTypes(bookings: Pick<Booking, 'status' | 'mentor_slots' | 'session_type'>[]): Set<string> {
   return new Set(bookings.filter(countsAsDone).map(b => b.session_type || 'other').filter(t => t !== 'other'))
+}
+
+/** 'HH:MM' (24h) wall-clock time in IST for an instant. */
+export function istHM(iso: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(iso))
+  const h = parts.find(p => p.type === 'hour')?.value ?? '00'
+  const m = parts.find(p => p.type === 'minute')?.value ?? '00'
+  return `${h}:${m}`
+}
+
+const calStamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+
+/** "Add to Google Calendar" link for a session. */
+export function gcalUrl(o: { title: string; startsAt: string; minutes: number; details?: string; location?: string | null }): string {
+  const start = new Date(o.startsAt).getTime()
+  const p = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: o.title,
+    dates: `${calStamp(start)}/${calStamp(start + o.minutes * 60_000)}`,
+    details: o.details || '',
+    location: o.location || '',
+  })
+  return `https://calendar.google.com/calendar/render?${p.toString()}`
+}
+
+/** .ics file contents (Apple/Outlook calendars). */
+export function icsFile(o: { uid: string; title: string; startsAt: string; minutes: number; details?: string; location?: string | null }): string {
+  const start = new Date(o.startsAt).getTime()
+  const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => `\\${m}`)
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beyond Campus//Sessions//EN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${o.uid}@beyond-campus.in`,
+    `DTSTAMP:${calStamp(start)}`,
+    `DTSTART:${calStamp(start)}`,
+    `DTEND:${calStamp(start + o.minutes * 60_000)}`,
+    `SUMMARY:${esc(o.title)}`,
+    `DESCRIPTION:${esc(o.details || '')}`,
+    `LOCATION:${esc(o.location || '')}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Session in 15 minutes', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+}
+
+/** First curriculum session not done yet (mock interviews need a real call, so never suggested). */
+export function suggestedType(done: Set<string>) {
+  return SESSION_TYPES.find(t => t.id !== 'mock' && !done.has(t.id)) || null
 }

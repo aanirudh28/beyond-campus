@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ENROLL_FORM_URL } from '@/lib/enroll'
 import {
   fmtTime, fmtWhen, istDate, fmtDateLabel, sessionEnded, MENTEE_CANCEL_CUTOFF_HOURS,
-  SESSION_TYPES, OTHER_TYPE, typeInfo, doneTypes,
+  SESSION_TYPES, OTHER_TYPE, typeInfo, doneTypes, suggestedType, gcalUrl, SLOT_MINUTES,
   type Booking, type Slot,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, CurriculumGrid } from '@/app/components/sessions/ui'
@@ -22,6 +22,11 @@ const BOOK_CSS = `
   .ss-types { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .ss-type { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; text-align:left; font:inherit; color:rgba(255,255,255,0.85); background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); cursor:pointer; }
   .ss-type.on { background:linear-gradient(135deg, rgba(79,124,255,0.28), rgba(123,97,255,0.22)); border-color:rgba(123,140,255,0.7); color:white; }
+  .ss-suggest { display:flex; align-items:center; gap:14px; width:100%; margin-bottom:8px; padding:14px 16px; border-radius:16px; font:inherit; color:white; cursor:pointer; background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.1); }
+  .ss-suggest.small { padding:10px 16px; }
+  .ss-suggest.on { background:linear-gradient(135deg, rgba(79,124,255,0.28), rgba(123,97,255,0.22)); border-color:rgba(123,140,255,0.75); }
+  .ss-radio { width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,0.3); flex-shrink:0; }
+  .ss-suggest.on .ss-radio { border-color:#93BBFF; background:radial-gradient(circle, #93BBFF 0 4px, transparent 5px); }
   .ss-mock { margin-top:14px; padding:16px; border-radius:16px; background:rgba(79,124,255,0.06); border:1px solid rgba(123,140,255,0.25); }
   .ss-2col { display:grid; grid-template-columns:1fr 1fr; gap:12px 10px; }
   @media(max-width:480px) { .ss-types, .ss-2col { grid-template-columns:1fr; } }
@@ -33,6 +38,7 @@ export default function SessionsPage() {
   const [filter, setFilter] = useState<string>('all')
   const [picked, setPicked] = useState<Slot | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
+  const [showAll, setShowAll] = useState(false)
   const set = (k: keyof typeof EMPTY_FORM) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }))
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null)
@@ -69,6 +75,14 @@ export default function SessionsPage() {
   const upcoming = member?.bookings.find(b => b.status === 'booked' && !sessionEnded(b)) || null
   const past = (member?.bookings || []).filter(b => b !== upcoming && b.status !== 'cancelled')
   const done = useMemo(() => doneTypes(member?.bookings || []), [member])
+  const suggested = useMemo(() => suggestedType(done), [done])
+  const lastResume = member?.bookings.find(b => b.resume_link)?.resume_link || ''
+
+  const openSlot = (s: Slot) => {
+    setPicked(s)
+    setShowAll(!suggested)
+    setForm({ ...EMPTY_FORM, type: suggested?.id || '', resume: lastResume })
+  }
 
   const days = useMemo(() => {
     const slots = (member?.slots || []).filter(s => filter === 'all' || s.mentor_id === filter)
@@ -162,6 +176,13 @@ export default function SessionsPage() {
                     {upcoming.mentor?.meet_link
                       ? <a href={upcoming.mentor.meet_link} target="_blank" rel="noopener noreferrer" className="ss-btn">Join call →</a>
                       : <span className="ss-muted" style={{ fontSize: 13 }}>Join link will be shared by your mentor</span>}
+                    {upcoming.mentor_slots && (
+                      <a className="ss-btn ss-btn-ghost" target="_blank" rel="noopener noreferrer" href={gcalUrl({
+                        title: `${typeInfo(upcoming.session_type).label} · ${upcoming.mentor?.name || 'Mentor'} (Beyond Campus)`,
+                        startsAt: upcoming.mentor_slots.starts_at, minutes: SLOT_MINUTES,
+                        details: `Join: ${upcoming.mentor?.meet_link || 'see beyond-campus.in/sessions'}`, location: upcoming.mentor?.meet_link,
+                      })}>📅 Add to calendar</a>
+                    )}
                     {upcoming.mentor_slots && (new Date(upcoming.mentor_slots.starts_at).getTime() - Date.now()) / 3_600_000 >= MENTEE_CANCEL_CUTOFF_HOURS
                       ? <button className="ss-btn ss-btn-ghost" disabled={busy} onClick={() => cancel(upcoming)}>Cancel</button>
                       : <span className="ss-muted" style={{ fontSize: 12, alignSelf: 'center' }}>Too late to cancel online</span>}
@@ -172,6 +193,11 @@ export default function SessionsPage() {
 
             <section style={{ marginBottom: 40 }}>
               <h2 className="ss-h2">Open slots</h2>
+              {suggested && !upcoming && (
+                <div style={{ fontSize: 14, marginBottom: 14, color: 'rgba(255,255,255,0.7)' }}>
+                  Next up for you: <b style={{ color: 'white' }}>{suggested.icon} {suggested.label}</b>. Tap any time below to book it.
+                </div>
+              )}
               {member.mentors.length === 1 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, fontSize: 14 }}>
                   <Avatar name={member.mentors[0].name} photo={member.mentors[0].photo_url} size={30} />
@@ -212,7 +238,7 @@ export default function SessionsPage() {
                         {slots.map(s => {
                           const m = mentorById.get(s.mentor_id)
                           return (
-                            <button key={s.id} disabled={!!upcoming || busy} onClick={() => setPicked(s)}
+                            <button key={s.id} disabled={!!upcoming || busy} onClick={() => openSlot(s)}
                               className="ss-card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: upcoming ? 'not-allowed' : 'pointer', opacity: upcoming ? 0.5 : 1, textAlign: 'left', font: 'inherit', color: 'white' }}>
                               <Avatar name={m?.name || '?'} photo={m?.photo_url} size={38} />
                               <span style={{ minWidth: 0 }}>
@@ -278,18 +304,42 @@ export default function SessionsPage() {
                 </div>
               )
             })()}
-            <div className="ss-label">What is this session for? *</div>
-            <div className="ss-types">
-              {[...SESSION_TYPES, OTHER_TYPE].map(t => (
-                <button key={t.id} type="button" className={`ss-type${form.type === t.id ? ' on' : ''}`} onClick={() => setForm(f => ({ ...f, type: t.id }))}>
-                  <span style={{ fontSize: 16 }}>{t.icon}</span>
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>{t.label}</span>
-                    {done.has(t.id) && <span style={{ display: 'block', fontSize: 11, color: '#6ee7b7' }}>✓ done before</span>}
+            {!showAll && suggested ? (
+              <>
+                <div className="ss-label">Your next curriculum session</div>
+                <button type="button" className={`ss-suggest${form.type === suggested.id ? ' on' : ''}`} onClick={() => setForm(f => ({ ...f, type: suggested.id }))}>
+                  <span style={{ fontSize: 24 }}>{suggested.icon}</span>
+                  <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: 15 }}>{suggested.label}</span>
+                    <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.55)' }}>Week {suggested.week} · {suggested.hint}</span>
                   </span>
+                  <span className="ss-radio" />
                 </button>
-              ))}
-            </div>
+                <button type="button" className={`ss-suggest small${form.type === 'mock' ? ' on' : ''}`} onClick={() => setForm(f => ({ ...f, type: 'mock' }))}>
+                  <span style={{ fontSize: 18 }}>🎤</span>
+                  <span style={{ flex: 1, textAlign: 'left', fontSize: 13.5, fontWeight: 700 }}>I have a real interview, I want a mock</span>
+                  <span className="ss-radio" />
+                </button>
+                <button type="button" onClick={() => setShowAll(true)} style={{ background: 'none', border: 'none', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '4px 0 0', font: 'inherit' }}>
+                  Pick a different session →
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="ss-label">What is this session for? *</div>
+                <div className="ss-types">
+                  {[...SESSION_TYPES, OTHER_TYPE].map(t => (
+                    <button key={t.id} type="button" className={`ss-type${form.type === t.id ? ' on' : ''}`} onClick={() => setForm(f => ({ ...f, type: t.id }))}>
+                      <span style={{ fontSize: 16 }}>{t.icon}</span>
+                      <span style={{ minWidth: 0 }}>
+                        <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>{t.label}</span>
+                        {done.has(t.id) && <span style={{ display: 'block', fontSize: 11, color: '#6ee7b7' }}>✓ done before</span>}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
 
             {form.type === 'mock' && (
               <div className="ss-mock">
@@ -328,7 +378,7 @@ export default function SessionsPage() {
                 </label>
                 <textarea id="topic" className="ss-input" rows={2} value={form.topic} onChange={set('topic')}
                   placeholder={form.type === 'mock' ? 'e.g. It is the second round, case-based.' : 'e.g. I have sent 60 cold emails with 2 replies.'} style={{ resize: 'vertical', marginBottom: 14 }} />
-                <label className="ss-label" htmlFor="resume">Resume link <span className="ss-muted">(Google Drive, optional)</span></label>
+                <label className="ss-label" htmlFor="resume">Resume link <span className="ss-muted">({form.resume && form.resume === lastResume ? 'from your last booking' : 'Google Drive, optional'})</span></label>
                 <input id="resume" className="ss-input" value={form.resume} onChange={set('resume')} placeholder="https://drive.google.com/…" style={{ marginBottom: 20 }} />
               </>
             )}

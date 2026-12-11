@@ -2,11 +2,10 @@ export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
-import { getRoles, cleanUrl, emailCancelled, emailActionItems } from '@/lib/sessions'
-import { addDays, istDate, istToIso, mondayOf, SLOT_MINUTES, type Booking } from '@/lib/sessions-shared'
+import { getRoles, cleanUrl, emailCancelled, emailActionItems, insertSlots, copySlots } from '@/lib/sessions'
+import { addDays, istDate, istToIso, mondayOf, type Booking } from '@/lib/sessions-shared'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
 function weekRange(week: string) {
   return { from: istToIso(week, '00:00'), to: istToIso(addDays(week, 7), '00:00') }
@@ -44,31 +43,6 @@ export async function GET(req: NextRequest) {
   })
 }
 
-// Adds 30-min slots, skipping past times and anything that would overlap an
-// existing slot (or another new one) for this mentor.
-async function insertSlots(mentorId: string, starts: string[]) {
-  const svc = serviceClient()
-  const now = Date.now()
-  const gap = SLOT_MINUTES * 60_000
-  const wanted = [...new Set(starts.map(s => new Date(s).getTime()))].filter(t => t > now).sort((a, b) => a - b)
-  if (!wanted.length) return 0
-  const { data: existing } = await svc.from('mentor_slots').select('starts_at')
-    .eq('mentor_id', mentorId).neq('status', 'closed')
-    .gt('starts_at', new Date(wanted[0] - gap).toISOString())
-    .lt('starts_at', new Date(wanted[wanted.length - 1] + gap).toISOString())
-  const taken = (existing || []).map(e => new Date(e.starts_at).getTime())
-  const rows: { mentor_id: string; starts_at: string; duration_min: number }[] = []
-  for (const t of wanted) {
-    if (taken.some(x => Math.abs(x - t) < gap)) continue
-    taken.push(t)
-    rows.push({ mentor_id: mentorId, starts_at: new Date(t).toISOString(), duration_min: SLOT_MINUTES })
-  }
-  if (!rows.length) return 0
-  const { error } = await svc.from('mentor_slots').insert(rows)
-  if (error) throw error
-  return rows.length
-}
-
 export async function POST(req: NextRequest) {
   const user = await getAuthedUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -81,23 +55,39 @@ export async function POST(req: NextRequest) {
 
   try {
     switch (body.action) {
-      case 'add_slots': {
-        const dates: string[] = Array.isArray(body.dates) ? body.dates.filter((d: unknown) => typeof d === 'string' && DATE_RE.test(d)) : []
-        const times: string[] = Array.isArray(body.times) ? body.times.filter((t: unknown) => typeof t === 'string' && TIME_RE.test(t)) : []
-        if (!dates.length || !times.length) return NextResponse.json({ error: 'Pick at least one day and one time.' }, { status: 400 })
-        const starts = dates.flatMap(d => times.map(t => istToIso(d, t)))
-        const added = await insertSlots(mentor.id, starts)
-        return NextResponse.json({ ok: true, added, skipped: starts.length - added })
+      case 'set_slots': {
+        // tap-grid: add these start instants, close these open slots
+        const add: string[] = Array.isArray(body.add)
+          ? body.add.filter((v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v))).slice(0, 300) : []
+        const remove: string[] = Array.isArray(body.remove) ? body.remove.filter((v: unknown) => typeof v === 'string').slice(0, 300) : []
+        let removed = 0
+        if (remove.length) {
+          const { data, error } = await svc.from('mentor_slots').update({ status: 'closed' })
+            .eq('mentor_id', mentor.id).eq('status', 'open').in('id', remove).select('id')
+          if (error) throw error
+          removed = data?.length || 0
+        }
+        const added = add.length ? await insertSlots(mentor.id, add) : 0
+        return NextResponse.json({ ok: true, added, removed, skipped: add.length - added + remove.length - removed })
+      }
+
+      case 'set_repeat': {
+        const on = !!body.on
+        await svc.from('mentors').update({ repeat_weekly: on }).eq('id', mentor.id)
+        // switching on: fill next week straight away from this week's pattern
+        let added = 0
+        if (on) {
+          const week = mondayOf(istDate())
+          added = await copySlots(mentor.id, istToIso(week, '00:00'), istToIso(addDays(week, 7), '00:00'), 7)
+        }
+        return NextResponse.json({ ok: true, added })
       }
 
       case 'copy_week': {
         const week = typeof body.week === 'string' && DATE_RE.test(body.week) ? mondayOf(body.week) : null
         if (!week) return NextResponse.json({ error: 'Invalid week.' }, { status: 400 })
         const { from, to } = weekRange(addDays(week, -7))
-        const { data: prev } = await svc.from('mentor_slots').select('starts_at')
-          .eq('mentor_id', mentor.id).neq('status', 'closed').gte('starts_at', from).lt('starts_at', to)
-        const starts = (prev || []).map(p => new Date(new Date(p.starts_at).getTime() + 7 * 86_400_000).toISOString())
-        const added = starts.length ? await insertSlots(mentor.id, starts) : 0
+        const added = await copySlots(mentor.id, from, to, 7)
         return NextResponse.json({ ok: true, added })
       }
 
