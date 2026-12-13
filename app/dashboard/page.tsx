@@ -99,6 +99,8 @@ export default function DashboardPage() {
   const [events, setEvents] = useState<string[]>([])
   const [aptiTimes, setAptiTimes] = useState<string[]>([])
   const [prepFor, setPrepFor] = useState<Call | null>(null)
+  const [prepCompany, setPrepCompany] = useState('')
+  const [prepRole, setPrepRole] = useState('')
   const [userId, setUserId] = useState('')
   const [userEmail, setUserEmail] = useState('')
 
@@ -455,6 +457,19 @@ export default function DashboardPage() {
         <section id="interviews" className="db-section">
           <SectionHead icon="📞" title="Interview calls" sub="Every company that's called you. Tap one for its prep kit: likely questions, a checklist and prep material."
             action={<span className="db-serif" style={{ fontSize: 40, lineHeight: 1, color: '#22d3ee' }}>{callCount}</span>} />
+          <form className="db-card db-prepform" onSubmit={e => {
+            e.preventDefault()
+            if (!prepCompany.trim()) return
+            setPrepFor({ company: prepCompany.trim(), role: prepRole.trim() || null, date: null, offer: false, sources: new Set() })
+          }}>
+            <div style={{ flex: '1 1 100%' }}>
+              <div style={{ fontSize: 15, fontWeight: 800 }}>✨ Interview prep kit</div>
+              <div className="db-muted" style={{ fontSize: 13, marginTop: 2 }}>Type any company and role: get likely questions with hints, what to research and a prep checklist.</div>
+            </div>
+            <input className="db-in" value={prepCompany} onChange={e => setPrepCompany(e.target.value)} placeholder="Company, e.g. Deloitte" aria-label="Company" maxLength={120} />
+            <input className="db-in" value={prepRole} onChange={e => setPrepRole(e.target.value)} placeholder="Role, e.g. Business Analyst" aria-label="Role" maxLength={120} />
+            <button type="submit" className="db-btn db-btn-primary" disabled={!prepCompany.trim()} style={{ opacity: prepCompany.trim() ? 1 : 0.5 }}>Get my prep kit →</button>
+          </form>
           <div className="db-card">
             {calls.length ? calls.map(c => (
               <button key={c.company} type="button" className="db-row db-call" onClick={() => setPrepFor(c)}>

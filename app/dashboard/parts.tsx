@@ -36,6 +36,12 @@ export const DB_CSS = `
   .db-row:first-child { border-top:none; }
   .db-call { width:100%; background:none; border-left:none; border-right:none; border-bottom:none; color:white; font:inherit; text-align:left; cursor:pointer; padding:12px 8px; margin:0 -8px; width:calc(100% + 16px); border-radius:12px; }
   .db-call:hover { background:rgba(255,255,255,0.03); }
+  .db-prepform { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;
+    background:linear-gradient(135deg, rgba(79,124,255,0.12), rgba(123,97,255,0.07)); border-color:rgba(123,140,255,0.35); }
+  .db-in { flex:1 1 200px; min-width:0; padding:11px 14px; border-radius:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);
+    color:white; font:inherit; font-size:14px; outline:none; }
+  .db-in:focus { border-color:rgba(123,140,255,0.7); }
+  @media (max-width:560px) { .db-prepform .db-btn { width:100%; } }
   .db-prep { background:linear-gradient(135deg, rgba(79,124,255,0.25), rgba(123,97,255,0.2)); color:white; border:1px solid rgba(123,140,255,0.45); }
   .db-tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:100px; white-space:nowrap; }
   .db-journey { display:flex; align-items:flex-start; }
