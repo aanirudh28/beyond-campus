@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { actionProgress, fmtWhen, gcalUrl, istDate, mondayOf, SESSION_TYPES, SLOT_MINUTES, typeInfo } from '@/lib/sessions-shared'
+import { actionProgress, avgScore, fmtWhen, gcalUrl, istDate, mondayOf, SESSION_TYPES, SLOT_MINUTES, typeInfo, type Scores } from '@/lib/sessions-shared'
 import { Avatar, CurriculumGrid } from '@/app/components/sessions/ui'
 import ActionChecklist from '@/app/components/sessions/ActionChecklist'
 import PrepKit, { type PrepCall } from './PrepKit'
 import Momentum, { type DayActivity } from './Momentum'
+import ReportOffer, { type Placement } from './ReportOffer'
+import { ScoreBars, scoreColor } from '@/app/components/sessions/Scores'
 import { DB_CSS, EmptyNote, RESOURCE_CATS, RESOURCES, Ring, SectionHead, Stat, ToolCard } from './parts'
 
 type Profile = {
@@ -35,6 +37,7 @@ type Progress = { member: false } | {
   calls: { company: string; role: string | null; date: string | null; interviewer: string | null; recruiter: string | null; interviewerLinkedin: string | null; jdLink: string | null }[]
   actions: { bookingId: string; text: string; done: string[]; type: string | null; date: string | null; mentorName: string | null }[]
   sessionDates: string[]
+  scored: { type: string | null; date: string | null; company: string | null; scores: Scores }[]
 }
 
 type Call = PrepCall & { sources: Set<'mock' | 'tracker'> }
@@ -100,6 +103,8 @@ export default function DashboardPage() {
   const [aptiTimes, setAptiTimes] = useState<string[]>([])
   const [prepFor, setPrepFor] = useState<Call | null>(null)
   const [prepAccess, setPrepAccess] = useState(false)
+  const [placements, setPlacements] = useState<Placement[]>([])
+  const [offerFor, setOfferFor] = useState<{ company?: string; role?: string | null } | null>(null)
   const [prepCompany, setPrepCompany] = useState('')
   const [prepRole, setPrepRole] = useState('')
   const [userId, setUserId] = useState('')
@@ -117,12 +122,13 @@ export default function DashboardPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
       const since = new Date(Date.now() - 120 * 86400000).toISOString()
-      const [profileRes, checkinRes, appsRes, prog, access, tpRes, evRes, aptiRes] = await Promise.all([
+      const [profileRes, checkinRes, appsRes, prog, access, placed, tpRes, evRes, aptiRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
         supabase.from('applications').select('company, role, status, status_changed_at, applied_at, job_url').eq('user_id', user.id),
         fetch('/api/sessions/progress', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/dashboard/prep', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/placements', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         supabase.from('tracker_profiles').select('weekly_goal').eq('user_id', user.id).maybeSingle(),
         supabase.from('application_events').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(3000),
         supabase.from('apti_attempts').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(5000),
@@ -130,6 +136,7 @@ export default function DashboardPage() {
       if (!alive) return
       setUserId(user.id)
       setPrepAccess(!!access?.access)
+      setPlacements(placed?.placements || [])
       setUserEmail(user.email || '')
       if (tpRes.data?.weekly_goal) setGoal(tpRes.data.weekly_goal)
       setEvents((evRes.data || []).map((e: { created_at: string }) => e.created_at))
@@ -199,6 +206,11 @@ export default function DashboardPage() {
   }
 
   const closePrep = useCallback(() => setPrepFor(null), [])
+  const closeOffer = useCallback(() => setOfferFor(null), [])
+  const onOfferSaved = useCallback((p: Placement) => {
+    setPlacements(list => [p, ...list])
+    setProfile(pr => (pr ? { ...pr, stage: 5, is_placed: true } : pr))
+  }, [])
 
   const handleCheckin = async () => {
     if (gotInterview === null) { alert('Please answer whether you got any interview calls.'); return }
@@ -349,8 +361,8 @@ export default function DashboardPage() {
             <div style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {profile.stage === 1 && <button onClick={() => setStage(2)} className="db-btn db-btn-ghost">✓ Mark resume as reviewed</button>}
               {profile.stage === 3 && <span className="db-muted" style={{ fontSize: 13 }}>Your stage moves up automatically with your weekly check-ins.</span>}
-              {profile.stage === 4 && !profile.is_placed && (
-                <button onClick={() => setStage(5, true)} className="db-btn" style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#4ade80' }}>🎉 I got placed!</button>
+              {profile.stage >= 2 && !profile.is_placed && (
+                <button onClick={() => setOfferFor({})} className="db-btn" style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#4ade80' }}>🎉 I got an offer!</button>
               )}
               {profile.stage === 5 && <span style={{ fontSize: 14, color: '#4ade80', fontWeight: 700 }}>🎉 Congratulations! You&apos;re placed.</span>}
             </div>
@@ -429,6 +441,7 @@ export default function DashboardPage() {
                 })()}
               </div>
 
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="db-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
                   <div style={{ fontSize: 15, fontWeight: 700 }}>Curriculum</div>
@@ -440,6 +453,48 @@ export default function DashboardPage() {
                   <div><div style={{ fontSize: 22, fontWeight: 800 }}>{member.calls.length}</div><div className="db-muted" style={{ fontSize: 12 }}>mock interviews</div></div>
                   {member.noShows > 0 && <div><div style={{ fontSize: 22, fontWeight: 800, color: '#fca5a5' }}>{member.noShows}</div><div className="db-muted" style={{ fontSize: 12 }}>missed</div></div>}
                 </div>
+              </div>
+
+              <div className="db-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700 }}>📊 Your interview scores</div>
+                  {member.scored.length > 0 && (() => {
+                    const a = avgScore(member.scored[member.scored.length - 1].scores)!
+                    return <div style={{ fontSize: 13, fontWeight: 800, color: scoreColor(a) }}>Latest ★ {a.toFixed(1)}/5</div>
+                  })()}
+                </div>
+                {member.scored.length ? (() => {
+                  const last = member.scored[member.scored.length - 1]
+                  const prev = member.scored.length > 1 ? member.scored[member.scored.length - 2].scores : null
+                  return (
+                    <>
+                      <div className="db-muted" style={{ fontSize: 12, marginBottom: 10 }}>
+                        {typeInfo(last.type).label}{last.company ? ` · ${last.company}` : ''}{last.date ? ` · ${fmtShort(last.date)}` : ''}{prev ? ' · ▲▼ vs your previous one' : ''}
+                      </div>
+                      <ScoreBars scores={last.scores} prev={prev} />
+                      {member.scored.length > 1 && (
+                        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, marginTop: 16, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div className="db-muted" style={{ fontSize: 11.5, marginRight: 4, alignSelf: 'center' }}>Over time</div>
+                          {member.scored.map((x, i) => {
+                            const a = avgScore(x.scores) || 0
+                            return (
+                              <div key={i} title={`${typeInfo(x.type).label}${x.date ? ` · ${fmtShort(x.date)}` : ''}: ${a.toFixed(1)}/5`}
+                                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                                <div style={{ fontSize: 10.5, fontWeight: 700, color: scoreColor(a) }}>{a.toFixed(1)}</div>
+                                <div style={{ width: 18, height: a * 8, borderRadius: 4, background: scoreColor(a), opacity: i === member.scored.length - 1 ? 1 : 0.55 }} />
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )
+                })() : (
+                  <div className="db-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+                    After each mock interview, case or guesstimate session, your mentor scores you on communication, structure, problem solving and confidence. Watch them climb here.
+                  </div>
+                )}
+              </div>
               </div>
             </div>
           ) : (
@@ -500,6 +555,40 @@ export default function DashboardPage() {
             {calls.length > 0 && member && (
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)', fontSize: 13.5 }} className="db-muted">
                 Got a new interview call? <Link href="/sessions" style={{ color: '#93BBFF', fontWeight: 700, textDecoration: 'none' }}>Book a mock interview with your mentor →</Link>
+              </div>
+            )}
+          </div>
+
+          <div className="db-card db-offers" style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 800 }}>🎉 {placements.length ? `Your offers (${placements.length})` : 'Got an offer?'}</div>
+                {!placements.length && <div className="db-muted" style={{ fontSize: 13, marginTop: 2 }}>Tell us! We celebrate every offer, and you could inspire the next batch.</div>}
+              </div>
+              <button className="db-btn" onClick={() => {
+                const reported = new Set(placements.map(p => p.company.toLowerCase()))
+                const o = calls.find(c => c.offer && !reported.has(c.company.toLowerCase()))
+                setOfferFor(o ? { company: o.company, role: o.role } : {})
+              }} style={{ background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.35)', color: '#86efac' }}>
+                {placements.length ? '+ Report another offer' : 'Report my offer →'}
+              </button>
+            </div>
+            {placements.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                {placements.map(p => (
+                  <div key={p.id} className="db-row">
+                    <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, background: 'rgba(34,197,94,0.15)' }}>🏆</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 15 }}>{p.company}</div>
+                      <div className="db-muted" style={{ fontSize: 12.5 }}>{[p.role, p.ctc_lpa ? `₹${p.ctc_lpa} LPA` : null, fmtShort(p.created_at)].filter(Boolean).join(' · ')}</div>
+                    </div>
+                    {p.show_publicly && (
+                      <span className="db-tag" style={p.approved ? { background: 'rgba(34,197,94,0.15)', color: '#86efac' } : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.55)' }}>
+                        {p.approved ? '✓ On the results wall' : 'Under review'}
+                      </span>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -603,6 +692,7 @@ export default function DashboardPage() {
 
       </div>
       {prepFor && <PrepKit call={prepFor} member={!!member} locked={!prepAccess} onClose={closePrep} />}
+      {offerFor && <ReportOffer initialCompany={offerFor.company} initialRole={offerFor.role} onClose={closeOffer} onSaved={onOfferSaved} />}
     </main>
   )
 }

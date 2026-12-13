@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  actionProgress, fmtWhen, sessionEnded, SESSIONS_URL,
+  actionProgress, fmtWhen, isScoredType, sessionEnded, SESSIONS_URL,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/components/sessions/ui'
+import { ScoreInput } from '@/app/components/sessions/Scores'
 import StudentsTab, { type TeamData, type Post, type Flash } from './StudentsTab'
 import WeekTab from './WeekTab'
 
@@ -173,6 +174,10 @@ function BookingsTab({ data, load, post, busy, flash }: {
                       <textarea className="ss-input" rows={3} value={value} onChange={e => setNotes(n => ({ ...n, [b.id]: e.target.value }))}
                         placeholder={'1. Rewrite the resume summary for consulting\n2. Send 20 cold emails to boutique firms\n3. Book next session after 2 weeks'} style={{ resize: 'vertical' }} />
                     </>
+                  )}
+                  {b.status !== 'no_show' && isScoredType(b.session_type) && (
+                    <ScoreInput key={JSON.stringify(b.scores || {})} initial={b.scores} busy={busy}
+                      onSave={scores => save(b, { scores }, 'Scores saved. Your student can see them now.')} />
                   )}
                   <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                     {b.status !== 'no_show' && (

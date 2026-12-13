@@ -20,15 +20,16 @@ export async function GET() {
   const svc = serviceClient()
   const now = new Date().toISOString()
   const horizon = new Date(Date.now() + 14 * 86_400_000).toISOString()
-  const [mentors, members, slots, bookings] = await Promise.all([
+  const [mentors, members, slots, bookings, placements] = await Promise.all([
     svc.from('mentors').select('*').order('created_at'),
     svc.from('cohort_members').select('*').order('created_at', { ascending: false }),
     svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
       .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
     // every non-cancelled booking: drives the interview-calls log + per-member progress
     svc.from('session_bookings')
-      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, action_items, action_done, mentor_slots(starts_at, duration_min)')
+      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, action_items, action_done, scores, mentor_slots(starts_at, duration_min)')
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(5000),
+    svc.from('placements').select('*').order('created_at', { ascending: false }).limit(1000),
   ])
 
   return NextResponse.json({
@@ -36,6 +37,7 @@ export async function GET() {
     members: members.data || [],
     openSlots: slots.data || [],
     bookings: bookings.data || [],
+    placements: placements.data || [],
   })
 }
 
@@ -96,6 +98,17 @@ export async function POST(req: NextRequest) {
       const mentorId = typeof body.mentorId === 'string' && body.mentorId ? body.mentorId : null
       const { error } = await svc.from('cohort_members').update({ mentor_id: mentorId }).eq('email', email)
       if (error) return NextResponse.json({ error: 'Could not allocate mentor.' }, { status: 500 })
+      return NextResponse.json({ ok: true })
+    }
+
+    case 'set_placement_approved': {
+      const { error } = await svc.from('placements').update({ approved: !!body.approved }).eq('id', body.id)
+      if (error) return NextResponse.json({ error: 'Could not update.' }, { status: 500 })
+      return NextResponse.json({ ok: true })
+    }
+
+    case 'delete_placement': {
+      await svc.from('placements').delete().eq('id', body.id)
       return NextResponse.json({ ok: true })
     }
 

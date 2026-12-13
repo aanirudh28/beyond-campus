@@ -6,7 +6,7 @@ import { getRoles } from '@/lib/sessions'
 import { countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
 
 type Row = Pick<Booking, 'id' | 'status' | 'session_type' | 'mentor_slots' | 'company' | 'role' | 'action_items' | 'action_done' |
-  'interviewer_name' | 'recruiter_name' | 'interviewer_linkedin' | 'jd_link'> & {
+  'interviewer_name' | 'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'scores'> & {
   mentors: { name: string; meet_link: string | null } | null
 }
 
@@ -20,7 +20,7 @@ export async function GET() {
   const svc = serviceClient()
   const [{ data }, { data: cm }] = await Promise.all([
     svc.from('session_bookings')
-      .select('id, status, session_type, company, role, action_items, action_done, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
+      .select('id, status, session_type, company, role, action_items, action_done, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, scores, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
       .eq('mentee_email', roles.email).neq('status', 'cancelled'),
     svc.from('cohort_members').select('cohort, mentor_id').eq('email', roles.email).maybeSingle(),
   ])
@@ -60,5 +60,9 @@ export async function GET() {
       date: b.mentor_slots?.starts_at ?? null, mentorName: b.mentors?.name ?? null,
     })),
     sessionDates: doneRows.map(b => b.mentor_slots?.starts_at).filter(Boolean),
+    // oldest first: mentor-scored mock / case / guesstimate sessions
+    scored: rows.filter(b => b.scores && Object.keys(b.scores).length).map(b => ({
+      type: b.session_type, date: b.mentor_slots?.starts_at ?? null, company: b.company, scores: b.scores,
+    })),
   })
 }

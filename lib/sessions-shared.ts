@@ -70,6 +70,7 @@ export type Booking = {
   interviewer_name?: string | null
   recruiter_name?: string | null
   action_done?: string[] | null
+  scores?: Scores | null
   created_at: string
   mentor_slots: { starts_at: string; duration_min: number } | null
 }
@@ -197,4 +198,43 @@ export function actionProgress(b: { action_items: string | null; action_done?: s
   const lines = actionLines(b.action_items)
   const done = new Set(b.action_done || [])
   return { total: lines.length, done: lines.filter(l => done.has(l)).length }
+}
+
+// ── Interview scores (mentor rates mock / case / guesstimate sessions 1-5) ──
+export const SCORED_TYPES = ['mock', 'case', 'guesstimate'] as const
+export const SCORE_KEYS = [
+  { id: 'communication', label: 'Communication' },
+  { id: 'structure', label: 'Structure' },
+  { id: 'problem_solving', label: 'Problem solving' },
+  { id: 'confidence', label: 'Confidence' },
+] as const
+export type ScoreKey = (typeof SCORE_KEYS)[number]['id']
+export type Scores = Partial<Record<ScoreKey, number>>
+
+export function isScoredType(t: string | null | undefined): boolean {
+  return !!t && (SCORED_TYPES as readonly string[]).includes(t)
+}
+
+/** Average of the filled-in scores, 1 decimal; null if none. */
+export function avgScore(s: Scores | null | undefined): number | null {
+  const v = Object.values(s || {}).filter((n): n is number => typeof n === 'number')
+  return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null
+}
+
+// ── Quiet students ──
+export const QUIET_DAYS = 10
+
+/** Days since a cohort member's last 1:1 (or since joining), or null if they have one coming up. */
+export function quietDays(
+  joinedAt: string,
+  bookings: Pick<Booking, 'status' | 'mentor_slots'>[],
+  now = Date.now(),
+): number | null {
+  if (bookings.some(b => b.status === 'booked' && !sessionEnded(b))) return null
+  const last = bookings
+    .filter(b => b.status !== 'cancelled' && b.mentor_slots)
+    .map(b => new Date(b.mentor_slots!.starts_at).getTime())
+    .filter(t => t <= now)
+  const since = Math.max(new Date(joinedAt).getTime(), ...last)
+  return Math.floor((now - since) / 86_400_000)
 }

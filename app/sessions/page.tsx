@@ -10,6 +10,7 @@ import {
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, CurriculumGrid } from '@/app/components/sessions/ui'
 import ActionChecklist from '@/app/components/sessions/ActionChecklist'
+import { ScoreBars, AvgBadge } from '@/app/components/sessions/Scores'
 
 type MentorLite = { id: string; name: string; title: string | null; photo_url: string | null }
 type MyBooking = Booking & { mentor: (Omit<MentorLite, 'id'> & { meet_link: string | null }) | null }
@@ -270,8 +271,15 @@ export default function SessionsPage() {
                           <div style={{ fontWeight: 700, fontSize: 14.5 }}>{b.mentor?.name}</div>
                           <div className="ss-muted" style={{ fontSize: 12.5 }}>{b.mentor_slots && fmtWhen(b.mentor_slots.starts_at)} · {typeInfo(b.session_type).label}{b.company ? ` · ${b.company}` : ''}</div>
                         </div>
+                        <AvgBadge scores={b.scores} />
                         <StatusPill status={b.status === 'booked' ? 'completed' : b.status} />
                       </div>
+                      {b.scores && Object.keys(b.scores).length > 0 && (
+                        <div style={{ marginTop: 14 }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 8 }}>Your mentor&apos;s scores</div>
+                          <ScoreBars scores={b.scores} />
+                        </div>
+                      )}
                       {b.action_items ? (
                         <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, background: 'linear-gradient(135deg, rgba(79,124,255,0.10), rgba(123,97,255,0.06))', border: '1px solid rgba(123,140,255,0.2)' }}>
                           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 6 }}>Your action items</div>

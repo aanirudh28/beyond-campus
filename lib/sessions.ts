@@ -4,7 +4,8 @@ import { Resend } from 'resend'
 import type { User } from '@supabase/supabase-js'
 import { serviceClient } from '@/lib/tracker'
 import {
-  addDays, fmtWhen, gcalUrl, icsFile, istDate, istToIso, SESSIONS_URL, SLOT_MINUTES, typeInfo,
+  addDays, doneTypes, fmtWhen, gcalUrl, icsFile, istDate, istToIso, QUIET_DAYS, quietDays, SESSIONS_URL, SLOT_MINUTES,
+  suggestedType, typeInfo,
   type Booking, type Mentor,
 } from '@/lib/sessions-shared'
 
@@ -222,7 +223,7 @@ export async function copySlots(mentorId: string, fromIso: string, toIso: string
 
 /** Repeats weekly slots and sends morning-of reminders. Never throws. */
 export async function runSessionsDaily() {
-  const out = { repeated: 0, reminders: 0, errors: 0 }
+  const out = { repeated: 0, reminders: 0, nudged: 0, errors: 0 }
   const svc = serviceClient()
   const today = istDate()
 
@@ -255,5 +256,67 @@ export async function runSessionsDaily() {
     }
   } catch (e) { out.errors++; console.error('[sessions] reminders failed', e) }
 
+  // 3. Quiet students: no 1:1 in QUIET_DAYS+ days and nothing booked → nudge them, tell their mentor.
+  try {
+    out.nudged = await nudgeQuietStudents()
+  } catch (e) { out.errors++; console.error('[sessions] nudges failed', e) }
+
   return out
+}
+
+const NUDGE_CAP = 25 // per day, keeps us well inside the Resend free tier
+const NUDGE_EVERY_DAYS = 7
+
+async function nudgeQuietStudents(): Promise<number> {
+  const svc = serviceClient()
+  const now = Date.now()
+  const [{ data: members }, { data: mentors }] = await Promise.all([
+    svc.from('cohort_members').select('email, name, mentor_id, created_at, nudged_at').not('mentor_id', 'is', null),
+    svc.from('mentors').select('id, name, email, active'),
+  ])
+  if (!members?.length) return 0
+  const { data: bookings } = await svc.from('session_bookings')
+    .select('mentee_email, status, session_type, mentor_slots(starts_at, duration_min)')
+    .in('mentee_email', members.map(m => m.email)).neq('status', 'cancelled')
+  const byEmail = new Map<string, Booking[]>()
+  for (const b of (bookings || []) as unknown as Booking[]) byEmail.set(b.mentee_email, [...(byEmail.get(b.mentee_email) || []), b])
+  const mentorById = new Map((mentors || []).map(m => [m.id, m]))
+
+  const due = members
+    .map(m => ({ ...m, quiet: quietDays(m.created_at, byEmail.get(m.email) || [], now) }))
+    .filter(m => m.quiet !== null && m.quiet >= QUIET_DAYS)
+    .filter(m => !m.nudged_at || now - new Date(m.nudged_at).getTime() >= NUDGE_EVERY_DAYS * 86_400_000)
+    .filter(m => mentorById.get(m.mentor_id)?.active)
+    .sort((a, b) => (b.quiet ?? 0) - (a.quiet ?? 0))
+    .slice(0, NUDGE_CAP)
+
+  const perMentor = new Map<string, { name: string; email: string; quiet: number; next: string }[]>()
+  for (const m of due) {
+    const mentor = mentorById.get(m.mentor_id)!
+    const next = suggestedType(doneTypes(byEmail.get(m.email) || []))
+    const first = (m.name || m.email.split('@')[0]).split(' ')[0]
+    await svc.from('cohort_members').update({ nudged_at: new Date().toISOString() }).eq('email', m.email)
+    await send(m.email, `${first}, time for your next 1:1 with ${mentor.name.split(' ')[0]}`, shell(`Let's keep your momentum going, ${esc(first)}`, `
+      <p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 14px;">
+        It's been <b style="color:#fff;">${m.quiet} days</b> since your last 1:1. Students who meet their mentor every week land offers much faster, so let's get the next one on the calendar.
+      </p>
+      ${next ? `<p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 18px;">Next up in your curriculum: <b style="color:#fff;">${next.icon} ${esc(next.label)}</b> (week ${next.week}).</p>` : ''}
+      ${btn(SESSIONS_URL, 'Book my next 1:1 →', true)}
+      <p style="color:rgba(255,255,255,0.4);font-size:12.5px;line-height:1.6;margin:16px 0 0;">Stuck on something or busy with interviews? Just reply and tell us. We'll help.</p>`))
+    await new Promise(r => setTimeout(r, 550))
+    perMentor.set(mentor.id, [...(perMentor.get(mentor.id) || []), { name: m.name || m.email, email: m.email, quiet: m.quiet!, next: next?.label || 'any session' }])
+  }
+
+  for (const [mentorId, list] of perMentor) {
+    const mentor = mentorById.get(mentorId)!
+    const rows = list.map(s => row(esc(`${s.quiet} days`), `<b>${esc(s.name)}</b><br><span style="color:rgba(255,255,255,0.5);font-size:13px;">${esc(s.email)} · next: ${esc(s.next)}</span>`)).join('')
+    await send(mentor.email, `${list.length} of your students ${list.length === 1 ? 'has' : 'have'} gone quiet`, shell('Students who could use a nudge', `
+      <p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 14px;">
+        These students haven't had a 1:1 in ${QUIET_DAYS}+ days and have nothing booked. We've emailed them a reminder. A quick WhatsApp from you usually gets them back.
+      </p>
+      <table style="width:100%;border-collapse:collapse;">${rows}</table>
+      <div style="margin-top:18px;">${btn('https://www.beyond-campus.in/mentor', 'Open my dashboard →', true)}</div>`))
+    await new Promise(r => setTimeout(r, 550))
+  }
+  return due.length
 }

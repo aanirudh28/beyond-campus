@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, emailCancelled, emailActionItems, insertSlots, copySlots } from '@/lib/sessions'
-import { addDays, istDate, istToIso, mondayOf, type Booking } from '@/lib/sessions-shared'
+import { addDays, isScoredType, istDate, istToIso, mondayOf, SCORE_KEYS, sessionEnded, type Booking, type Scores } from '@/lib/sessions-shared'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -130,6 +130,15 @@ export async function POST(req: NextRequest) {
           newItems = body.actionItems.trim().slice(0, 4000) || null
           patch.action_items = newItems
           if (newItems && !patch.status && booking.status === 'booked') patch.status = 'completed'
+        }
+        if (body.scores && typeof body.scores === 'object' && isScoredType(booking.session_type)) {
+          const scores: Scores = {}
+          for (const k of SCORE_KEYS) {
+            const v = Number(body.scores[k.id])
+            if (Number.isInteger(v) && v >= 1 && v <= 5) scores[k.id] = v
+          }
+          patch.scores = Object.keys(scores).length ? scores : null
+          if (patch.scores && !patch.status && booking.status === 'booked' && sessionEnded(booking)) patch.status = 'completed'
         }
         await svc.from('session_bookings').update(patch).eq('id', booking.id)
 

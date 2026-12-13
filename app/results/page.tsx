@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { RESULTS, FASTEST_DAYS } from '@/lib/results'
 import { PageShell, SiteNav, HeroGlow } from '../components/SiteChrome'
@@ -12,7 +13,17 @@ const STATS = [
   { num: '100%', label: 'off-campus, zero referrals' },
 ]
 
+type FreshOffer = { id: string; name: string; company: string; role: string | null; quote: string | null; date: string }
+
 export default function ResultsPage() {
+  // Offers students reported from their dashboard, approved by the founders.
+  const [fresh, setFresh] = useState<FreshOffer[]>([])
+  useEffect(() => {
+    let alive = true
+    fetch('/api/placements/public').then(r => (r.ok ? r.json() : null)).then(j => { if (alive && j?.placements) setFresh(j.placements) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
   return (
     <PageShell>
       <style>{`
@@ -118,6 +129,31 @@ export default function ResultsPage() {
           </a>
         </div>
       </section>
+
+      {fresh.length > 0 && (
+        <section style={{ maxWidth: 1080, margin: '0 auto', padding: '0 24px 80px' }}>
+          <span className="mono-label" style={{ display: 'block', marginBottom: 12, color: '#4ade80' }}>Fresh off the press</span>
+          <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 400, lineHeight: 1.15, margin: '0 0 24px' }}>
+            Latest offers from the cohort
+          </h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+            {fresh.map(f => (
+              <div key={f.id} className="rw-card" style={{ padding: '20px 22px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+                  <span className="rw-placed">● PLACED</span>
+                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+                    {new Date(f.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
+                  </span>
+                </div>
+                <div style={{ fontFamily: 'var(--serif)', fontSize: 24, lineHeight: 1.15 }}>{f.company}</div>
+                {f.role && <div style={{ fontSize: 14, color: '#93BBFF', fontWeight: 600, marginTop: 4 }}>{f.role}</div>}
+                <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', marginTop: 10 }}>{f.name}</div>
+                {f.quote && <p className="rw-quote" style={{ margin: '12px 0 0', fontSize: 13.5 }}>&ldquo;{f.quote}&rdquo;</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* footer cta */}
       <section style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: '60px 24px 80px', textAlign: 'center' }}>

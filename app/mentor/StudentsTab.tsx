@@ -2,18 +2,23 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  actionProgress, countsAsDone, doneTypes, fmtWhen, istDate, sessionEnded, SESSION_TYPES, typeInfo,
+  actionProgress, avgScore, countsAsDone, doneTypes, QUIET_DAYS, quietDays, fmtWhen, istDate, sessionEnded, SESSION_TYPES, typeInfo,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
+import { AvgBadge, scoreColor } from '@/app/components/sessions/Scores'
 
 export type Flash = (msg: string, kind?: 'ok' | 'err') => void
 export type Post = (url: string, payload: Record<string, unknown>) => Promise<Record<string, unknown> | null>
-export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; created_at: string }
+export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; created_at: string; nudged_at?: string | null }
+export type PlacementRow = {
+  id: string; email: string; name: string | null; company: string; role: string | null; ctc_lpa: number | null
+  quote: string | null; show_publicly: boolean; approved: boolean; created_at: string
+}
 export type TeamBooking = Pick<Booking,
   'id' | 'mentor_id' | 'mentee_email' | 'mentee_name' | 'session_type' | 'company' | 'role' | 'interviewer_name' |
-  'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots' | 'action_items' | 'action_done'>
-export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; loadedAt: number }
+  'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots' | 'action_items' | 'action_done' | 'scores'>
+export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; loadedAt: number }
 
 const NO_COHORT = 'No cohort'
 const startOf = (b: TeamBooking) => (b.mentor_slots ? new Date(b.mentor_slots.starts_at).getTime() : 0)
@@ -34,6 +39,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   const [cohort, setCohort] = useState('all')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [attention, setAttention] = useState(false)
   const reload = () => setReloadKey(k => k + 1)
 
   useEffect(() => {
@@ -48,6 +54,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
     if (!team) return []
     const byEmail = new Map<string, TeamBooking[]>()
     for (const b of team.bookings) byEmail.set(b.mentee_email, [...(byEmail.get(b.mentee_email) || []), b])
+    const placedBy = new Map<string, PlacementRow[]>()
+    for (const p of team.placements || []) placedBy.set(p.email, [...(placedBy.get(p.email) || []), p])
     return team.members.map(m => {
       const bs = (byEmail.get(m.email) || []).sort((a, b) => startOf(b) - startOf(a))
       const calls = new Map<string, TeamBooking>()
@@ -62,6 +70,13 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         noShows: bs.filter(b => b.status === 'no_show').length,
         actions: bs.reduce((a, b) => { const p = actionProgress(b); return { done: a.done + p.done, total: a.total + p.total } }, { done: 0, total: 0 }),
         upcoming: bs.find(b => b.status === 'booked' && !sessionEnded(b)) || null,
+        quiet: quietDays(m.created_at, bs, team.loadedAt),
+        avg: (() => {
+          const v = bs.map(b => avgScore(b.scores)).filter((n): n is number => n !== null)
+          return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null
+        })(),
+        lastScores: bs.find(b => b.scores && Object.keys(b.scores).length)?.scores || null,
+        offers: placedBy.get(m.email) || [],
       }
     })
   }, [team])
@@ -75,6 +90,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   const q = search.trim().toLowerCase()
   const shown = students.filter(s =>
     (cohort === 'all' || s.cohortLabel === cohort) &&
+    (!attention || (s.quiet !== null && s.quiet >= QUIET_DAYS) || !s.mentor_id) &&
     (!q || `${s.name || ''} ${s.email} ${s.calls.map(c => c.company).join(' ')}`.toLowerCase().includes(q)))
   const groups = cohorts.map(c => ({ cohort: c, list: shown.filter(s => s.cohortLabel === c) })).filter(g => g.list.length)
   const memberEmails = new Set(team.members.map(m => m.email))
@@ -94,12 +110,25 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
     if (await post('/api/mentor/team', { action: 'remove_member', email: s.email })) { flash('Removed.'); reload() }
   }
 
+  const approve = async (p: PlacementRow, approved: boolean) => {
+    if (await post('/api/mentor/team', { action: 'set_placement_approved', id: p.id, approved })) {
+      flash(approved ? `${p.name || p.email} is now on /results.` : 'Removed from /results.'); reload()
+    }
+  }
+  const deletePlacement = async (p: PlacementRow) => {
+    if (!confirm(`Delete the ${p.company} offer reported by ${p.name || p.email}?`)) return
+    if (await post('/api/mentor/team', { action: 'delete_placement', id: p.id })) { flash('Deleted.'); reload() }
+  }
+  const quietCount = students.filter(s => (s.quiet !== null && s.quiet >= QUIET_DAYS) || !s.mentor_id).length
+  const shownPlacements = (team.placements || []).filter(p => cohort === 'all' || (team.members.find(m => m.email === p.email)?.cohort || NO_COHORT) === cohort)
+
   const exportStudents = () => csv('students',
-    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Next session'],
+    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Avg score (of 5)', 'Days since last 1:1', 'Offers', 'Next session'],
     shown.map(s => [
       s.name, s.email, s.cohortLabel, s.mentor_id ? mentorById.get(s.mentor_id)?.name : '', s.connected, s.done.size,
       SESSION_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
       s.calls.map(c => `${c.company} (${c.role})`).join('; '), s.noShows, s.actions.total ? `${s.actions.done}/${s.actions.total}` : '',
+      s.avg ?? '', s.quiet ?? 'has one booked', s.offers.map(o => `${o.company}${o.role ? ` (${o.role})` : ''}${o.ctc_lpa ? ` ${o.ctc_lpa} LPA` : ''}`).join('; '),
       s.upcoming?.mentor_slots ? fmtWhen(s.upcoming.mentor_slots.starts_at) : '',
     ]))
 
@@ -122,6 +151,10 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className={`ss-chip${cohort === 'all' ? ' on' : ''}`} onClick={() => setCohort('all')}>All cohorts</button>
           {cohorts.map(c => <button key={c} className={`ss-chip${cohort === c ? ' on' : ''}`} onClick={() => setCohort(c)}>{c}</button>)}
+          <button className={`ss-chip${attention ? ' on' : ''}`} onClick={() => setAttention(a => !a)}
+            style={attention ? undefined : { borderColor: 'rgba(245,158,11,0.45)', color: '#fcd34d' }}>
+            ⚠ Needs attention ({quietCount})
+          </button>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <input className="ss-input" style={{ flex: '1 1 240px' }} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email or company…" />
@@ -136,6 +169,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
           { k: 'Students', v: g.list.length },
           { k: '1:1s done', v: g.list.reduce((n, s) => n + s.connected, 0) },
           { k: 'Interview calls', v: g.list.reduce((n, s) => n + s.calls.length, 0) },
+          { k: 'Placed', v: g.list.filter(s => s.offers.length).length, good: true },
+          { k: `Quiet ${QUIET_DAYS}+ days`, v: g.list.filter(s => s.quiet !== null && s.quiet >= QUIET_DAYS).length, warn: true },
           { k: 'No mentor yet', v: g.list.filter(s => !s.mentor_id).length, warn: true },
         ]
         return (
@@ -144,7 +179,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
             <div className="st-stats">
               {stats.map(x => (
                 <div key={x.k} className="ss-card" style={{ padding: '14px 16px' }}>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: x.warn && x.v ? '#fcd34d' : 'white' }}>{x.v}</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: x.warn && x.v ? '#fcd34d' : 'good' in x && x.v ? '#4ade80' : 'white' }}>{x.v}</div>
                   <div className="ss-muted" style={{ fontSize: 12 }}>{x.k}</div>
                 </div>
               ))}
@@ -161,6 +196,19 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name || s.email.split('@')[0]}</div>
                           <div className="ss-muted" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.email}</div>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
+                            {s.offers.map(o => (
+                              <span key={o.id} className="ss-pill" style={{ background: 'rgba(34,197,94,0.14)', color: '#86efac', border: '1px solid rgba(34,197,94,0.35)' }}>
+                                🏆 {o.company}{o.ctc_lpa ? ` · ₹${o.ctc_lpa}L` : ''}
+                              </span>
+                            ))}
+                            {s.quiet !== null && s.quiet >= QUIET_DAYS && (
+                              <span className="ss-pill" style={{ background: 'rgba(245,158,11,0.12)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.35)' }}
+                                title={s.nudged_at ? `Reminder emailed ${fmtWhen(s.nudged_at)}` : 'A reminder goes out with the 9 AM job'}>
+                                ⚠ Quiet {s.quiet} days{s.nudged_at ? ' · nudged' : ''}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'dark' }}
@@ -177,6 +225,9 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                       <div>
                         <div className="st-k">1:1s connected</div>
                         <div className="st-v">{s.connected}{s.noShows > 0 && <span style={{ fontSize: 12, color: '#fcd34d', fontWeight: 600 }}> · {s.noShows} no-show</span>}</div>
+                        {s.avg !== null && (
+                          <div style={{ fontSize: 12, marginTop: 3, color: scoreColor(s.avg), fontWeight: 700 }}>★ {s.avg.toFixed(1)}/5 avg score</div>
+                        )}
                         {s.actions.total > 0 && (
                           <div style={{ fontSize: 12, marginTop: 3, color: s.actions.done === s.actions.total ? '#6ee7b7' : 'rgba(255,255,255,0.5)' }}>
                             ✓ {s.actions.done}/{s.actions.total} action items ticked
@@ -227,6 +278,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                               {b.company && <span className="ss-muted"> · {b.role} @ {b.company}{b.interviewer_name ? ` · interviewer ${b.interviewer_name}` : ''}{b.recruiter_name ? ` · recruiter ${b.recruiter_name}` : ''}</span>}
                               <span className="ss-muted"> · with {mentorById.get(b.mentor_id)?.name.split(' ')[0] || '—'}</span>
                             </span>
+                            <AvgBadge scores={b.scores} />
                             <StatusPill status={b.status === 'booked' ? (sessionEnded(b) ? 'completed' : 'booked') : b.status} />
                           </div>
                         ))}
@@ -242,6 +294,36 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
           </section>
         )
       })}
+
+      <section>
+        <h2 className="ss-h2">🏆 Offers reported ({shownPlacements.length})</h2>
+        {shownPlacements.length === 0 ? (
+          <Empty>When a student taps &quot;I got an offer!&quot; on their dashboard, it shows up here. Approve the ones who opted in and they appear on beyond-campus.in/results.</Empty>
+        ) : (
+          <div className="ss-card" style={{ padding: 6 }}>
+            {shownPlacements.map(p => (
+              <div key={p.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 10, borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 700 }}>
+                    {p.company}{p.role && <span className="ss-muted" style={{ fontWeight: 500 }}> · {p.role}</span>}
+                    {p.ctc_lpa && <span style={{ color: '#86efac' }}> · ₹{p.ctc_lpa} LPA</span>}
+                  </div>
+                  <div className="ss-muted" style={{ fontSize: 12.5 }}>{p.name || p.email} · {p.email} · {fmtWhen(p.created_at)}</div>
+                  {p.quote && <div style={{ fontSize: 13, fontStyle: 'italic', color: 'rgba(255,255,255,0.7)', marginTop: 6, lineHeight: 1.6 }}>&ldquo;{p.quote}&rdquo;</div>}
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {p.show_publicly ? (
+                    p.approved
+                      ? <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => approve(p, false)}>✓ On /results · Hide</button>
+                      : <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => approve(p, true)}>Show on /results</button>
+                  ) : <span className="ss-muted" style={{ fontSize: 12 }}>Private (didn&apos;t opt in)</span>}
+                  <button onClick={() => deletePlacement(p)} disabled={busy} style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: 12.5 }}>Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
@@ -277,13 +359,13 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
 }
 
 const STUDENTS_CSS = `
-  .st-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:14px; }
+  .st-stats { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:14px; }
   .st-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .st-grid { display:grid; grid-template-columns:120px 150px 1fr 1fr; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); }
   .st-k { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:rgba(255,255,255,0.4); }
   .st-v { font-size:20px; font-weight:800; margin-top:2px; }
   @media(max-width:700px) {
-    .st-stats { grid-template-columns:1fr 1fr; }
+    .st-stats { grid-template-columns:1fr 1fr 1fr; }
     .st-grid { grid-template-columns:1fr 1fr; }
   }
 `
