@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import SessionsDashboardCard from '@/app/components/sessions/DashboardCard'
+import { fmtWhen, gcalUrl, SESSION_TYPES, SLOT_MINUTES, typeInfo } from '@/lib/sessions-shared'
+import { Avatar, CurriculumGrid } from '@/app/components/sessions/ui'
+import { DB_CSS, EmptyNote, RESOURCE_CATS, RESOURCES, Ring, SectionHead, Stat, ToolCard } from './parts'
 
 type Profile = {
   id: string
@@ -17,12 +19,21 @@ type Profile = {
   joined_at: string
 }
 
-type Booking = {
-  id: string
-  type: string
-  amount: number
-  created_at: string
+type App = { company: string; role: string; status: string; status_changed_at: string }
+
+type Progress = { member: false } | {
+  member: true
+  cohort: string | null
+  mentor: { name: string; title: string | null; photo_url: string | null } | null
+  done: string[]
+  total: number
+  noShows: number
+  next: { type: string | null; startsAt: string | null; mentorName: string | null; meetLink: string | null } | null
+  calls: { company: string; role: string | null; interviewer: string | null; date: string | null }[]
+  latestActions: { text: string; type: string | null; date: string | null; mentorName: string | null } | null
 }
+
+type Call = { company: string; role: string | null; date: string | null; sources: Set<'mock' | 'tracker'>; offer: boolean }
 
 const STAGES = [
   { icon: '🎯', label: 'Joined Beyond Campus' },
@@ -32,35 +43,54 @@ const STAGES = [
   { icon: '🎉', label: 'Got Placed!' },
 ]
 
-const RESOURCES = [
-  { icon: '📧', title: 'Cold Email Templates', desc: '50+ proven templates that get replies', link: 'https://drive.google.com' },
-  { icon: '💼', title: 'Resume Template', desc: 'ATS-optimized for the Indian job market', link: 'https://drive.google.com' },
-  { icon: '🔗', title: 'LinkedIn DM Scripts', desc: 'Word-for-word scripts for HRs & SDEs', link: 'https://drive.google.com' },
-  { icon: '📋', title: 'Company Hit List', desc: '200+ companies actively hiring off-campus', link: 'https://drive.google.com' },
+const PIPELINE = [
+  { id: 'saved', label: 'Saved', color: '#64748b' },
+  { id: 'applied', label: 'Applied', color: '#4F7CFF' },
+  { id: 'replied', label: 'Replied', color: '#7B61FF' },
+  { id: 'interview', label: 'Interview', color: '#06b6d4' },
+  { id: 'offer', label: 'Offer', color: '#22c55e' },
+]
+
+const NAV = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'mentorship', label: '1:1 Mentorship' },
+  { id: 'interviews', label: 'Interview calls' },
+  { id: 'jobhunt', label: 'Job hunt' },
+  { id: 'resources', label: 'Resources' },
+  { id: 'checkin', label: 'Weekly check-in' },
 ]
 
 const getMonday = () => {
   const d = new Date()
   const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
   const monday = new Date(d)
-  monday.setDate(diff)
+  monday.setDate(d.getDate() - day + (day === 0 ? -6 : 1))
   return monday.toISOString().split('T')[0]
 }
 
-const getMotivationalLine = (stage: number, firstName: string) => {
-  if (stage === 1) return `Let's get started, ${firstName}. First up — get your resume sorted.`
-  if (stage === 2) return "Resume done. Time to flood inboxes 📧"
+const getMotivationalLine = (stage: number) => {
+  if (stage === 1) return "Let's get started. First up: get your resume sorted."
+  if (stage === 2) return 'Resume done. Time to flood inboxes 📧'
   if (stage === 3) return "You're in outreach mode. Consistency wins here. Keep going."
-  if (stage === 4) return "Interview calls coming in — now it's prep time 💪"
+  if (stage === 4) return "Interview calls coming in. Now it's prep time 💪"
   return "You got placed! You're an inspiration to the whole community 🎉"
 }
 
+const fmtShort = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : ''
+
 export default function DashboardPage() {
+  const supabase = useMemo(() => createClient(), [])
+  const router = useRouter()
+
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [bookings, setBookings] = useState<Booking[]>([])
+  const [apps, setApps] = useState<App[]>([])
+  const [progress, setProgress] = useState<Progress | null>(null)
   const [hasCheckedIn, setHasCheckedIn] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [reload, setReload] = useState(0)
+  const [active, setActive] = useState('overview')
+  const [resCat, setResCat] = useState<string>('all')
 
   const [coldEmails, setColdEmails] = useState(0)
   const [gotInterview, setGotInterview] = useState<boolean | null>(null)
@@ -68,71 +98,77 @@ export default function DashboardPage() {
   const [checkingIn, setCheckingIn] = useState(false)
   const [checkinDone, setCheckinDone] = useState(false)
 
-  const router = useRouter()
-  const supabase = createClient()
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { router.push('/login'); return }
+      const [profileRes, checkinRes, appsRes, prog] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', user.id).single(),
+        supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
+        supabase.from('applications').select('company, role, status, status_changed_at').eq('user_id', user.id),
+        fetch('/api/sessions/progress', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+      ])
+      if (!alive) return
+      if (profileRes.data) setProfile(profileRes.data)
+      setHasCheckedIn(!!checkinRes.data)
+      setApps((appsRes.data as App[]) || [])
+      setProgress(prog)
+      setLoading(false)
+    })()
+    return () => { alive = false }
+  }, [supabase, router, reload])
 
-  useEffect(() => { loadData() }, [])
+  // highlight the section currently on screen
+  useEffect(() => {
+    if (loading) return
+    const obs = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) setActive(e.target.id)
+    }, { rootMargin: '-35% 0px -60% 0px' })
+    NAV.forEach(n => { const el = document.getElementById(n.id); if (el) obs.observe(el) })
+    return () => obs.disconnect()
+  }, [loading])
 
-  const loadData = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/login'); return }
+  const member = progress && progress.member ? progress : null
 
-    const [profileRes, bookingsRes, checkinRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', user.id).single(),
-      supabase.from('bookings').select('id, type, amount, created_at').eq('email', user.email).order('created_at', { ascending: false }),
-      supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
-    ])
-
-    if (profileRes.data) setProfile(profileRes.data)
-    if (bookingsRes.data) setBookings(bookingsRes.data)
-    if (checkinRes.data) setHasCheckedIn(true)
-    setLoading(false)
-  }
+  const calls = useMemo(() => {
+    const map = new Map<string, Call>()
+    const add = (company: string, role: string | null, date: string | null, src: 'mock' | 'tracker', offer = false) => {
+      const key = company.trim().toLowerCase()
+      if (!key) return
+      const c = map.get(key)
+      if (c) { c.sources.add(src); c.offer ||= offer; c.role ||= role; if (date && (!c.date || date > c.date)) c.date = date }
+      else map.set(key, { company: company.trim(), role, date, sources: new Set([src]), offer })
+    }
+    member?.calls.forEach(c => add(c.company, c.role, c.date, 'mock'))
+    apps.filter(a => a.status === 'interview' || a.status === 'offer')
+      .forEach(a => add(a.company, a.role, a.status_changed_at, 'tracker', a.status === 'offer'))
+    return [...map.values()].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  }, [member, apps])
 
   const handleCheckin = async () => {
     if (gotInterview === null) { alert('Please answer whether you got any interview calls.'); return }
     if (!mood) { alert('Please select your mood.'); return }
     if (!profile) return
     setCheckingIn(true)
-
     let newStage = profile.stage
     const newColdEmails = profile.cold_emails_sent + coldEmails
     const newInterviewCalls = gotInterview ? profile.interview_calls + 1 : profile.interview_calls
-
     if (newColdEmails > 0 && newStage < 3) newStage = 3
     if (gotInterview && newStage < 4) newStage = 4
-
     await Promise.all([
-      supabase.from('checkins').insert({
-        user_id: profile.id,
-        cold_emails: coldEmails,
-        got_interview: gotInterview,
-        mood,
-        week_start: getMonday(),
-      }),
-      supabase.from('profiles').update({
-        cold_emails_sent: newColdEmails,
-        interview_calls: newInterviewCalls,
-        stage: newStage,
-      }).eq('id', profile.id),
+      supabase.from('checkins').insert({ user_id: profile.id, cold_emails: coldEmails, got_interview: gotInterview, mood, week_start: getMonday() }),
+      supabase.from('profiles').update({ cold_emails_sent: newColdEmails, interview_calls: newInterviewCalls, stage: newStage }).eq('id', profile.id),
     ])
-
     setCheckinDone(true)
     setCheckingIn(false)
-    setHasCheckedIn(true)
-    loadData()
+    setReload(n => n + 1)
   }
 
-  const handleMarkResumeReviewed = async () => {
+  const setStage = async (stage: number, placed = false) => {
     if (!profile) return
-    await supabase.from('profiles').update({ stage: 2 }).eq('id', profile.id)
-    loadData()
-  }
-
-  const handleMarkPlaced = async () => {
-    if (!profile) return
-    await supabase.from('profiles').update({ stage: 5, is_placed: true }).eq('id', profile.id)
-    loadData()
+    await supabase.from('profiles').update(placed ? { stage, is_placed: true } : { stage }).eq('id', profile.id)
+    setReload(n => n + 1)
   }
 
   const handleSignOut = async () => {
@@ -140,227 +176,348 @@ export default function DashboardPage() {
     router.push('/login')
   }
 
+  const jump = (id: string) => {
+    setActive(id)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   if (loading) {
     return (
-      <main style={{ minHeight: '100vh', background: '#0B0B0F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Sans', sans-serif" }}>
-        <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 15 }}>Loading your dashboard...</div>
+      <main className="db">
+        <style>{DB_CSS}</style>
+        <div className="db-wrap">
+          <div className="db-skel" style={{ height: 180, marginBottom: 20 }} />
+          <div className="db-stats">{[0, 1, 2, 3].map(i => <div key={i} className="db-skel" style={{ height: 130 }} />)}</div>
+        </div>
       </main>
     )
   }
 
   if (!profile) return null
 
-  const daysSinceJoined = Math.max(0, Math.floor((Date.now() - new Date(profile.joined_at).getTime()) / (1000 * 60 * 60 * 24)))
+  const daysSinceJoined = Math.max(0, Math.floor((Date.now() - new Date(profile.joined_at).getTime()) / 86400000))
   const firstName = profile.name.split(' ')[0]
+  const doneSet = new Set(member?.done || [])
+  const callCount = Math.max(calls.length, profile.interview_calls)
+  const count = (s: string) => apps.filter(a => a.status === s).length
+  const sentApps = apps.filter(a => a.status !== 'saved').length
+  const responded = apps.filter(a => ['replied', 'interview', 'offer'].includes(a.status)).length
+  const replyRate = sentApps ? Math.round((responded / sentApps) * 100) : null
+  const pipeMax = Math.max(1, ...PIPELINE.map(p => count(p.id)))
+  const nextType = member?.next ? typeInfo(member.next.type) : null
+  const shownResources = resCat === 'all' ? RESOURCES : RESOURCES.filter(r => r.cat === resCat)
 
   return (
-    <main style={{ minHeight: '100vh', background: '#0B0B0F', fontFamily: "'DM Sans', sans-serif", padding: '32px 20px' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
-        input::placeholder { color: rgba(255,255,255,0.3); }
-        input[type=number] { -moz-appearance: textfield; }
-        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
-      `}</style>
-
-      <div style={{ maxWidth: 900, margin: '0 auto' }}>
+    <main className="db">
+      <style>{DB_CSS}</style>
+      <div className="db-glow" />
+      <div className="db-wrap">
 
         {/* Top bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 12 }}>
-          <a href="/" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#4F7CFF', textDecoration: 'none' }}>← Beyond Campus</a>
-          <button onClick={handleSignOut} style={{ padding: '8px 18px', borderRadius: 100, background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)', fontSize: 13, cursor: 'pointer' }}>
-            Sign out
-          </button>
-        </div>
-
-        {/* ── Section 1: Hero ── */}
-        <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: '32px 36px', marginBottom: 16 }}>
-          <h1 style={{ fontSize: 30, fontWeight: 800, color: 'white', margin: '0 0 8px', letterSpacing: -0.5 }}>
-            Welcome back, {firstName} 👋
-          </h1>
-          <p style={{ color: '#4F7CFF', fontSize: 14, fontWeight: 600, margin: '0 0 6px' }}>
-            Day {daysSinceJoined + 1} on Beyond Campus
-          </p>
-          <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: 15, margin: 0 }}>
-            {getMotivationalLine(profile.stage, firstName)}
-          </p>
-        </div>
-
-        {/* ── Section 2: Journey Progress ── */}
-        <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: '32px 36px', marginBottom: 16 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'white', margin: '0 0 28px', letterSpacing: -0.2 }}>Your Journey</h2>
-
-          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-            {STAGES.map((stage, i) => {
-              const stageNum = i + 1
-              const isCompleted = profile.stage > stageNum
-              const isCurrent = profile.stage === stageNum
-              const isUpcoming = profile.stage < stageNum
-              return (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 60 }}>
-                    <div style={{
-                      width: 46, height: 46, borderRadius: '50%',
-                      background: isCompleted ? 'rgba(34,197,94,0.15)' : isCurrent ? 'rgba(79,124,255,0.2)' : 'rgba(255,255,255,0.03)',
-                      border: `2px solid ${isCompleted ? '#22c55e' : isCurrent ? '#4F7CFF' : 'rgba(255,255,255,0.08)'}`,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: isCompleted ? 20 : 18,
-                      color: isCompleted ? '#22c55e' : 'inherit',
-                      filter: isUpcoming ? 'grayscale(1) opacity(0.35)' : 'none',
-                      transition: 'all 0.3s',
-                    }}>
-                      {isCompleted ? '✓' : stage.icon}
-                    </div>
-                    <div style={{ marginTop: 10, fontSize: 11, color: isCompleted ? '#22c55e' : isCurrent ? '#4F7CFF' : 'rgba(255,255,255,0.2)', textAlign: 'center', lineHeight: 1.4, fontWeight: isCurrent ? 700 : 500, maxWidth: 68 }}>
-                      {stage.label}
-                    </div>
-                  </div>
-                  {i < STAGES.length - 1 && (
-                    <div style={{ flex: 1, height: 2, background: isCompleted ? '#22c55e' : 'rgba(255,255,255,0.06)', margin: '0 2px', marginBottom: 32, transition: 'background 0.4s' }} />
-                  )}
-                </div>
-              )
-            })}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
+          <Link href="/" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#7B9BFF', textDecoration: 'none' }}>← Beyond Campus</Link>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Link href="/tracker" className="db-btn db-btn-ghost" style={{ padding: '7px 14px', fontSize: 13 }}>Job tracker</Link>
+            <button onClick={handleSignOut} className="db-btn" style={{ padding: '7px 14px', fontSize: 13, background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)' }}>Sign out</button>
           </div>
+        </div>
 
-          <div style={{ marginTop: 20, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {profile.stage === 1 && (
-              <button onClick={handleMarkResumeReviewed} style={{ padding: '9px 18px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.25)', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                ✓ Mark resume as reviewed
+        {/* Hero */}
+        <div className="db-card" style={{ padding: '30px 30px', marginBottom: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap',
+          background: 'linear-gradient(135deg, rgba(79,124,255,0.14), rgba(123,97,255,0.08) 55%, rgba(255,255,255,0.02))', borderColor: 'rgba(123,140,255,0.28)' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+              <span className="db-tag" style={{ background: 'rgba(79,124,255,0.15)', color: '#A5B8FF', border: '1px solid rgba(79,124,255,0.3)' }}>Day {daysSinceJoined + 1}</span>
+              {member?.cohort && <span className="db-tag" style={{ background: 'rgba(123,97,255,0.15)', color: '#C4B5FD', border: '1px solid rgba(123,97,255,0.3)' }}>🎓 {member.cohort}</span>}
+              {profile.is_placed && <span className="db-tag" style={{ background: 'rgba(34,197,94,0.15)', color: '#86efac', border: '1px solid rgba(34,197,94,0.3)' }}>🎉 Placed</span>}
+            </div>
+            <h1 className="db-serif" style={{ fontSize: 'clamp(32px, 5vw, 44px)', margin: '0 0 10px', lineHeight: 1.1, letterSpacing: -0.5 }}>
+              Welcome back, <i style={{ background: 'linear-gradient(135deg,#7B9BFF,#A78BFA)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{firstName}</i>
+            </h1>
+            <p className="db-muted" style={{ fontSize: 15, margin: 0, lineHeight: 1.6 }}>{getMotivationalLine(profile.stage)}</p>
+            {member?.next?.startsAt && nextType && (
+              <button onClick={() => jump('mentorship')} className="db-btn db-btn-ghost" style={{ marginTop: 16 }}>
+                {nextType.icon} Next 1:1: {fmtWhen(member.next.startsAt)} →
               </button>
             )}
-            {profile.stage >= 3 && profile.stage < 4 && (
-              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)', display: 'flex', alignItems: 'center' }}>Stage advances automatically via your weekly check-ins</span>
-            )}
-            {profile.stage === 4 && !profile.is_placed && (
-              <button onClick={handleMarkPlaced} style={{ padding: '9px 18px', borderRadius: 100, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.25)', color: '#4ade80', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                🎉 I got placed!
-              </button>
-            )}
-            {profile.stage === 5 && (
-              <span style={{ fontSize: 14, color: '#4ade80', fontWeight: 700 }}>🎉 Congratulations! You're placed.</span>
-            )}
           </div>
+          {member
+            ? <Ring value={doneSet.size} max={SESSION_TYPES.length} label="Curriculum" />
+            : <Ring value={profile.stage} max={STAGES.length} label="Journey" />}
         </div>
 
-        {/* ── Section 3: Stats ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 16 }}>
-          {[
-            { label: 'Sessions Booked', value: bookings.length, color: '#4F7CFF', icon: '📅' },
-            { label: 'Cold Emails Sent', value: profile.cold_emails_sent, color: '#7B61FF', icon: '📧' },
-            { label: 'Interview Calls', value: profile.interview_calls, color: '#06b6d4', icon: '📞' },
-            { label: 'Days Active', value: daysSinceJoined + 1, color: '#f59e0b', icon: '🔥' },
-          ].map(stat => (
-            <div key={stat.label} style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: '24px 20px' }}>
-              <div style={{ fontSize: 22, marginBottom: 10 }}>{stat.icon}</div>
-              <div style={{ fontSize: 34, fontWeight: 800, color: stat.color, lineHeight: 1 }}>{stat.value}</div>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', marginTop: 6 }}>{stat.label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── 1:1 mentor sessions (cohort members only) ── */}
-        <SessionsDashboardCard />
-
-        {/* ── Aptitude practice cross-link ── */}
-        <Link href="/practice" style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
-          background: 'linear-gradient(135deg, rgba(79,124,255,0.08), rgba(123,97,255,0.08))',
-          border: '1px solid rgba(79,124,255,0.25)', borderRadius: 24, padding: '24px 36px',
-          marginBottom: 16, textDecoration: 'none',
-        }}>
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'white', marginBottom: 4 }}>🧮 Daily aptitude practice</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.5 }}>
-              Free, adaptive, 12 minutes a day — clear the test that gates every placement.
-            </div>
-          </div>
-          <span style={{ color: '#93BBFF', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>Start →</span>
-        </Link>
-
-        {/* ── Section 4: Resources ── */}
-        <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: '32px 36px', marginBottom: 16 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'white', margin: '0 0 20px' }}>My Resources</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(196px, 1fr))', gap: 14 }}>
-            {RESOURCES.map(r => (
-              <div key={r.title} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: '22px 20px' }}>
-                <div style={{ fontSize: 28, marginBottom: 10 }}>{r.icon}</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'white', marginBottom: 6 }}>{r.title}</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', marginBottom: 18, lineHeight: 1.5 }}>{r.desc}</div>
-                <a href={r.link} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '8px 18px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.25)', color: '#93BBFF', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
-                  Download →
-                </a>
-              </div>
+        {/* Sticky section nav */}
+        <nav className="db-nav">
+          <div className="db-nav-row">
+            {NAV.map(n => (
+              <button key={n.id} className={`db-chip${active === n.id ? ' on' : ''}`} onClick={() => jump(n.id)}>{n.label}</button>
             ))}
           </div>
-        </div>
+        </nav>
 
-        {/* ── Section 5: Weekly Check-in ── */}
-        <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: '32px 36px', marginBottom: 48 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'white', margin: '0 0 4px' }}>Weekly Check-in</h2>
-          <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13, margin: '0 0 28px' }}>Takes 30 seconds. Keeps your journey on track.</p>
+        {/* ── Overview ── */}
+        <section id="overview" className="db-section">
+          <SectionHead icon="📈" title="Overview" sub="Everything you've done so far, in one place." />
+          <div className="db-stats" style={{ marginBottom: 14 }}>
+            {member && <Stat icon="🤝" value={member.total} label="1:1s done" sub={`${doneSet.size}/${SESSION_TYPES.length} curriculum sessions`} color="#7B9BFF" />}
+            <Stat icon="📞" value={callCount} label="Interview calls" sub={calls.length ? `${calls.length} compan${calls.length === 1 ? 'y' : 'ies'}` : 'Keep going'} color="#22d3ee" />
+            <Stat icon="📨" value={sentApps} label="Applications sent" sub={replyRate !== null ? `${replyRate}% got a response` : 'Log them in the tracker'} color="#A78BFA" />
+            <Stat icon="✉️" value={profile.cold_emails_sent} label="Cold emails" sub="From weekly check-ins" color="#f472b6" />
+            <Stat icon="🔥" value={daysSinceJoined + 1} label="Days on the journey" color="#fbbf24" />
+          </div>
 
-          {hasCheckedIn ? (
-            <div style={{ textAlign: 'center', padding: '28px 0' }}>
-              <div style={{ fontSize: 44, marginBottom: 14 }}>✅</div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'white', marginBottom: 8 }}>You've checked in this week!</div>
-              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.35)' }}>Come back next Monday for your next check-in.</div>
-              {checkinDone && <p style={{ color: '#4ade80', fontWeight: 600, marginTop: 14 }}>Check-in saved! Keep going 💪</p>}
+          <div className="db-card">
+            <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)', marginBottom: 22 }}>Your journey</div>
+            <div className="db-journey">
+              {STAGES.map((s, i) => {
+                const n = i + 1
+                const isDone = profile.stage > n
+                const isCur = profile.stage === n
+                return (
+                  <div key={s.label} style={{ display: 'flex', alignItems: 'center', flex: i < STAGES.length - 1 ? 1 : '0 0 auto' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 48 }}>
+                      <div style={{
+                        width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: isDone ? 19 : 18,
+                        background: isDone ? 'rgba(34,197,94,0.15)' : isCur ? 'rgba(79,124,255,0.2)' : 'rgba(255,255,255,0.03)',
+                        border: `2px solid ${isDone ? '#22c55e' : isCur ? '#4F7CFF' : 'rgba(255,255,255,0.08)'}`,
+                        boxShadow: isCur ? '0 0 0 6px rgba(79,124,255,0.12)' : 'none',
+                        color: isDone ? '#22c55e' : 'inherit', filter: profile.stage < n ? 'grayscale(1) opacity(0.35)' : 'none',
+                      }}>{isDone ? '✓' : s.icon}</div>
+                      <div className="db-step-label" style={{ color: isDone ? '#4ade80' : isCur ? '#93BBFF' : 'rgba(255,255,255,0.3)', fontWeight: isCur ? 700 : 500 }}>{s.label}</div>
+                    </div>
+                    {i < STAGES.length - 1 && <div style={{ flex: 1, height: 2, background: isDone ? '#22c55e' : 'rgba(255,255,255,0.07)', margin: '0 2px 30px' }} />}
+                  </div>
+                )
+              })}
+            </div>
+            <div style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {profile.stage === 1 && <button onClick={() => setStage(2)} className="db-btn db-btn-ghost">✓ Mark resume as reviewed</button>}
+              {profile.stage === 3 && <span className="db-muted" style={{ fontSize: 13 }}>Your stage moves up automatically with your weekly check-ins.</span>}
+              {profile.stage === 4 && !profile.is_placed && (
+                <button onClick={() => setStage(5, true)} className="db-btn" style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#4ade80' }}>🎉 I got placed!</button>
+              )}
+              {profile.stage === 5 && <span style={{ fontSize: 14, color: '#4ade80', fontWeight: 700 }}>🎉 Congratulations! You&apos;re placed.</span>}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 1:1 Mentorship ── */}
+        <section id="mentorship" className="db-section">
+          <SectionHead icon="🤝" title="1:1 Mentorship"
+            sub={member ? 'Eight sessions, one a week. Each one gets you a step closer.' : 'Personal 1:1s with a mentor are part of the cohort.'}
+            action={member && <Link href="/sessions" className="db-btn db-btn-primary">{member.next ? 'View my sessions →' : 'Book my next 1:1 →'}</Link>} />
+
+          {member ? (
+            <div className="db-two">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="db-card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  {member.mentor ? (
+                    <>
+                      <Avatar name={member.mentor.name} photo={member.mentor.photo_url} size={58} />
+                      <div style={{ minWidth: 0 }}>
+                        <div className="db-muted" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase' }}>Your mentor</div>
+                        <div style={{ fontSize: 18, fontWeight: 800, marginTop: 2 }}>{member.mentor.name}</div>
+                        {member.mentor.title && <div className="db-muted" style={{ fontSize: 13 }}>{member.mentor.title}</div>}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="db-muted" style={{ fontSize: 14 }}>Your mentor will be assigned soon. We&apos;ll let you know.</div>
+                  )}
+                </div>
+
+                <div className="db-card" style={member.next ? { borderColor: 'rgba(123,140,255,0.4)', background: 'linear-gradient(135deg, rgba(79,124,255,0.12), rgba(123,97,255,0.06))' } : undefined}>
+                  <div className="db-muted" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8 }}>Next session</div>
+                  {member.next?.startsAt && nextType ? (
+                    <>
+                      <div style={{ fontSize: 20, fontWeight: 800 }}>{nextType.icon} {nextType.label}</div>
+                      <div style={{ fontSize: 14, color: '#B9C8FF', marginTop: 4 }}>{fmtWhen(member.next.startsAt)} IST{member.next.mentorName ? ` · with ${member.next.mentorName}` : ''}</div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+                        {member.next.meetLink && <a href={member.next.meetLink} target="_blank" rel="noopener noreferrer" className="db-btn db-btn-primary">Join call</a>}
+                        <a className="db-btn db-btn-ghost" target="_blank" rel="noopener noreferrer" href={gcalUrl({
+                          title: `${nextType.label} · ${member.next.mentorName || 'Mentor'} (Beyond Campus)`,
+                          startsAt: member.next.startsAt, minutes: SLOT_MINUTES,
+                          details: `Join: ${member.next.meetLink || 'beyond-campus.in/sessions'}`, location: member.next.meetLink,
+                        })}>📅 Add to calendar</a>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.75)', lineHeight: 1.6 }}>Nothing booked yet. Pick a time with your mentor; it takes 2 taps.</div>
+                      <Link href="/sessions" className="db-btn db-btn-primary" style={{ marginTop: 14 }}>Book a 1:1 →</Link>
+                    </>
+                  )}
+                </div>
+
+                {member.latestActions && (
+                  <div className="db-card">
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 8 }}>
+                      Latest action items · {typeInfo(member.latestActions.type).label}
+                    </div>
+                    <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.85)', maxHeight: 180, overflow: 'auto' }}>{member.latestActions.text}</div>
+                    <div className="db-muted" style={{ fontSize: 12, marginTop: 10 }}>
+                      {member.latestActions.mentorName && `From ${member.latestActions.mentorName}`}{member.latestActions.date && ` · ${fmtShort(member.latestActions.date)}`}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="db-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700 }}>Curriculum</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#B9C8FF' }}>{doneSet.size}/{SESSION_TYPES.length} done</div>
+                </div>
+                <CurriculumGrid done={doneSet} />
+                <div style={{ display: 'flex', gap: 18, marginTop: 18, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.06)', flexWrap: 'wrap' }}>
+                  <div><div style={{ fontSize: 22, fontWeight: 800 }}>{member.total}</div><div className="db-muted" style={{ fontSize: 12 }}>total 1:1s done</div></div>
+                  <div><div style={{ fontSize: 22, fontWeight: 800 }}>{member.calls.length}</div><div className="db-muted" style={{ fontSize: 12 }}>mock interviews</div></div>
+                  {member.noShows > 0 && <div><div style={{ fontSize: 22, fontWeight: 800, color: '#fca5a5' }}>{member.noShows}</div><div className="db-muted" style={{ fontSize: 12 }}>missed</div></div>}
+                </div>
+              </div>
             </div>
           ) : (
-            <div>
-              <div style={{ marginBottom: 24 }}>
-                <label style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', display: 'block', marginBottom: 10, fontWeight: 500 }}>
-                  How many cold emails did you send this week?
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={coldEmails}
-                  onChange={e => setColdEmails(Math.max(0, Number(e.target.value)))}
-                  style={{ width: 90, padding: '12px 0', borderRadius: 12, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 22, fontWeight: 800, outline: 'none', textAlign: 'center' }}
-                />
-              </div>
-
-              <div style={{ marginBottom: 24 }}>
-                <label style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', display: 'block', marginBottom: 10, fontWeight: 500 }}>
-                  Did you get any interview calls?
-                </label>
-                <div style={{ display: 'flex', gap: 10 }}>
-                  {[{ label: 'Yes! 🎉', value: true }, { label: 'Not yet', value: false }].map(opt => (
-                    <button key={String(opt.value)} onClick={() => setGotInterview(opt.value)}
-                      style={{ padding: '10px 22px', borderRadius: 100, background: gotInterview === opt.value ? 'rgba(79,124,255,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${gotInterview === opt.value ? 'rgba(79,124,255,0.4)' : 'rgba(255,255,255,0.08)'}`, color: gotInterview === opt.value ? '#93BBFF' : 'rgba(255,255,255,0.45)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-                      {opt.label}
-                    </button>
-                  ))}
+            <div className="db-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap',
+              background: 'linear-gradient(135deg, rgba(79,124,255,0.1), rgba(123,97,255,0.06))', borderColor: 'rgba(123,140,255,0.3)' }}>
+              <div style={{ flex: '1 1 300px' }}>
+                <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>Get a mentor who&apos;s been there</div>
+                <div className="db-muted" style={{ fontSize: 14, lineHeight: 1.6 }}>
+                  Resume review, outreach, case practice and mock interviews for your real interview calls, one session a week for 8 weeks.
                 </div>
               </div>
-
-              <div style={{ marginBottom: 32 }}>
-                <label style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', display: 'block', marginBottom: 10, fontWeight: 500 }}>
-                  How are you feeling about your search?
-                </label>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  {[
-                    { emoji: '😰', label: 'Struggling', value: 'struggling' },
-                    { emoji: '😐', label: 'Getting there', value: 'getting_there' },
-                    { emoji: '🔥', label: 'Crushing it', value: 'crushing_it' },
-                  ].map(opt => (
-                    <button key={opt.value} onClick={() => setMood(opt.value)}
-                      style={{ padding: '10px 22px', borderRadius: 100, background: mood === opt.value ? 'rgba(79,124,255,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${mood === opt.value ? 'rgba(79,124,255,0.4)' : 'rgba(255,255,255,0.08)'}`, color: mood === opt.value ? '#93BBFF' : 'rgba(255,255,255,0.45)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-                      {opt.emoji} {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button onClick={handleCheckin} disabled={checkingIn}
-                style={{ padding: '14px 36px', borderRadius: 12, background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, border: 'none', cursor: checkingIn ? 'not-allowed' : 'pointer', opacity: checkingIn ? 0.7 : 1 }}>
-                {checkingIn ? '⏳ Saving...' : 'Submit Check-in'}
-              </button>
+              <Link href="/cohort" className="db-btn db-btn-primary">See the cohort →</Link>
             </div>
           )}
-        </div>
+        </section>
+
+        {/* ── Interview calls ── */}
+        <section id="interviews" className="db-section">
+          <SectionHead icon="📞" title="Interview calls" sub="Every company that's called you. Mock interviews and tracker entries are added automatically."
+            action={<span className="db-serif" style={{ fontSize: 40, lineHeight: 1, color: '#22d3ee' }}>{callCount}</span>} />
+          <div className="db-card">
+            {calls.length ? calls.map(c => (
+              <div key={c.company} className="db-row">
+                <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16,
+                  background: c.offer ? 'rgba(34,197,94,0.15)' : 'rgba(34,211,238,0.12)', color: c.offer ? '#4ade80' : '#67e8f9' }}>
+                  {c.company[0]?.toUpperCase()}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.company}</div>
+                  <div className="db-muted" style={{ fontSize: 12.5 }}>{[c.role, fmtShort(c.date)].filter(Boolean).join(' · ')}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  {c.offer && <span className="db-tag" style={{ background: 'rgba(34,197,94,0.15)', color: '#86efac' }}>Offer 🎉</span>}
+                  {c.sources.has('mock') && <span className="db-tag" style={{ background: 'rgba(123,140,255,0.14)', color: '#C7D2FE' }}>🎤 Mock done</span>}
+                  {c.sources.has('tracker') && !c.offer && <span className="db-tag" style={{ background: 'rgba(34,211,238,0.12)', color: '#67e8f9' }}>Tracker</span>}
+                </div>
+              </div>
+            )) : (
+              <EmptyNote>
+                No interview calls logged yet. They&apos;ll show up here when you move an application to <b>Interview</b> in the job tracker
+                {member ? ' or book a mock interview with your mentor' : ''}.
+              </EmptyNote>
+            )}
+            {calls.length > 0 && member && (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)', fontSize: 13.5 }} className="db-muted">
+                Got a new interview call? <Link href="/sessions" style={{ color: '#93BBFF', fontWeight: 700, textDecoration: 'none' }}>Book a mock interview with your mentor →</Link>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── Job hunt ── */}
+        <section id="jobhunt" className="db-section">
+          <SectionHead icon="🎯" title="Job hunt" sub="Your application pipeline from the job tracker."
+            action={<Link href="/tracker" className="db-btn db-btn-primary">Open tracker →</Link>} />
+          <div className="db-two">
+            <div className="db-card">
+              {apps.length ? (
+                <>
+                  {PIPELINE.map(p => {
+                    const n = count(p.id)
+                    return (
+                      <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                        <div style={{ width: 70, fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>{p.label}</div>
+                        <div style={{ flex: 1, height: 10, borderRadius: 10, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                          <div style={{ width: `${(n / pipeMax) * 100}%`, height: '100%', borderRadius: 10, background: p.color, minWidth: n ? 6 : 0, transition: 'width .8s ease' }} />
+                        </div>
+                        <div style={{ width: 28, textAlign: 'right', fontWeight: 800, fontSize: 14 }}>{n}</div>
+                      </div>
+                    )
+                  })}
+                  <div className="db-muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+                    {apps.length} tracked{count('rejected') ? ` · ${count('rejected')} rejected` : ''}{replyRate !== null ? ` · ${replyRate}% response rate` : ''}
+                  </div>
+                </>
+              ) : (
+                <EmptyNote>Start logging applications in the <Link href="/tracker" style={{ color: '#93BBFF' }}>job tracker</Link> and your pipeline shows up here.</EmptyNote>
+              )}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+              <ToolCard href="/tracker/jobs" icon="🆕" title="Fresh jobs" desc="Curated fresher roles, updated daily" />
+              <ToolCard href="/tracker" icon="✍️" title="AI outreach" desc="Write cold emails & DMs in the tracker" />
+              <ToolCard href="/practice" icon="🧮" title="Daily aptitude" desc="12 minutes a day" />
+              <ToolCard href="/tracker/analytics" icon="📊" title="Analytics" desc="What's working in your search" />
+            </div>
+          </div>
+        </section>
+
+        {/* ── Resources ── */}
+        <section id="resources" className="db-section">
+          <SectionHead icon="📚" title="Resources" sub="All your templates, scripts, guides and prep material in one place." />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+            {[{ id: 'all', label: '✨ All' }, ...RESOURCE_CATS].map(c => (
+              <button key={c.id} className={`db-chip${resCat === c.id ? ' on' : ''}`} onClick={() => setResCat(c.id)}>{c.label}</button>
+            ))}
+          </div>
+          <div className="db-res">
+            {shownResources.map(r => <ToolCard key={r.href} href={r.href} icon={r.icon} title={r.title} desc={r.desc} />)}
+          </div>
+        </section>
+
+        {/* ── Weekly check-in ── */}
+        <section id="checkin" className="db-section">
+          <SectionHead icon="✅" title="Weekly check-in" sub="30 seconds. Keeps your journey on track." />
+          <div className="db-card" style={{ padding: 28 }}>
+            {hasCheckedIn ? (
+              <div style={{ textAlign: 'center', padding: '18px 0' }}>
+                <div style={{ fontSize: 44, marginBottom: 12 }}>✅</div>
+                <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>You&apos;ve checked in this week!</div>
+                <div className="db-muted" style={{ fontSize: 14 }}>Come back next Monday for your next check-in.</div>
+                {checkinDone && <p style={{ color: '#4ade80', fontWeight: 600, marginTop: 14 }}>Check-in saved! Keep going 💪</p>}
+              </div>
+            ) : (
+              <div>
+                <div style={{ marginBottom: 24 }}>
+                  <label style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', display: 'block', marginBottom: 10, fontWeight: 500 }}>How many cold emails did you send this week?</label>
+                  <input type="number" min={0} value={coldEmails} onChange={e => setColdEmails(Math.max(0, Number(e.target.value)))}
+                    style={{ width: 90, padding: '12px 0', borderRadius: 12, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 22, fontWeight: 800, outline: 'none', textAlign: 'center' }} />
+                </div>
+                <div style={{ marginBottom: 24 }}>
+                  <label style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', display: 'block', marginBottom: 10, fontWeight: 500 }}>Did you get any interview calls?</label>
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    {[{ label: 'Yes! 🎉', value: true }, { label: 'Not yet', value: false }].map(opt => (
+                      <button key={String(opt.value)} onClick={() => setGotInterview(opt.value)} className={`db-chip${gotInterview === opt.value ? ' on' : ''}`} style={{ padding: '10px 22px', fontSize: 14 }}>{opt.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ marginBottom: 28 }}>
+                  <label style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', display: 'block', marginBottom: 10, fontWeight: 500 }}>How are you feeling about your search?</label>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {[
+                      { emoji: '😰', label: 'Struggling', value: 'struggling' },
+                      { emoji: '😐', label: 'Getting there', value: 'getting_there' },
+                      { emoji: '🔥', label: 'Crushing it', value: 'crushing_it' },
+                    ].map(opt => (
+                      <button key={opt.value} onClick={() => setMood(opt.value)} className={`db-chip${mood === opt.value ? ' on' : ''}`} style={{ padding: '10px 22px', fontSize: 14 }}>{opt.emoji} {opt.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={handleCheckin} disabled={checkingIn} className="db-btn db-btn-primary" style={{ padding: '14px 32px', fontSize: 15, opacity: checkingIn ? 0.7 : 1 }}>
+                  {checkingIn ? '⏳ Saving...' : 'Submit check-in'}
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
 
       </div>
     </main>

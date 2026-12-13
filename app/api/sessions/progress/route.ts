@@ -3,24 +3,58 @@ export const runtime = 'nodejs'
 import { NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles } from '@/lib/sessions'
-import { doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
+import { countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
 
-// Lightweight: which curriculum 1:1s the caller has completed (dashboard checklist).
+type Row = Pick<Booking, 'status' | 'session_type' | 'mentor_slots' | 'company' | 'role' | 'action_items' | 'interviewer_name'> & {
+  mentors: { name: string; meet_link: string | null } | null
+}
+
+/** Student dashboard data: 1:1 totals, curriculum ticks, mentor, next session, interview calls. */
 export async function GET() {
   const user = await getAuthedUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const roles = await getRoles(user)
   if (!roles.isMember) return NextResponse.json({ member: false })
 
-  const { data } = await serviceClient().from('session_bookings')
-    .select('status, session_type, mentor_slots(starts_at, duration_min)')
-    .eq('mentee_email', roles.email).neq('status', 'cancelled')
-  const bookings = (data || []) as unknown as Pick<Booking, 'status' | 'session_type' | 'mentor_slots'>[]
-  const next = bookings.find(b => b.status === 'booked' && !sessionEnded(b))
+  const svc = serviceClient()
+  const [{ data }, { data: cm }] = await Promise.all([
+    svc.from('session_bookings')
+      .select('status, session_type, company, role, action_items, interviewer_name, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
+      .eq('mentee_email', roles.email).neq('status', 'cancelled'),
+    svc.from('cohort_members').select('cohort, mentor_id').eq('email', roles.email).maybeSingle(),
+  ])
+  const rows = ((data || []) as unknown as Row[])
+    .sort((a, b) => (a.mentor_slots?.starts_at || '').localeCompare(b.mentor_slots?.starts_at || ''))
+
+  let mentor: { name: string; title: string | null; photo_url: string | null } | null = null
+  if (cm?.mentor_id) {
+    const { data: m } = await svc.from('mentors').select('name, title, photo_url').eq('id', cm.mentor_id).maybeSingle()
+    mentor = m || null
+  }
+
+  const next = rows.find(b => b.status === 'booked' && !sessionEnded(b))
+  const doneRows = rows.filter(countsAsDone)
+  const withActions = [...rows].reverse().find(b => b.action_items)
 
   return NextResponse.json({
     member: true,
-    done: [...doneTypes(bookings)],
-    next: next ? { type: next.session_type, startsAt: next.mentor_slots?.starts_at ?? null } : null,
+    cohort: cm?.cohort || null,
+    mentor,
+    done: [...doneTypes(rows)],
+    total: doneRows.length,
+    noShows: rows.filter(b => b.status === 'no_show').length,
+    next: next ? {
+      type: next.session_type,
+      startsAt: next.mentor_slots?.starts_at ?? null,
+      mentorName: next.mentors?.name ?? null,
+      meetLink: next.mentors?.meet_link ?? null,
+    } : null,
+    calls: rows.filter(b => b.session_type === 'mock' && b.company).map(b => ({
+      company: b.company, role: b.role, interviewer: b.interviewer_name ?? null, date: b.mentor_slots?.starts_at ?? null,
+    })),
+    latestActions: withActions ? {
+      text: withActions.action_items, type: withActions.session_type,
+      date: withActions.mentor_slots?.starts_at ?? null, mentorName: withActions.mentors?.name ?? null,
+    } : null,
   })
 }
