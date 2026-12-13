@@ -16,6 +16,7 @@ export type PrepCall = {
 }
 
 type Kit = {
+  used_jd?: boolean
   company_brief?: string
   questions: { category: string; q: string; tip: string }[]
   research?: string[]
@@ -63,24 +64,76 @@ export default function PrepKit({ call, member, onClose }: { call: PrepCall; mem
     try { return JSON.parse(localStorage.getItem(storeKey(call.company)) || '[]') } catch { return [] }
   })
   const [openQ, setOpenQ] = useState<number | null>(null)
+  const [jdOpen, setJdOpen] = useState(false)
+  const [jdText, setJdText] = useState('')
+  const [jdFile, setJdFile] = useState<{ name: string; mediaType: string; data: string } | null>(null)
+  const [fileErr, setFileErr] = useState('')
 
-  const load = async (opts: { cachedOnly?: boolean; refresh?: boolean } = {}) => {
-    if (!opts.cachedOnly) setState('loading')
+  const pickFile = (file: File | undefined) => {
+    setFileErr('')
+    if (!file) return
+    if (file.type === 'text/plain') {
+      file.text().then(t => setJdText(t.slice(0, 12000))).catch(() => setFileErr('Could not read that file.'))
+      return
+    }
+    if (!['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setFileErr('Upload a PDF, a screenshot (PNG/JPG) or a .txt file.')
+      return
+    }
+    if (file.size > 3 * 1024 * 1024) { setFileErr('That file is over 3 MB. Paste the JD text instead.'); return }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const data = String(reader.result).split(',')[1] || ''
+      setJdFile({ name: file.name, mediaType: file.type, data })
+    }
+    reader.onerror = () => setFileErr('Could not read that file.')
+    reader.readAsDataURL(file)
+  }
+
+  const load = async (opts: { refresh?: boolean } = {}) => {
+    setState('loading')
     try {
       const r = await fetch('/api/dashboard/prep', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ company: call.company, role: call.role || '', ...opts }),
+        body: JSON.stringify({
+          company: call.company, role: call.role || '', ...opts,
+          jdText: jdText.trim() || undefined,
+          jdFile: jdFile ? { mediaType: jdFile.mediaType, data: jdFile.data } : undefined,
+        }),
       })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error || 'Something went wrong')
-      if (j.questions) setKit(j)
+      if (j.questions) { setKit(j); setJdOpen(false); setOpenQ(null) }
       setState('idle')
     } catch (e) {
-      if (opts.cachedOnly) return
       setErr(e instanceof Error ? e.message : 'Something went wrong')
       setState('error')
     }
   }
+
+  const hasJd = !!(jdText.trim() || jdFile)
+  const jdPanel = (
+    <div className="pk-jd">
+      <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>📄 Job description <span className="db-muted" style={{ fontWeight: 500 }}>(optional, makes the questions much sharper)</span></div>
+      <textarea className="pk-ta" rows={4} value={jdText} onChange={e => setJdText(e.target.value)} maxLength={12000}
+        placeholder="Paste the JD here: responsibilities, requirements, anything from the job post…" />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+        <label className="db-btn db-btn-ghost" style={{ padding: '7px 13px', fontSize: 13, cursor: 'pointer' }}>
+          ⬆ Upload PDF or screenshot
+          <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain" style={{ display: 'none' }}
+            onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        {jdFile && (
+          <span style={{ fontSize: 13, color: '#86efac', display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            ✓ <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{jdFile.name}</span>
+            <button type="button" onClick={() => setJdFile(null)} aria-label="Remove file"
+              style={{ font: 'inherit', background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 15, padding: 0 }}>×</button>
+          </span>
+        )}
+      </div>
+      {fileErr && <div style={{ color: '#fca5a5', fontSize: 12.5, marginTop: 6 }}>{fileErr}</div>}
+    </div>
+  )
 
   useEffect(() => {
     let alive = true
@@ -160,17 +213,28 @@ export default function PrepKit({ call, member, onClose }: { call: PrepCall; mem
                   <ul className="pk-ul">{kit.ask_them.map(r => <li key={r}>{r}</li>)}</ul>
                 </>
               ) : null}
-              <button type="button" onClick={() => load({ refresh: true })} disabled={state === 'loading'}
-                style={{ font: 'inherit', background: 'none', border: 'none', color: '#93BBFF', fontSize: 12.5, cursor: 'pointer', padding: '10px 0 0' }}>
-                {state === 'loading' ? 'Generating…' : '↻ Generate a fresh set'}
-              </button>
+              {jdOpen ? (
+                <div style={{ marginTop: 16 }}>
+                  {jdPanel}
+                  <button className="db-btn db-btn-primary" style={{ marginTop: 12 }} onClick={() => load({ refresh: true })} disabled={state === 'loading'}>
+                    {state === 'loading' ? '⏳ Regenerating (10 sec)…' : hasJd ? '✨ Regenerate with this JD' : '✨ Generate a fresh set'}
+                  </button>
+                  {state === 'error' && <div style={{ color: '#fca5a5', fontSize: 13, marginTop: 10 }}>{err}</div>}
+                </div>
+              ) : (
+                <button type="button" onClick={() => setJdOpen(true)}
+                  style={{ font: 'inherit', background: 'none', border: 'none', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '12px 0 0' }}>
+                  {kit.used_jd ? '📄 Used your JD · ↻ Regenerate or change the JD' : '📄 Add the job description and regenerate →'}
+                </button>
+              )}
             </>
           ) : (
             <div>
               <p className="db-muted" style={{ fontSize: 14, lineHeight: 1.6, margin: '0 0 12px' }}>
                 Get 8 likely questions for {call.role ? `a ${call.role} role at ` : ''}{call.company}, with hints on how to answer, what to research and what to ask them.
               </p>
-              <button className="db-btn db-btn-primary" onClick={() => load()} disabled={state === 'loading'}>
+              {jdPanel}
+              <button className="db-btn db-btn-primary" style={{ marginTop: 12 }} onClick={() => load()} disabled={state === 'loading'}>
                 {state === 'loading' ? '⏳ Preparing your kit (10 sec)…' : '✨ Generate my prep kit'}
               </button>
               {state === 'error' && <div style={{ color: '#fca5a5', fontSize: 13, marginTop: 10 }}>{err}</div>}
@@ -237,6 +301,11 @@ const PK_CSS = `
     background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); }
   .pk-box { width:20px; height:20px; border-radius:6px; flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center;
     font-size:12px; font-weight:900; color:#04120c; border:2px solid rgba(255,255,255,0.25); }
+  .pk-jd { padding:14px; border-radius:14px; background:rgba(255,255,255,0.025); border:1px dashed rgba(123,140,255,0.35); }
+  .pk-ta { width:100%; margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.12);
+    color:white; font:inherit; font-size:13.5px; line-height:1.5; resize:vertical; outline:none; box-sizing:border-box; }
+  .pk-ta:focus { border-color:rgba(123,140,255,0.7); }
+  .pk-ta::placeholder { color:rgba(255,255,255,0.3); }
   .pk-cta { margin-top:22px; padding:16px 18px; border-radius:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
     background:linear-gradient(135deg, rgba(79,124,255,0.14), rgba(123,97,255,0.08)); border:1px solid rgba(123,140,255,0.3); }
   @media (max-width:560px) { .pk { padding:22px 18px; } .pk-bg { padding:16px 10px; } }

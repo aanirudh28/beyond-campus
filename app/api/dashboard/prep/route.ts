@@ -21,6 +21,11 @@ Return ONLY valid JSON, no markdown fences:
 
 const keyOf = (company: string, role: string) => `${company}|${role}`.trim().toLowerCase()
 
+// JD uploads: PDF or a screenshot, sent as base64 (Vercel caps request bodies at ~4.5 MB).
+const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
+type FileType = (typeof FILE_TYPES)[number]
+const MAX_FILE_B64 = 4_000_000
+
 export async function POST(req: NextRequest) {
   const user = await getAuthedUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -30,12 +35,19 @@ export async function POST(req: NextRequest) {
   const role = typeof body.role === 'string' ? body.role.trim().slice(0, 120) : ''
   if (!company) return NextResponse.json({ error: 'Company is required.' }, { status: 400 })
   const key = keyOf(company, role)
+  const jdText = typeof body.jdText === 'string' ? body.jdText.trim().slice(0, 12000) : ''
+  const f = body.jdFile
+  const jdFile = f && typeof f.data === 'string' && FILE_TYPES.includes(f.mediaType) ? { mediaType: f.mediaType as FileType, data: f.data as string } : null
+  if (jdFile && jdFile.data.length > MAX_FILE_B64) {
+    return NextResponse.json({ error: 'That file is too big. Use a file under 3 MB, or paste the JD text instead.' }, { status: 413 })
+  }
+  const hasNewJd = !!(jdText || jdFile)
 
   const svc = serviceClient()
   const { data: cached } = await svc.from('ai_generations').select('output')
     .eq('user_id', user.id).eq('kind', 'interview_prep').eq('output->>key', key)
     .order('created_at', { ascending: false }).limit(1).maybeSingle()
-  if (cached && !body.refresh) return NextResponse.json(cached.output)
+  if (cached && !body.refresh && !hasNewJd) return NextResponse.json(cached.output)
   if (body.cachedOnly) return NextResponse.json({ cached: false })
 
   const monthStart = new Date()
@@ -51,19 +63,28 @@ export async function POST(req: NextRequest) {
   const { data: app } = await svc.from('applications').select('jd_text, notes')
     .eq('user_id', user.id).ilike('company', company.replace(/[%_\\]/g, '\\$&')).not('jd_text', 'is', null).limit(1).maybeSingle()
 
+  const jd = jdText || (!jdFile && app?.jd_text ? app.jd_text.slice(0, 4000) : '')
   const userPrompt = `Company: ${company}
 Role: ${role || 'not specified (assume an entry-level business role)'}
-${app?.jd_text ? `Job description excerpt:\n${app.jd_text.slice(0, 2000)}\n` : ''}Candidate: final-year / recent non-tech graduate (BBA/BCom/similar) applying off-campus in India.`
+${jd ? `Job description:\n${jd}\n` : ''}${jdFile ? 'The job description is attached. Base the questions on its specific requirements and responsibilities.\n' : ''}Candidate: final-year / recent non-tech graduate (BBA/BCom/similar) applying off-campus in India.`
+
+  const content: Anthropic.ContentBlockParam[] = []
+  if (jdFile?.mediaType === 'application/pdf') {
+    content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: jdFile.data } })
+  } else if (jdFile) {
+    content.push({ type: 'image', source: { type: 'base64', media_type: jdFile.mediaType as 'image/png' | 'image/jpeg' | 'image/webp', data: jdFile.data } })
+  }
+  content.push({ type: 'text', text: userPrompt })
 
   try {
     const message = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1800,
       system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
+      messages: [{ role: 'user', content }],
     })
     const raw = message.content[0].type === 'text' ? message.content[0].text : ''
-    const data = { ...parseClaudeJson(raw), key, company, role, generated_at: new Date().toISOString() }
+    const data = { ...parseClaudeJson(raw), key, company, role, used_jd: !!(jd || jdFile), generated_at: new Date().toISOString() }
     if (!Array.isArray(data.questions)) throw new Error('bad output')
     await recordGeneration(user.id, 'interview_prep', data)
     return NextResponse.json(data)
