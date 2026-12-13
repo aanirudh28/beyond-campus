@@ -99,6 +99,7 @@ export default function DashboardPage() {
   const [events, setEvents] = useState<string[]>([])
   const [aptiTimes, setAptiTimes] = useState<string[]>([])
   const [prepFor, setPrepFor] = useState<Call | null>(null)
+  const [prepAccess, setPrepAccess] = useState(false)
   const [prepCompany, setPrepCompany] = useState('')
   const [prepRole, setPrepRole] = useState('')
   const [userId, setUserId] = useState('')
@@ -116,17 +117,19 @@ export default function DashboardPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
       const since = new Date(Date.now() - 120 * 86400000).toISOString()
-      const [profileRes, checkinRes, appsRes, prog, tpRes, evRes, aptiRes] = await Promise.all([
+      const [profileRes, checkinRes, appsRes, prog, access, tpRes, evRes, aptiRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
         supabase.from('applications').select('company, role, status, status_changed_at, applied_at, job_url').eq('user_id', user.id),
         fetch('/api/sessions/progress', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/dashboard/prep', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         supabase.from('tracker_profiles').select('weekly_goal').eq('user_id', user.id).maybeSingle(),
         supabase.from('application_events').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(3000),
         supabase.from('apti_attempts').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(5000),
       ])
       if (!alive) return
       setUserId(user.id)
+      setPrepAccess(!!access?.access)
       setUserEmail(user.email || '')
       if (tpRes.data?.weekly_goal) setGoal(tpRes.data.weekly_goal)
       setEvents((evRes.data || []).map((e: { created_at: string }) => e.created_at))
@@ -463,7 +466,7 @@ export default function DashboardPage() {
             setPrepFor({ company: prepCompany.trim(), role: prepRole.trim() || null, date: null, offer: false, sources: new Set() })
           }}>
             <div style={{ flex: '1 1 100%' }}>
-              <div style={{ fontSize: 15, fontWeight: 800 }}>✨ Interview prep kit</div>
+              <div style={{ fontSize: 15, fontWeight: 800 }}>✨ Interview prep kit{!prepAccess && <span className="db-tag" style={{ marginLeft: 8, background: 'rgba(251,191,36,0.12)', color: '#fcd34d', border: '1px solid rgba(251,191,36,0.3)' }}>🔒 Toolkit & cohort</span>}</div>
               <div className="db-muted" style={{ fontSize: 13, marginTop: 2 }}>Type any company and role: get likely questions with hints, what to research and a prep checklist.</div>
             </div>
             <input className="db-in" value={prepCompany} onChange={e => setPrepCompany(e.target.value)} placeholder="Company, e.g. Deloitte" aria-label="Company" maxLength={120} />
@@ -485,7 +488,7 @@ export default function DashboardPage() {
                   {c.offer && <span className="db-tag" style={{ background: 'rgba(34,197,94,0.15)', color: '#86efac' }}>Offer 🎉</span>}
                   {c.sources.has('mock') && <span className="db-tag" style={{ background: 'rgba(123,140,255,0.14)', color: '#C7D2FE' }}>🎤 Mock done</span>}
                   {c.sources.has('tracker') && !c.offer && <span className="db-tag" style={{ background: 'rgba(34,211,238,0.12)', color: '#67e8f9' }}>Tracker</span>}
-                  <span className="db-tag db-prep">Prep kit →</span>
+                  <span className="db-tag db-prep">{prepAccess ? 'Prep kit →' : '🔒 Prep kit'}</span>
                 </div>
               </button>
             )) : (
@@ -599,7 +602,7 @@ export default function DashboardPage() {
         </section>
 
       </div>
-      {prepFor && <PrepKit call={prepFor} member={!!member} onClose={closePrep} />}
+      {prepFor && <PrepKit call={prepFor} member={!!member} locked={!prepAccess} onClose={closePrep} />}
     </main>
   )
 }

@@ -2,7 +2,9 @@ export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
-import { getAuthedUser, parseClaudeJson, recordGeneration, serviceClient } from '@/lib/tracker'
+import type { User } from '@supabase/supabase-js'
+import { getAuthedUser, parseClaudeJson, recordGeneration, serviceClient, syncProEntitlement } from '@/lib/tracker'
+import { getRoles } from '@/lib/sessions'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const PREP_CAP = 15 // new prep kits per user per month (cached kits are free)
@@ -26,9 +28,25 @@ const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] 
 type FileType = (typeof FILE_TYPES)[number]
 const MAX_FILE_B64 = 4_000_000
 
+/** Prep kits: cohort members (+ founders/mentors), Resource Pack buyers, and admin manual-access emails. */
+async function hasPrepAccess(user: User): Promise<boolean> {
+  const roles = await getRoles(user)
+  if (roles.isMember) return true
+  return syncProEntitlement(user.id, roles.email)
+}
+
+export async function GET() {
+  const user = await getAuthedUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return NextResponse.json({ access: await hasPrepAccess(user) })
+}
+
 export async function POST(req: NextRequest) {
   const user = await getAuthedUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!(await hasPrepAccess(user))) {
+    return NextResponse.json({ error: 'LOCKED', message: 'Interview prep kits come with the Career Toolkit or the cohort.' }, { status: 403 })
+  }
 
   const body = await req.json().catch(() => ({}))
   const company = typeof body.company === 'string' ? body.company.trim().slice(0, 120) : ''

@@ -56,7 +56,7 @@ function matchedResources(role: string) {
 
 const storeKey = (c: string) => `bc-prep:${c.trim().toLowerCase()}`
 
-export default function PrepKit({ call, member, onClose }: { call: PrepCall; member: boolean; onClose: () => void }) {
+export default function PrepKit({ call, member, locked, onClose }: { call: PrepCall; member: boolean; locked: boolean; onClose: () => void }) {
   const [kit, setKit] = useState<Kit | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [err, setErr] = useState('')
@@ -137,7 +137,7 @@ export default function PrepKit({ call, member, onClose }: { call: PrepCall; mem
 
   useEffect(() => {
     let alive = true
-    fetch('/api/dashboard/prep', {
+    if (!locked) fetch('/api/dashboard/prep', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ company: call.company, role: call.role || '', cachedOnly: true }),
     }).then(r => (r.ok ? r.json() : null)).then(j => { if (alive && j?.questions) setKit(j) }).catch(() => {})
@@ -145,7 +145,7 @@ export default function PrepKit({ call, member, onClose }: { call: PrepCall; mem
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => { alive = false; window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
-  }, [call.company, call.role, onClose])
+  }, [call.company, call.role, onClose, locked])
 
   const tick = (i: number) => {
     const next = ticked.includes(i) ? ticked.filter(x => x !== i) : [...ticked, i]
@@ -185,7 +185,21 @@ export default function PrepKit({ call, member, onClose }: { call: PrepCall; mem
         {/* AI questions */}
         <div className="pk-block">
           <div className="pk-h">✨ Likely questions for this interview</div>
-          {kit ? (
+          {locked ? (
+            <div className="pk-lock">
+              <div style={{ fontSize: 26 }}>🔒</div>
+              <div style={{ fontSize: 15, fontWeight: 800, margin: '6px 0 4px' }}>Unlock AI prep kits</div>
+              <div className="db-muted" style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: 420, margin: '0 auto' }}>
+                8 likely questions for {call.company} with hints, built from the JD you paste or upload, plus what to research and what to ask them.
+                Included in the ₹299 Career Toolkit and the cohort.
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 14 }}>
+                <Link href="/resources/career-toolkit" className="db-btn db-btn-primary">Get the Career Toolkit, ₹299 →</Link>
+                <Link href="/cohort" className="db-btn db-btn-ghost">See the cohort</Link>
+              </div>
+              <div className="db-muted" style={{ fontSize: 12, marginTop: 10 }}>The checklist and prep material below are free.</div>
+            </div>
+          ) : kit ? (
             <>
               {kit.company_brief && <p style={{ fontSize: 14, lineHeight: 1.65, color: 'rgba(255,255,255,0.8)', margin: '0 0 14px' }}>{kit.company_brief}</p>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -301,6 +315,7 @@ const PK_CSS = `
     background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); }
   .pk-box { width:20px; height:20px; border-radius:6px; flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center;
     font-size:12px; font-weight:900; color:#04120c; border:2px solid rgba(255,255,255,0.25); }
+  .pk-lock { text-align:center; padding:22px 16px; border-radius:16px; background:linear-gradient(135deg, rgba(79,124,255,0.12), rgba(123,97,255,0.08)); border:1px solid rgba(123,140,255,0.3); }
   .pk-jd { padding:14px; border-radius:14px; background:rgba(255,255,255,0.025); border:1px dashed rgba(123,140,255,0.35); }
   .pk-ta { width:100%; margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.12);
     color:white; font:inherit; font-size:13.5px; line-height:1.5; resize:vertical; outline:none; box-sizing:border-box; }
