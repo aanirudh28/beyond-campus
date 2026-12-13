@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { fmtWhen, gcalUrl, SESSION_TYPES, SLOT_MINUTES, typeInfo } from '@/lib/sessions-shared'
+import { actionProgress, fmtWhen, gcalUrl, istDate, mondayOf, SESSION_TYPES, SLOT_MINUTES, typeInfo } from '@/lib/sessions-shared'
 import { Avatar, CurriculumGrid } from '@/app/components/sessions/ui'
+import ActionChecklist from '@/app/components/sessions/ActionChecklist'
+import PrepKit, { type PrepCall } from './PrepKit'
+import Momentum, { type DayActivity } from './Momentum'
 import { DB_CSS, EmptyNote, RESOURCE_CATS, RESOURCES, Ring, SectionHead, Stat, ToolCard } from './parts'
 
 type Profile = {
@@ -19,7 +22,7 @@ type Profile = {
   joined_at: string
 }
 
-type App = { company: string; role: string; status: string; status_changed_at: string }
+type App = { company: string; role: string; status: string; status_changed_at: string; applied_at: string | null; job_url: string | null }
 
 type Progress = { member: false } | {
   member: true
@@ -29,11 +32,12 @@ type Progress = { member: false } | {
   total: number
   noShows: number
   next: { type: string | null; startsAt: string | null; mentorName: string | null; meetLink: string | null } | null
-  calls: { company: string; role: string | null; interviewer: string | null; date: string | null }[]
-  latestActions: { text: string; type: string | null; date: string | null; mentorName: string | null } | null
+  calls: { company: string; role: string | null; date: string | null; interviewer: string | null; recruiter: string | null; interviewerLinkedin: string | null; jdLink: string | null }[]
+  actions: { bookingId: string; text: string; done: string[]; type: string | null; date: string | null; mentorName: string | null }[]
+  sessionDates: string[]
 }
 
-type Call = { company: string; role: string | null; date: string | null; sources: Set<'mock' | 'tracker'>; offer: boolean }
+type Call = PrepCall & { sources: Set<'mock' | 'tracker'> }
 
 const STAGES = [
   { icon: '🎯', label: 'Joined Beyond Campus' },
@@ -91,6 +95,12 @@ export default function DashboardPage() {
   const [reload, setReload] = useState(0)
   const [active, setActive] = useState('overview')
   const [resCat, setResCat] = useState<string>('all')
+  const [goal, setGoal] = useState(5)
+  const [events, setEvents] = useState<string[]>([])
+  const [aptiTimes, setAptiTimes] = useState<string[]>([])
+  const [prepFor, setPrepFor] = useState<Call | null>(null)
+  const [userId, setUserId] = useState('')
+  const [userEmail, setUserEmail] = useState('')
 
   const [coldEmails, setColdEmails] = useState(0)
   const [gotInterview, setGotInterview] = useState<boolean | null>(null)
@@ -103,13 +113,22 @@ export default function DashboardPage() {
     ;(async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
-      const [profileRes, checkinRes, appsRes, prog] = await Promise.all([
+      const since = new Date(Date.now() - 120 * 86400000).toISOString()
+      const [profileRes, checkinRes, appsRes, prog, tpRes, evRes, aptiRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
-        supabase.from('applications').select('company, role, status, status_changed_at').eq('user_id', user.id),
+        supabase.from('applications').select('company, role, status, status_changed_at, applied_at, job_url').eq('user_id', user.id),
         fetch('/api/sessions/progress', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        supabase.from('tracker_profiles').select('weekly_goal').eq('user_id', user.id).maybeSingle(),
+        supabase.from('application_events').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(3000),
+        supabase.from('apti_attempts').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(5000),
       ])
       if (!alive) return
+      setUserId(user.id)
+      setUserEmail(user.email || '')
+      if (tpRes.data?.weekly_goal) setGoal(tpRes.data.weekly_goal)
+      setEvents((evRes.data || []).map((e: { created_at: string }) => e.created_at))
+      setAptiTimes((aptiRes.data || []).map((e: { created_at: string }) => e.created_at))
       if (profileRes.data) setProfile(profileRes.data)
       setHasCheckedIn(!!checkinRes.data)
       setApps((appsRes.data as App[]) || [])
@@ -133,18 +152,48 @@ export default function DashboardPage() {
 
   const calls = useMemo(() => {
     const map = new Map<string, Call>()
-    const add = (company: string, role: string | null, date: string | null, src: 'mock' | 'tracker', offer = false) => {
-      const key = company.trim().toLowerCase()
+    const add = (src: 'mock' | 'tracker', x: Omit<Call, 'sources' | 'offer'> & { offer?: boolean }) => {
+      const key = x.company.trim().toLowerCase()
       if (!key) return
       const c = map.get(key)
-      if (c) { c.sources.add(src); c.offer ||= offer; c.role ||= role; if (date && (!c.date || date > c.date)) c.date = date }
-      else map.set(key, { company: company.trim(), role, date, sources: new Set([src]), offer })
+      if (c) {
+        c.sources.add(src); c.offer ||= !!x.offer; c.role ||= x.role
+        c.interviewer ||= x.interviewer; c.recruiter ||= x.recruiter; c.interviewerLinkedin ||= x.interviewerLinkedin
+        c.jdLink ||= x.jdLink; c.jobUrl ||= x.jobUrl
+        if (x.date && (!c.date || x.date > c.date)) c.date = x.date
+      } else map.set(key, { ...x, company: x.company.trim(), offer: !!x.offer, sources: new Set([src]) })
     }
-    member?.calls.forEach(c => add(c.company, c.role, c.date, 'mock'))
+    member?.calls.forEach(c => add('mock', c))
     apps.filter(a => a.status === 'interview' || a.status === 'offer')
-      .forEach(a => add(a.company, a.role, a.status_changed_at, 'tracker', a.status === 'offer'))
+      .forEach(a => add('tracker', { company: a.company, role: a.role, date: a.status_changed_at, offer: a.status === 'offer', jobUrl: a.job_url }))
     return [...map.values()].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
   }, [member, apps])
+
+  const activity = useMemo(() => {
+    const m = new Map<string, DayActivity>()
+    const bump = (iso: string, k: keyof DayActivity) => {
+      const d = istDate(iso)
+      const a = m.get(d) || { apps: 0, apti: 0, oneOnOnes: 0 }
+      a[k]++
+      m.set(d, a)
+    }
+    events.forEach(t => bump(t, 'apps'))
+    aptiTimes.forEach(t => bump(t, 'apti'))
+    member?.sessionDates.forEach(t => bump(t, 'oneOnOnes'))
+    return m
+  }, [events, aptiTimes, member])
+
+  const weekApplied = useMemo(() => {
+    const monday = mondayOf(istDate())
+    return apps.filter(a => a.status !== 'saved' && (a.applied_at || istDate(a.status_changed_at)) >= monday).length
+  }, [apps])
+
+  const saveGoal = async (n: number) => {
+    const { error } = await supabase.from('tracker_profiles').upsert({ user_id: userId, email: userEmail, weekly_goal: n }, { onConflict: 'user_id' })
+    if (!error) setGoal(n)
+  }
+
+  const closePrep = useCallback(() => setPrepFor(null), [])
 
   const handleCheckin = async () => {
     if (gotInterview === null) { alert('Please answer whether you got any interview calls.'); return }
@@ -266,6 +315,8 @@ export default function DashboardPage() {
             <Stat icon="🔥" value={daysSinceJoined + 1} label="Days on the journey" color="#fbbf24" />
           </div>
 
+          <Momentum activity={activity} weekApplied={weekApplied} goal={goal} onGoal={saveGoal} />
+
           <div className="db-card">
             <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)', marginBottom: 22 }}>Your journey</div>
             <div className="db-journey">
@@ -348,17 +399,29 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                {member.latestActions && (
-                  <div className="db-card">
-                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 8 }}>
-                      Latest action items · {typeInfo(member.latestActions.type).label}
+                {member.actions.length > 0 && (() => {
+                  const tot = member.actions.reduce((n, x) => n + actionProgress({ action_items: x.text, action_done: x.done }).total, 0)
+                  const dn = member.actions.reduce((n, x) => n + actionProgress({ action_items: x.text, action_done: x.done }).done, 0)
+                  return (
+                    <div className="db-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
+                        <div style={{ fontSize: 15, fontWeight: 700 }}>✅ Your action items</div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: dn === tot ? '#6ee7b7' : '#B9C8FF' }}>{dn}/{tot} done</div>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxHeight: 420, overflowY: 'auto' }}>
+                        {member.actions.map(x => (
+                          <div key={x.bookingId}>
+                            <div className="db-muted" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
+                              {typeInfo(x.type).label}{x.date ? ` · ${fmtShort(x.date)}` : ''}{x.mentorName ? ` · ${x.mentorName}` : ''}
+                            </div>
+                            <ActionChecklist bookingId={x.bookingId} text={x.text} done={x.done}
+                              onChange={d => setProgress(p => p && p.member ? { ...p, actions: p.actions.map(y => y.bookingId === x.bookingId ? { ...y, done: d } : y) } : p)} />
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.85)', maxHeight: 180, overflow: 'auto' }}>{member.latestActions.text}</div>
-                    <div className="db-muted" style={{ fontSize: 12, marginTop: 10 }}>
-                      {member.latestActions.mentorName && `From ${member.latestActions.mentorName}`}{member.latestActions.date && ` · ${fmtShort(member.latestActions.date)}`}
-                    </div>
-                  </div>
-                )}
+                  )
+                })()}
               </div>
 
               <div className="db-card">
@@ -390,11 +453,11 @@ export default function DashboardPage() {
 
         {/* ── Interview calls ── */}
         <section id="interviews" className="db-section">
-          <SectionHead icon="📞" title="Interview calls" sub="Every company that's called you. Mock interviews and tracker entries are added automatically."
+          <SectionHead icon="📞" title="Interview calls" sub="Every company that's called you. Tap one for its prep kit: likely questions, a checklist and prep material."
             action={<span className="db-serif" style={{ fontSize: 40, lineHeight: 1, color: '#22d3ee' }}>{callCount}</span>} />
           <div className="db-card">
             {calls.length ? calls.map(c => (
-              <div key={c.company} className="db-row">
+              <button key={c.company} type="button" className="db-row db-call" onClick={() => setPrepFor(c)}>
                 <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16,
                   background: c.offer ? 'rgba(34,197,94,0.15)' : 'rgba(34,211,238,0.12)', color: c.offer ? '#4ade80' : '#67e8f9' }}>
                   {c.company[0]?.toUpperCase()}
@@ -407,8 +470,9 @@ export default function DashboardPage() {
                   {c.offer && <span className="db-tag" style={{ background: 'rgba(34,197,94,0.15)', color: '#86efac' }}>Offer 🎉</span>}
                   {c.sources.has('mock') && <span className="db-tag" style={{ background: 'rgba(123,140,255,0.14)', color: '#C7D2FE' }}>🎤 Mock done</span>}
                   {c.sources.has('tracker') && !c.offer && <span className="db-tag" style={{ background: 'rgba(34,211,238,0.12)', color: '#67e8f9' }}>Tracker</span>}
+                  <span className="db-tag db-prep">Prep kit →</span>
                 </div>
-              </div>
+              </button>
             )) : (
               <EmptyNote>
                 No interview calls logged yet. They&apos;ll show up here when you move an application to <b>Interview</b> in the job tracker
@@ -520,6 +584,7 @@ export default function DashboardPage() {
         </section>
 
       </div>
+      {prepFor && <PrepKit call={prepFor} member={!!member} onClose={closePrep} />}
     </main>
   )
 }

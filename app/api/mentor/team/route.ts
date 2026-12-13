@@ -27,7 +27,7 @@ export async function GET() {
       .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
     // every non-cancelled booking: drives the interview-calls log + per-member progress
     svc.from('session_bookings')
-      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, mentor_slots(starts_at, duration_min)')
+      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, action_items, action_done, mentor_slots(starts_at, duration_min)')
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(5000),
   ])
 

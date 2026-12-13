@@ -5,7 +5,8 @@ import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles } from '@/lib/sessions'
 import { countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
 
-type Row = Pick<Booking, 'status' | 'session_type' | 'mentor_slots' | 'company' | 'role' | 'action_items' | 'interviewer_name'> & {
+type Row = Pick<Booking, 'id' | 'status' | 'session_type' | 'mentor_slots' | 'company' | 'role' | 'action_items' | 'action_done' |
+  'interviewer_name' | 'recruiter_name' | 'interviewer_linkedin' | 'jd_link'> & {
   mentors: { name: string; meet_link: string | null } | null
 }
 
@@ -19,7 +20,7 @@ export async function GET() {
   const svc = serviceClient()
   const [{ data }, { data: cm }] = await Promise.all([
     svc.from('session_bookings')
-      .select('status, session_type, company, role, action_items, interviewer_name, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
+      .select('id, status, session_type, company, role, action_items, action_done, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
       .eq('mentee_email', roles.email).neq('status', 'cancelled'),
     svc.from('cohort_members').select('cohort, mentor_id').eq('email', roles.email).maybeSingle(),
   ])
@@ -34,7 +35,6 @@ export async function GET() {
 
   const next = rows.find(b => b.status === 'booked' && !sessionEnded(b))
   const doneRows = rows.filter(countsAsDone)
-  const withActions = [...rows].reverse().find(b => b.action_items)
 
   return NextResponse.json({
     member: true,
@@ -50,11 +50,15 @@ export async function GET() {
       meetLink: next.mentors?.meet_link ?? null,
     } : null,
     calls: rows.filter(b => b.session_type === 'mock' && b.company).map(b => ({
-      company: b.company, role: b.role, interviewer: b.interviewer_name ?? null, date: b.mentor_slots?.starts_at ?? null,
+      company: b.company, role: b.role, date: b.mentor_slots?.starts_at ?? null,
+      interviewer: b.interviewer_name ?? null, recruiter: b.recruiter_name ?? null,
+      interviewerLinkedin: b.interviewer_linkedin, jdLink: b.jd_link,
     })),
-    latestActions: withActions ? {
-      text: withActions.action_items, type: withActions.session_type,
-      date: withActions.mentor_slots?.starts_at ?? null, mentorName: withActions.mentors?.name ?? null,
-    } : null,
+    // newest first: every session where the mentor left action items
+    actions: rows.filter(b => b.action_items).reverse().map(b => ({
+      bookingId: b.id, text: b.action_items, done: b.action_done || [], type: b.session_type,
+      date: b.mentor_slots?.starts_at ?? null, mentorName: b.mentors?.name ?? null,
+    })),
+    sessionDates: doneRows.map(b => b.mentor_slots?.starts_at).filter(Boolean),
   })
 }

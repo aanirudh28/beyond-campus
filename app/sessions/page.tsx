@@ -9,6 +9,7 @@ import {
   type Booking, type Slot,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, CurriculumGrid } from '@/app/components/sessions/ui'
+import ActionChecklist from '@/app/components/sessions/ActionChecklist'
 
 type MentorLite = { id: string; name: string; title: string | null; photo_url: string | null }
 type MyBooking = Booking & { mentor: (Omit<MentorLite, 'id'> & { meet_link: string | null }) | null }
@@ -274,7 +275,7 @@ export default function SessionsPage() {
                       {b.action_items ? (
                         <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, background: 'linear-gradient(135deg, rgba(79,124,255,0.10), rgba(123,97,255,0.06))', border: '1px solid rgba(123,140,255,0.2)' }}>
                           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 6 }}>Your action items</div>
-                          <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.85)' }}>{b.action_items}</div>
+                          <ActionChecklist bookingId={b.id} text={b.action_items} done={b.action_done} />
                         </div>
                       ) : b.status !== 'no_show' && (
                         <div className="ss-muted" style={{ fontSize: 12.5, marginTop: 10 }}>Your mentor will add action items here after the call.</div>
@@ -320,7 +321,7 @@ export default function SessionsPage() {
                   <span style={{ flex: 1, textAlign: 'left', fontSize: 13.5, fontWeight: 700 }}>I have a real interview, I want a mock</span>
                   <span className="ss-radio" />
                 </button>
-                <button type="button" onClick={() => setShowAll(true)} style={{ background: 'none', border: 'none', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '4px 0 0', font: 'inherit' }}>
+                <button type="button" onClick={() => setShowAll(true)} style={{ font: 'inherit', background: 'none', border: 'none', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '4px 0 0' }}>
                   Pick a different session →
                 </button>
               </>

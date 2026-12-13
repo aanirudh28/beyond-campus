@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  countsAsDone, doneTypes, fmtWhen, istDate, sessionEnded, SESSION_TYPES, typeInfo,
+  actionProgress, countsAsDone, doneTypes, fmtWhen, istDate, sessionEnded, SESSION_TYPES, typeInfo,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
@@ -12,7 +12,7 @@ export type Post = (url: string, payload: Record<string, unknown>) => Promise<Re
 export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; created_at: string }
 export type TeamBooking = Pick<Booking,
   'id' | 'mentor_id' | 'mentee_email' | 'mentee_name' | 'session_type' | 'company' | 'role' | 'interviewer_name' |
-  'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots'>
+  'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots' | 'action_items' | 'action_done'>
 export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; loadedAt: number }
 
 const NO_COHORT = 'No cohort'
@@ -60,6 +60,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         done: doneTypes(bs),
         calls: [...calls.values()],
         noShows: bs.filter(b => b.status === 'no_show').length,
+        actions: bs.reduce((a, b) => { const p = actionProgress(b); return { done: a.done + p.done, total: a.total + p.total } }, { done: 0, total: 0 }),
         upcoming: bs.find(b => b.status === 'booked' && !sessionEnded(b)) || null,
       }
     })
@@ -94,11 +95,11 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   }
 
   const exportStudents = () => csv('students',
-    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Next session'],
+    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Next session'],
     shown.map(s => [
       s.name, s.email, s.cohortLabel, s.mentor_id ? mentorById.get(s.mentor_id)?.name : '', s.connected, s.done.size,
       SESSION_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
-      s.calls.map(c => `${c.company} (${c.role})`).join('; '), s.noShows,
+      s.calls.map(c => `${c.company} (${c.role})`).join('; '), s.noShows, s.actions.total ? `${s.actions.done}/${s.actions.total}` : '',
       s.upcoming?.mentor_slots ? fmtWhen(s.upcoming.mentor_slots.starts_at) : '',
     ]))
 
@@ -176,6 +177,11 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                       <div>
                         <div className="st-k">1:1s connected</div>
                         <div className="st-v">{s.connected}{s.noShows > 0 && <span style={{ fontSize: 12, color: '#fcd34d', fontWeight: 600 }}> · {s.noShows} no-show</span>}</div>
+                        {s.actions.total > 0 && (
+                          <div style={{ fontSize: 12, marginTop: 3, color: s.actions.done === s.actions.total ? '#6ee7b7' : 'rgba(255,255,255,0.5)' }}>
+                            ✓ {s.actions.done}/{s.actions.total} action items ticked
+                          </div>
+                        )}
                       </div>
                       <div>
                         <div className="st-k">Curriculum {s.done.size}/{SESSION_TYPES.length}</div>

@@ -69,6 +69,7 @@ export type Booking = {
   jd_link: string | null
   interviewer_name?: string | null
   recruiter_name?: string | null
+  action_done?: string[] | null
   created_at: string
   mentor_slots: { starts_at: string; duration_min: number } | null
 }
@@ -182,4 +183,18 @@ export function icsFile(o: { uid: string; title: string; startsAt: string; minut
 /** First curriculum session not done yet (mock interviews need a real call, so never suggested). */
 export function suggestedType(done: Set<string>) {
   return SESSION_TYPES.find(t => t.id !== 'mock' && !done.has(t.id)) || null
+}
+
+/** Split a mentor's action-items text into individual tickable lines (bullets / numbering stripped). */
+export function actionLines(text: string | null | undefined): string[] {
+  return (text || '').split('\n')
+    .map(l => l.trim().replace(/^(\d+[.)]|[-*•✓]|\[\s?\])\s*/, '').trim())
+    .filter(Boolean)
+}
+
+/** How many of a booking's action items the student has ticked. */
+export function actionProgress(b: { action_items: string | null; action_done?: string[] | null }) {
+  const lines = actionLines(b.action_items)
+  const done = new Set(b.action_done || [])
+  return { total: lines.length, done: lines.filter(l => done.has(l)).length }
 }

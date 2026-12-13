@@ -49,7 +49,7 @@ export async function getAiUsage(userId: string) {
     .from('ai_generations')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
-    .neq('kind', 'weekly_insight')
+    .not('kind', 'in', '(weekly_insight,interview_prep)')
     .gte('created_at', monthStart.toISOString())
   return count || 0
 }

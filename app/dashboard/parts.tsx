@@ -34,6 +34,9 @@ export const DB_CSS = `
   .db-res-card:hover { transform:translateY(-2px); border-color:rgba(123,140,255,0.45); background:rgba(123,140,255,0.06); }
   .db-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid rgba(255,255,255,0.06); }
   .db-row:first-child { border-top:none; }
+  .db-call { width:100%; background:none; border-left:none; border-right:none; border-bottom:none; color:white; font:inherit; text-align:left; cursor:pointer; padding:12px 8px; margin:0 -8px; width:calc(100% + 16px); border-radius:12px; }
+  .db-call:hover { background:rgba(255,255,255,0.03); }
+  .db-prep { background:linear-gradient(135deg, rgba(79,124,255,0.25), rgba(123,97,255,0.2)); color:white; border:1px solid rgba(123,140,255,0.45); }
   .db-tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:100px; white-space:nowrap; }
   .db-journey { display:flex; align-items:flex-start; }
   .db-step-label { margin-top:10px; font-size:11.5px; text-align:center; line-height:1.4; max-width:80px; }

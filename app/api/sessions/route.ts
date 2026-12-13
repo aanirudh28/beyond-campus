@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, emailBooked, emailCancelled } from '@/lib/sessions'
-import { ALL_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
+import { actionLines, ALL_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
 
 const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
 
@@ -115,6 +115,22 @@ export async function POST(req: NextRequest) {
       })
     }
     return NextResponse.json({ ok: true })
+  }
+
+  if (body.action === 'toggle_action') {
+    const item = typeof body.item === 'string' ? body.item.trim() : ''
+    const { data: b } = await svc.from('session_bookings').select('id, action_items, action_done')
+      .eq('id', body.bookingId).eq('mentee_email', roles.email).maybeSingle()
+    if (!b || !item || !actionLines(b.action_items).includes(item)) {
+      return NextResponse.json({ error: 'Action item not found.' }, { status: 404 })
+    }
+    const lines = actionLines(b.action_items)
+    const set = new Set<string>((b.action_done || []).filter((l: string) => lines.includes(l)))
+    if (body.done) set.add(item); else set.delete(item)
+    const actionDone = [...set]
+    const { error } = await svc.from('session_bookings').update({ action_done: actionDone }).eq('id', b.id)
+    if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 })
+    return NextResponse.json({ ok: true, actionDone })
   }
 
   if (body.action === 'cancel') {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  fmtWhen, sessionEnded, SESSIONS_URL,
+  actionProgress, fmtWhen, sessionEnded, SESSIONS_URL,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/components/sessions/ui'
@@ -181,6 +181,16 @@ function BookingsTab({ data, load, post, busy, flash }: {
                         Save & email mentee
                       </button>
                     )}
+                    {b.action_items && (() => {
+                      const p = actionProgress(b)
+                      return p.total > 0 && (
+                        <span className="ss-pill" style={p.done === p.total
+                          ? { background: 'rgba(16,185,129,0.12)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.3)', alignSelf: 'center' }
+                          : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)', alignSelf: 'center' }}>
+                          {p.done === p.total ? '✓ ' : ''}Student ticked {p.done}/{p.total}
+                        </span>
+                      )
+                    })()}
                     {b.status === 'booked' && (
                       <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => save(b, { status: 'no_show' }, 'Marked as no-show.')}>Didn&apos;t show up</button>
                     )}
