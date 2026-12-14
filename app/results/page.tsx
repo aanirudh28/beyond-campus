@@ -6,7 +6,7 @@ import Link from 'next/link'
 import LeadCapturePopup from '@/app/components/LeadCapturePopup'
 import { BrandFooter, BrandNav, BrandStyles, Label, useReveal } from '@/app/components/brand'
 import { track } from '@/lib/analytics'
-import { RESULTS, FASTEST_DAYS, type StudentResult } from '@/lib/results'
+import { RESULTS, type StudentResult } from '@/lib/results'
 
 /*
   Results wall. Reader: someone checking whether this works for people like them. Order:
@@ -93,10 +93,6 @@ export default function ResultsPage() {
               Students from BBA, BCom and economics courses who got offers at banks, consulting firms and fast-growing
               startups, without their college placement cell. Real names, real photos, their own words.
             </p>
-            <div className="rs-stats">
-              <div><strong>{FASTEST_DAYS} days</strong><span>fastest offer on this wall</span></div>
-              <div><strong>3 offers</strong><span>for one student: Plum, Snabbit and Nykaa</span></div>
-            </div>
             <div className="bc-cta-row">
               <button className="bc-btn bc-btn-primary bc-btn-lg" onClick={() => talk('hero')}>Book a free call →</button>
               <a href="#wall" className="bc-btn bc-btn-outline bc-btn-lg">See all students</a>
@@ -129,11 +125,11 @@ export default function ResultsPage() {
           </div>
           <div className="rs-chips" role="tablist" aria-label="Filter by role">
             <button role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'on' : ''} onClick={() => pick('all')}>
-              All <span>{RESULTS.length}</span>
+              All
             </button>
             {TRACKS.filter(t => counts[t.id]).map(t => (
               <button key={t.id} role="tab" aria-selected={filter === t.id} className={filter === t.id ? 'on' : ''} onClick={() => pick(t.id)}>
-                {t.label} <span>{counts[t.id]}</span>
+                {t.label}
               </button>
             ))}
           </div>
@@ -263,7 +259,9 @@ function ResultCard({ r }: { r: StudentResult }) {
         {r.role && <div className="rs-role">{r.role}</div>}
         {r.alsoOffers && <div className="bc-muted" style={{ fontSize: 13.5, marginTop: 4 }}>Also offered: {r.alsoOffers}</div>}
       </div>
-      {r.quote && <blockquote className="rs-quote">&ldquo;{r.quote}&rdquo;</blockquote>}
+      {r.quote
+        ? <blockquote className="rs-quote">&ldquo;{r.quote}&rdquo;</blockquote>
+        : r.story && <p className="rs-story">{r.story}</p>}
       {r.linkedin && (
         <a href={r.linkedin} target="_blank" rel="noopener noreferrer" className="rs-verify">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13zm1.78 13.02H3.56V9h3.56v11.45z" /></svg>
@@ -278,9 +276,6 @@ const CSS = `
   .rs-hero .bc-h1 { font-size:clamp(46px, 6vw, 84px); }
   .rs-hero { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 0.8fr); gap:56px; align-items:center; }
   @media (max-width:940px) { .rs-hero { grid-template-columns:1fr; gap:36px; } }
-  .rs-stats { display:flex; gap:36px; flex-wrap:wrap; margin-top:28px; }
-  .rs-stats strong { display:block; font-family:var(--display); font-weight:800; font-size:40px; letter-spacing:-0.04em; line-height:1; color:var(--brand); }
-  .rs-stats span { display:block; font-size:14px; color:var(--ink2); margin-top:6px; max-width:180px; line-height:1.4; }
 
   .rs-stack { display:flex; flex-direction:column; gap:12px; }
   .rs-offer { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px 16px; box-shadow:0 20px 44px -28px rgba(18,18,18,0.35); }
@@ -318,6 +313,7 @@ const CSS = `
   .rs-company { font-family:var(--display); font-weight:800; font-size:19px; letter-spacing:-0.02em; line-height:1.15; }
   .rs-role { font-weight:600; font-size:15px; color:var(--brand-dark); margin-top:3px; }
   .rs-quote { font-size:15.5px; line-height:1.6; margin-top:14px; padding-left:14px; border-left:3px solid var(--mark); color:var(--ink); }
+  .rs-story { font-size:15px; line-height:1.55; margin-top:14px; color:var(--ink2); }
   .rs-verify { display:inline-flex; align-items:center; gap:7px; margin-top:16px; font-size:13.5px; font-weight:700; color:#0A66C2 !important; }
   .rs-verify:hover { text-decoration:underline; text-underline-offset:3px; }
   .rs-next { align-items:center; justify-content:center; text-align:center; gap:10px; min-height:260px; border:2px dashed #C9D4FF; background:#F6F8FF; cursor:pointer; font:inherit; color:inherit; }

@@ -14,6 +14,7 @@ export interface StudentResult {
   alsoOffers?: string    // other offers they turned down, e.g. 'Snabbit, Nykaa'
   location?: string
   quote?: string   // only ever the student's own/approved words
+  story?: string   // one factual line in OUR voice (shown without quote marks) when we have no quote. Facts only.
   daysToOffer?: number
   badge?: string   // overrides the default 'PLACED' badge text, e.g. '2 OFFERS'
   linkedin?: string
@@ -32,6 +33,7 @@ export const RESULTS: StudentResult[] = [
     role: "Founder's Office",
     alsoOffers: 'S&P Global',
     badge: '2 OFFERS',
+    story: "Got offers from Tata 1mg and S&P Global, and chose the Founder's Office role at Tata 1mg.",
     domain: 'other',
   },
   {
@@ -59,6 +61,7 @@ export const RESULTS: StudentResult[] = [
     role: 'Marketing Executive',
     alsoOffers: 'Snabbit, Nykaa',
     badge: '3 OFFERS',
+    story: 'Three offers in one search: Plum, Snabbit and Nykaa. Chose Plum.',
     domain: 'other',
   },
   {
@@ -110,6 +113,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/snp-global.png',
     logoH: 20,
     role: 'FinOps',
+    quote: 'Anirudh and Sanya bring a wealth of experience and provide incredibly practical advice throughout the process.',
     domain: 'finance',
   },
   {
@@ -120,6 +124,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/iac.png',
     logoH: 30,
     role: 'Associate, Trade and Investment',
+    quote: 'Have been in touch with Anirudh for the past 5 months, and the way he hypes me up is just awesome. He has more confidence in me than I have on myself.',
     domain: 'other',
   },
   {
