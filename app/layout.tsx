@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, DM_Sans, DM_Serif_Display, Fraunces, Caveat, Instrument_Sans } from "next/font/google";
+import { Geist, Geist_Mono, DM_Sans, DM_Serif_Display, Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import WhatsAppButton from "./components/WhatsAppButton";
 import AttributionCapture from "./components/AttributionCapture";
@@ -29,15 +29,10 @@ const dmSerif = DM_Serif_Display({
 });
 
 // 2026 brand refresh: editorial display + body faces (landing page first, rest of the site follows)
-const display = Fraunces({
+const display = Bricolage_Grotesque({
   variable: "--font-display",
   subsets: ["latin"],
-  axes: ["SOFT", "WONK", "opsz"],
-});
-
-const hand = Caveat({
-  variable: "--font-hand",
-  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
 });
 
 const body = Instrument_Sans({
@@ -104,7 +99,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${dmSans.variable} ${dmSerif.variable} ${display.variable} ${hand.variable} ${body.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${dmSans.variable} ${dmSerif.variable} ${display.variable} ${body.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <script
