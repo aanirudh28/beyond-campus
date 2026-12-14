@@ -10,6 +10,8 @@ import ActionChecklist from '@/app/components/sessions/ActionChecklist'
 import PrepKit, { type PrepCall } from './PrepKit'
 import Momentum, { type DayActivity } from './Momentum'
 import ReportOffer, { type Placement } from './ReportOffer'
+import DebriefForm, { OUTCOMES, type Debrief } from './DebriefForm'
+import AlumniSection from './AlumniSection'
 import { ScoreBars, scoreColor } from '@/app/components/sessions/Scores'
 import { DB_CSS, EmptyNote, RESOURCE_CATS, RESOURCES, Ring, SectionHead, Stat, ToolCard } from './parts'
 
@@ -62,6 +64,7 @@ const NAV = [
   { id: 'overview', label: 'Overview' },
   { id: 'mentorship', label: '1:1 Mentorship' },
   { id: 'interviews', label: 'Interview calls' },
+  { id: 'alumni', label: 'Alumni' },
   { id: 'jobhunt', label: 'Job hunt' },
   { id: 'resources', label: 'Resources' },
   { id: 'checkin', label: 'Weekly check-in' },
@@ -105,6 +108,8 @@ export default function DashboardPage() {
   const [prepAccess, setPrepAccess] = useState(false)
   const [placements, setPlacements] = useState<Placement[]>([])
   const [offerFor, setOfferFor] = useState<{ company?: string; role?: string | null } | null>(null)
+  const [debriefs, setDebriefs] = useState<Debrief[]>([])
+  const [debriefFor, setDebriefFor] = useState<{ initial?: Debrief | null; company?: string; role?: string | null } | null>(null)
   const [prepCompany, setPrepCompany] = useState('')
   const [prepRole, setPrepRole] = useState('')
   const [userId, setUserId] = useState('')
@@ -122,13 +127,14 @@ export default function DashboardPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
       const since = new Date(Date.now() - 120 * 86400000).toISOString()
-      const [profileRes, checkinRes, appsRes, prog, access, placed, tpRes, evRes, aptiRes] = await Promise.all([
+      const [profileRes, checkinRes, appsRes, prog, access, placed, debriefRes, tpRes, evRes, aptiRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
         supabase.from('applications').select('company, role, status, status_changed_at, applied_at, job_url').eq('user_id', user.id),
         fetch('/api/sessions/progress', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/dashboard/prep', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/placements', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/debriefs', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         supabase.from('tracker_profiles').select('weekly_goal').eq('user_id', user.id).maybeSingle(),
         supabase.from('application_events').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(3000),
         supabase.from('apti_attempts').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(5000),
@@ -137,6 +143,7 @@ export default function DashboardPage() {
       setUserId(user.id)
       setPrepAccess(!!access?.access)
       setPlacements(placed?.placements || [])
+      setDebriefs(debriefRes?.mine || [])
       setUserEmail(user.email || '')
       if (tpRes.data?.weekly_goal) setGoal(tpRes.data.weekly_goal)
       setEvents((evRes.data || []).map((e: { created_at: string }) => e.created_at))
@@ -207,6 +214,21 @@ export default function DashboardPage() {
 
   const closePrep = useCallback(() => setPrepFor(null), [])
   const closeOffer = useCallback(() => setOfferFor(null), [])
+  const closeDebrief = useCallback(() => setDebriefFor(null), [])
+  const logFromPrep = useCallback((c: PrepCall) => { setPrepFor(null); setDebriefFor({ company: c.company, role: c.role }) }, [])
+  const onDebriefSaved = useCallback((d: Debrief) => {
+    setDebriefs(list => [d, ...list.filter(x => x.id !== d.id)])
+    setDebriefFor(null)
+    if (d.outcome === 'offer') setOfferFor({ company: d.company, role: d.role })
+  }, [])
+  const toggleHelp = async (p: Placement) => {
+    const r = await fetch('/api/placements', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update_help', id: p.id, referralsOpen: !p.referrals_open, helpNote: p.help_note, linkedin: p.linkedin }),
+    })
+    const j = await r.json().catch(() => null)
+    if (r.ok && j?.placement) setPlacements(list => list.map(x => (x.id === p.id ? j.placement : x)))
+  }
   const onOfferSaved = useCallback((p: Placement) => {
     setPlacements(list => [p, ...list])
     setProfile(pr => (pr ? { ...pr, stage: 5, is_placed: true } : pr))
@@ -582,17 +604,56 @@ export default function DashboardPage() {
                       <div style={{ fontWeight: 700, fontSize: 15 }}>{p.company}</div>
                       <div className="db-muted" style={{ fontSize: 12.5 }}>{[p.role, p.ctc_lpa ? `₹${p.ctc_lpa} LPA` : null, fmtShort(p.created_at)].filter(Boolean).join(' · ')}</div>
                     </div>
-                    {p.show_publicly && (
-                      <span className="db-tag" style={p.approved ? { background: 'rgba(34,197,94,0.15)', color: '#86efac' } : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.55)' }}>
-                        {p.approved ? '✓ On the results wall' : 'Under review'}
-                      </span>
-                    )}
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {p.show_publicly && (
+                        <span className="db-tag" style={p.approved ? { background: 'rgba(34,197,94,0.15)', color: '#86efac' } : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.55)' }}>
+                          {p.approved ? '✓ On the results wall' : 'Under review'}
+                        </span>
+                      )}
+                      <button type="button" onClick={() => toggleHelp(p)} className="db-tag" title="Show me in the alumni network so juniors can request an intro"
+                        style={{ cursor: 'pointer', font: 'inherit', fontSize: 11, fontWeight: 700, border: '1px solid rgba(123,140,255,0.35)', background: p.referrals_open ? 'rgba(79,124,255,0.2)' : 'transparent', color: p.referrals_open ? '#C7D2FE' : 'rgba(255,255,255,0.55)' }}>
+                        {p.referrals_open ? '🤝 Helping juniors: on' : '🤝 Help juniors?'}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </div>
+
+          <div className="db-card" style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 800 }}>📝 {debriefs.length ? `Your interview debriefs (${debriefs.length})` : 'Just had an interview?'}</div>
+                <div className="db-muted" style={{ fontSize: 13, marginTop: 2 }}>
+                  {debriefs.length ? 'What each interview asked, so you can prepare for the next round.' : 'Log what they asked while it’s fresh. It builds your own question bank (and helps the next student).'}
+                </div>
+              </div>
+              <button className="db-btn db-btn-ghost" onClick={() => setDebriefFor({})}>+ Log an interview</button>
+            </div>
+            {debriefs.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                {debriefs.map(d => {
+                  const o = OUTCOMES.find(x => x.id === d.outcome)
+                  return (
+                    <button key={d.id} type="button" className="db-row db-call" onClick={() => setDebriefFor({ initial: d })}>
+                      <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, background: 'rgba(123,140,255,0.12)' }}>📝</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 15 }}>{d.company}{d.round ? <span className="db-muted" style={{ fontWeight: 500 }}> · {d.round}</span> : null}</div>
+                        <div className="db-muted" style={{ fontSize: 12.5 }}>
+                          {[d.role, `${d.questions.length} question${d.questions.length === 1 ? '' : 's'}`, d.interview_date && fmtShort(`${d.interview_date}T12:00:00+05:30`)].filter(Boolean).join(' · ')}
+                        </div>
+                      </div>
+                      {o && <span className="db-tag" style={{ background: 'rgba(255,255,255,0.05)', color: o.color }}>{o.label}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </section>
+
+        <AlumniSection />
 
         {/* ── Job hunt ── */}
         <section id="jobhunt" className="db-section">
@@ -691,7 +752,8 @@ export default function DashboardPage() {
         </section>
 
       </div>
-      {prepFor && <PrepKit call={prepFor} member={!!member} locked={!prepAccess} onClose={closePrep} />}
+      {prepFor && <PrepKit call={prepFor} member={!!member} locked={!prepAccess} onClose={closePrep} onLog={logFromPrep} />}
+      {debriefFor && <DebriefForm initial={debriefFor.initial} initialCompany={debriefFor.company} initialRole={debriefFor.role} onClose={closeDebrief} onSaved={onDebriefSaved} />}
       {offerFor && <ReportOffer initialCompany={offerFor.company} initialRole={offerFor.role} onClose={closeOffer} onSaved={onOfferSaved} />}
     </main>
   )

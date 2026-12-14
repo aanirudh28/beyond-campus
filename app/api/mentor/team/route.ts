@@ -20,7 +20,7 @@ export async function GET() {
   const svc = serviceClient()
   const now = new Date().toISOString()
   const horizon = new Date(Date.now() + 14 * 86_400_000).toISOString()
-  const [mentors, members, slots, bookings, placements] = await Promise.all([
+  const [mentors, members, slots, bookings, placements, debriefs] = await Promise.all([
     svc.from('mentors').select('*').order('created_at'),
     svc.from('cohort_members').select('*').order('created_at', { ascending: false }),
     svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
@@ -30,6 +30,8 @@ export async function GET() {
       .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, action_items, action_done, scores, mentor_slots(starts_at, duration_min)')
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(5000),
     svc.from('placements').select('*').order('created_at', { ascending: false }).limit(1000),
+    svc.from('interview_debriefs').select('email, company, role, round, interview_date, questions, difficulty, outcome, tips, share, created_at')
+      .order('created_at', { ascending: false }).limit(3000),
   ])
 
   return NextResponse.json({
@@ -38,6 +40,7 @@ export async function GET() {
     openSlots: slots.data || [],
     bookings: bookings.data || [],
     placements: placements.data || [],
+    debriefs: debriefs.data || [],
   })
 }
 

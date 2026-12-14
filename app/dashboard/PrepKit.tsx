@@ -56,7 +56,12 @@ function matchedResources(role: string) {
 
 const storeKey = (c: string) => `bc-prep:${c.trim().toLowerCase()}`
 
-export default function PrepKit({ call, member, locked, onClose }: { call: PrepCall; member: boolean; locked: boolean; onClose: () => void }) {
+type BankItem = { id: string; role: string | null; round: string | null; interview_date: string | null; questions: string[]; difficulty: number | null; outcome: string; tips: string | null } | null
+
+export default function PrepKit({ call, member, locked, onClose, onLog }: {
+  call: PrepCall; member: boolean; locked: boolean; onClose: () => void; onLog: (c: PrepCall) => void
+}) {
+  const [bank, setBank] = useState<BankItem[] | null>(null)
   const [kit, setKit] = useState<Kit | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [err, setErr] = useState('')
@@ -141,6 +146,8 @@ export default function PrepKit({ call, member, locked, onClose }: { call: PrepC
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ company: call.company, role: call.role || '', cachedOnly: true }),
     }).then(r => (r.ok ? r.json() : null)).then(j => { if (alive && j?.questions) setKit(j) }).catch(() => {})
+    fetch(`/api/debriefs?company=${encodeURIComponent(call.company)}`).then(r => (r.ok ? r.json() : null))
+      .then(j => { if (alive && j) setBank(j.bank || []) }).catch(() => {})
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
@@ -254,6 +261,36 @@ export default function PrepKit({ call, member, locked, onClose }: { call: PrepC
               {state === 'error' && <div style={{ color: '#fca5a5', fontSize: 13, marginTop: 10 }}>{err}</div>}
             </div>
           )}
+        </div>
+
+        {/* Question bank from real debriefs */}
+        <div className="pk-block">
+          <div className="pk-h">🗂 Asked at {call.company} <span className="db-muted" style={{ fontWeight: 600 }}>· from Beyond Campus students</span></div>
+          {bank === null ? (
+            <div className="db-muted" style={{ fontSize: 13 }}>Loading…</div>
+          ) : bank.length === 0 ? (
+            <div className="db-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>No one has logged an interview at {call.company} yet. Be the first after yours: it helps everyone who comes next.</div>
+          ) : locked ? (
+            <div className="db-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+              🔒 {bank.length} real interview{bank.length === 1 ? '' : 's'} at {call.company} logged by students. Unlock them with the Career Toolkit or the cohort.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 340, overflowY: 'auto' }}>
+              {bank.map(d => d && (
+                <div key={d.id} className="db-qb">
+                  <div className="db-muted" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>
+                    {[d.round, d.role, d.interview_date && new Date(`${d.interview_date}T12:00:00+05:30`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+                      d.difficulty && ['', 'Easy', 'Fair', 'Medium', 'Tough', 'Brutal'][d.difficulty]].filter(Boolean).join(' · ')}
+                  </div>
+                  <ul className="pk-ul" style={{ fontSize: 13.5 }}>{d.questions.map(q => <li key={q}>{q}</li>)}</ul>
+                  {d.tips && <div style={{ fontSize: 13, color: '#A7F3D0', marginTop: 6, lineHeight: 1.55 }}>💡 {d.tips}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="button" className="db-btn db-btn-ghost" style={{ marginTop: 12, padding: '8px 14px', fontSize: 13 }} onClick={() => onLog(call)}>
+            📝 Had this interview? Log what they asked
+          </button>
         </div>
 
         {/* Checklist */}

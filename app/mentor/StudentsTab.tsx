@@ -18,7 +18,11 @@ export type PlacementRow = {
 export type TeamBooking = Pick<Booking,
   'id' | 'mentor_id' | 'mentee_email' | 'mentee_name' | 'session_type' | 'company' | 'role' | 'interviewer_name' |
   'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'status' | 'created_at' | 'mentor_slots' | 'action_items' | 'action_done' | 'scores'>
-export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; loadedAt: number }
+export type DebriefRow = {
+  email: string; company: string; role: string | null; round: string | null; interview_date: string | null; questions: string[]
+  difficulty: number | null; outcome: string; tips: string | null; share: boolean; created_at: string
+}
+export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; debriefs?: DebriefRow[]; loadedAt: number }
 
 const NO_COHORT = 'No cohort'
 const startOf = (b: TeamBooking) => (b.mentor_slots ? new Date(b.mentor_slots.starts_at).getTime() : 0)
@@ -77,6 +81,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         })(),
         lastScores: bs.find(b => b.scores && Object.keys(b.scores).length)?.scores || null,
         offers: placedBy.get(m.email) || [],
+        debriefs: (team.debriefs || []).filter(d => d.email === m.email).length,
       }
     })
   }, [team])
@@ -121,6 +126,13 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   }
   const quietCount = students.filter(s => (s.quiet !== null && s.quiet >= QUIET_DAYS) || !s.mentor_id).length
   const shownPlacements = (team.placements || []).filter(p => cohort === 'all' || (team.members.find(m => m.email === p.email)?.cohort || NO_COHORT) === cohort)
+
+  const exportBank = () => csv('interview-question-bank',
+    ['Company', 'Role', 'Round', 'Interview date', 'Question', 'Difficulty (1-5)', 'Outcome', 'Tips', 'Student', 'Shared'],
+    (team.debriefs || []).flatMap(d => d.questions.map(q => [
+      d.company, d.role, d.round, d.interview_date, q, d.difficulty, d.outcome, d.tips,
+      team.members.find(m => m.email === d.email)?.name || d.email, d.share ? 'yes' : 'no',
+    ])))
 
   const exportStudents = () => csv('students',
     ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Avg score (of 5)', 'Days since last 1:1', 'Offers', 'Next session'],
@@ -225,6 +237,9 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                       <div>
                         <div className="st-k">1:1s connected</div>
                         <div className="st-v">{s.connected}{s.noShows > 0 && <span style={{ fontSize: 12, color: '#fcd34d', fontWeight: 600 }}> · {s.noShows} no-show</span>}</div>
+                        {s.debriefs > 0 && (
+                          <div style={{ fontSize: 12, marginTop: 3, color: 'rgba(255,255,255,0.55)' }}>📝 {s.debriefs} interview debrief{s.debriefs === 1 ? '' : 's'}</div>
+                        )}
                         {s.avg !== null && (
                           <div style={{ fontSize: 12, marginTop: 3, color: scoreColor(s.avg), fontWeight: 700 }}>★ {s.avg.toFixed(1)}/5 avg score</div>
                         )}
@@ -328,7 +343,14 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
       <section>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
           <h2 className="ss-h2" style={{ margin: 0 }}>All interview calls ({interviews.length})</h2>
-          {interviews.length > 0 && <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={exportCalls}>Download CSV</button>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {interviews.length > 0 && <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={exportCalls}>Download CSV</button>}
+            {(team.debriefs || []).length > 0 && (
+              <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={exportBank}>
+                Question bank CSV ({(team.debriefs || []).reduce((n, d) => n + d.questions.length, 0)} questions)
+              </button>
+            )}
+          </div>
         </div>
         {interviews.length === 0 ? (
           <Empty>Every time a student books a mock interview, the company, role, interviewer and recruiter land here automatically.</Empty>

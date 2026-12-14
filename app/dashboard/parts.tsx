@@ -36,6 +36,13 @@ export const DB_CSS = `
   .db-row:first-child { border-top:none; }
   .db-call { width:100%; background:none; border-left:none; border-right:none; border-bottom:none; color:white; font:inherit; text-align:left; cursor:pointer; padding:12px 8px; margin:0 -8px; width:calc(100% + 16px); border-radius:12px; }
   .db-call:hover { background:rgba(255,255,255,0.03); }
+  .pk-bg { position:fixed; inset:0; z-index:100; background:rgba(5,5,10,0.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    display:flex; justify-content:center; align-items:flex-start; padding:40px 16px; overflow-y:auto; }
+  .pk-x { position:absolute; top:14px; right:16px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.1);
+    background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.7); font-size:20px; line-height:1; cursor:pointer; }
+  .db-alumni { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
+  .db-alum { padding:16px; border-radius:16px; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); }
+  .db-qb { padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); font-size:14px; line-height:1.5; }
   .db-prepform { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;
     background:linear-gradient(135deg, rgba(79,124,255,0.12), rgba(123,97,255,0.07)); border-color:rgba(123,140,255,0.35); }
   .db-in { flex:1 1 200px; min-width:0; padding:11px 14px; border-radius:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);

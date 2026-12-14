@@ -11,6 +11,9 @@ export type Placement = {
   show_publicly: boolean
   approved: boolean
   created_at: string
+  referrals_open?: boolean
+  help_note?: string | null
+  linkedin?: string | null
 }
 
 /** "I got an offer!" form → /api/placements. */
@@ -22,6 +25,8 @@ export default function ReportOffer({ initialCompany, initialRole, onClose, onSa
   const [ctc, setCtc] = useState('')
   const [quote, setQuote] = useState('')
   const [pub, setPub] = useState(true)
+  const [help, setHelp] = useState(true)
+  const [linkedin, setLinkedin] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(false)
@@ -40,7 +45,7 @@ export default function ReportOffer({ initialCompany, initialRole, onClose, onSa
     try {
       const r = await fetch('/api/placements', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ company, role, ctcLpa: ctc ? Number(ctc) : null, quote, showPublicly: pub }),
+        body: JSON.stringify({ company, role, ctcLpa: ctc ? Number(ctc) : null, quote, showPublicly: pub, referralsOpen: help, linkedin }),
       })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error || 'Could not save')
@@ -91,6 +96,14 @@ export default function ReportOffer({ initialCompany, initialRole, onClose, onSa
               <input type="checkbox" checked={pub} onChange={e => setPub(e.target.checked)} style={{ marginTop: 3, accentColor: '#4F7CFF' }} />
               <span>Feature me on the Beyond Campus results wall (name, company and role; never your CTC). We review every entry first.</span>
             </label>
+
+            <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 10, cursor: 'pointer', fontSize: 13.5, lineHeight: 1.55, color: 'rgba(255,255,255,0.8)' }}>
+              <input type="checkbox" checked={help} onChange={e => setHelp(e.target.checked)} style={{ marginTop: 3, accentColor: '#4F7CFF' }} />
+              <span>I&apos;m open to helping juniors from the cohort (referrals or a quick chat). Your email stays private until you accept a request.</span>
+            </label>
+            {help && (
+              <input className="db-in ro-in" style={{ marginTop: 8 }} value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="Your LinkedIn URL (optional)" maxLength={300} />
+            )}
 
             {err && <div style={{ color: '#fca5a5', fontSize: 13, marginTop: 12 }}>{err}</div>}
             <button type="submit" className="db-btn db-btn-primary" disabled={busy} style={{ marginTop: 18, width: '100%', padding: '13px 18px', fontSize: 15 }}>

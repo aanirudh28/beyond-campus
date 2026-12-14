@@ -101,6 +101,12 @@ async function send(to: string, subject: string, html: string, attachments?: Att
 const btn = (href: string, label: string, primary = false) =>
   `<a href="${esc(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;text-decoration:none;${primary ? 'background:#4F7CFF;color:#fff;' : 'background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15);'}">${label}</a>`
 
+/** Generic branded email (alumni intros etc.). `bodyHtml` must already be escaped. */
+export async function emailSimple(to: string, subject: string, title: string, bodyHtml: string, cta?: { href: string; label: string }) {
+  await send(to, subject, shell(esc(title), `<div style="color:rgba(255,255,255,0.8);font-size:15px;line-height:1.7;">${bodyHtml}</div>${cta ? `<div style="margin-top:18px;">${btn(cta.href, cta.label, true)}</div>` : ''}`))
+}
+export const escHtml = esc
+
 const link = (u: string | null | undefined, label: string) => (u ? `<a href="${esc(u)}" style="color:#93BBFF;">${label}</a>` : '—')
 
 /** Calendar event for one side of the session (title names the other person). */

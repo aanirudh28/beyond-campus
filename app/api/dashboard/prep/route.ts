@@ -2,9 +2,8 @@ export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
-import type { User } from '@supabase/supabase-js'
-import { getAuthedUser, parseClaudeJson, recordGeneration, serviceClient, syncProEntitlement } from '@/lib/tracker'
-import { getRoles } from '@/lib/sessions'
+import { getAuthedUser, parseClaudeJson, recordGeneration, serviceClient } from '@/lib/tracker'
+import { companyKey, hasPrepAccess } from '@/lib/access'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const PREP_CAP = 15 // new prep kits per user per month (cached kits are free)
@@ -27,13 +26,6 @@ const keyOf = (company: string, role: string) => `${company}|${role}`.trim().toL
 const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
 type FileType = (typeof FILE_TYPES)[number]
 const MAX_FILE_B64 = 4_000_000
-
-/** Prep kits: cohort members (+ founders/mentors), Resource Pack buyers, and admin manual-access emails. */
-async function hasPrepAccess(user: User): Promise<boolean> {
-  const roles = await getRoles(user)
-  if (roles.isMember) return true
-  return syncProEntitlement(user.id, roles.email)
-}
 
 export async function GET() {
   const user = await getAuthedUser()
@@ -82,9 +74,14 @@ export async function POST(req: NextRequest) {
     .eq('user_id', user.id).ilike('company', company.replace(/[%_\\]/g, '\\$&')).not('jd_text', 'is', null).limit(1).maybeSingle()
 
   const jd = jdText || (!jdFile && app?.jd_text ? app.jd_text.slice(0, 4000) : '')
+
+  // Real questions Beyond Campus students were asked at this company (interview debriefs).
+  const { data: debriefs } = await svc.from('interview_debriefs').select('questions')
+    .eq('company_key', companyKey(company)).eq('share', true).order('created_at', { ascending: false }).limit(10)
+  const realQs = [...new Set((debriefs || []).flatMap(d => d.questions as string[]))].slice(0, 20)
   const userPrompt = `Company: ${company}
 Role: ${role || 'not specified (assume an entry-level business role)'}
-${jd ? `Job description:\n${jd}\n` : ''}${jdFile ? 'The job description is attached. Base the questions on its specific requirements and responsibilities.\n' : ''}Candidate: final-year / recent non-tech graduate (BBA/BCom/similar) applying off-campus in India.`
+${jd ? `Job description:\n${jd}\n` : ''}${realQs.length ? `Questions real candidates were asked at ${company} recently (weave the most relevant ones in, adapted to this role):\n${realQs.map(q => `- ${q}`).join('\n')}\n` : ''}${jdFile ? 'The job description is attached. Base the questions on its specific requirements and responsibilities.\n' : ''}Candidate: final-year / recent non-tech graduate (BBA/BCom/similar) applying off-campus in India.`
 
   const content: Anthropic.ContentBlockParam[] = []
   if (jdFile?.mediaType === 'application/pdf') {
@@ -102,7 +99,7 @@ ${jd ? `Job description:\n${jd}\n` : ''}${jdFile ? 'The job description is attac
       messages: [{ role: 'user', content }],
     })
     const raw = message.content[0].type === 'text' ? message.content[0].text : ''
-    const data = { ...parseClaudeJson(raw), key, company, role, used_jd: !!(jd || jdFile), generated_at: new Date().toISOString() }
+    const data = { ...parseClaudeJson(raw), key, company, role, used_jd: !!(jd || jdFile), used_bank: realQs.length, generated_at: new Date().toISOString() }
     if (!Array.isArray(data.questions)) throw new Error('bad output')
     await recordGeneration(user.id, 'interview_prep', data)
     return NextResponse.json(data)

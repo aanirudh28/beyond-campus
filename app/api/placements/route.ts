@@ -2,6 +2,7 @@ export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
+import { cleanUrl } from '@/lib/sessions'
 
 // Students report offers from their dashboard. Founders review them in /mentor → Students;
 // only approved + consented ones appear on /results.
@@ -10,7 +11,7 @@ export async function GET() {
   const user = await getAuthedUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { data } = await serviceClient().from('placements')
-    .select('id, company, role, ctc_lpa, quote, show_publicly, approved, created_at')
+    .select('id, company, role, ctc_lpa, quote, show_publicly, approved, created_at, referrals_open, help_note, linkedin')
     .eq('email', (user.email || '').toLowerCase()).order('created_at', { ascending: false })
   return NextResponse.json({ placements: data || [] })
 }
@@ -23,6 +24,17 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const email = (user.email || '').toLowerCase()
   const svc = serviceClient()
+
+  if (body.action === 'update_help') {
+    const { data, error } = await svc.from('placements').update({
+      referrals_open: !!body.referralsOpen,
+      help_note: str(body.helpNote, 300) || null,
+      linkedin: cleanUrl(body.linkedin),
+    }).eq('id', body.id).eq('email', email)
+      .select('id, company, role, ctc_lpa, quote, show_publicly, approved, created_at, referrals_open, help_note, linkedin').single()
+    if (error) return NextResponse.json({ error: 'Could not save.' }, { status: 500 })
+    return NextResponse.json({ ok: true, placement: data })
+  }
 
   if (body.action === 'delete') {
     await svc.from('placements').delete().eq('id', body.id).eq('email', email)
@@ -43,7 +55,10 @@ export async function POST(req: NextRequest) {
     ctc_lpa: ctcLpa,
     quote: str(body.quote, 600) || null,
     show_publicly: !!body.showPublicly,
-  }).select('id, company, role, ctc_lpa, quote, show_publicly, approved, created_at').single()
+    referrals_open: !!body.referralsOpen,
+    help_note: str(body.helpNote, 300) || null,
+    linkedin: cleanUrl(body.linkedin),
+  }).select('id, company, role, ctc_lpa, quote, show_publicly, approved, created_at, referrals_open, help_note, linkedin').single()
   if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 })
 
   // the journey's final step
