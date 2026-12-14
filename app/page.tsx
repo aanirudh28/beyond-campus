@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import LeadCapturePopup from './components/LeadCapturePopup'
+import LinkedInPosts from './components/LinkedInPosts'
 import { track } from '@/lib/analytics'
 import { RESULTS } from '@/lib/results'
 import { SESSION_TYPES } from '@/lib/sessions-shared'
@@ -431,7 +432,7 @@ export default function Home() {
               <h2 className="lp-h2">Where our students <span className="lp-mark">work now.</span></h2>
               <p className="lp-body" style={{ marginTop: 14 }}>Real students, real offers. Most came from colleges these companies don&apos;t recruit from.</p>
             </div>
-            <Link href="/results" className="lp-textlink" onClick={cta('see_all_results', 'results')}>See all {RESULTS.length} →</Link>
+            <Link href="/results" className="lp-textlink" onClick={cta('see_all_results', 'results')}>See all students →</Link>
           </div>
           <div className="lp-wall">
             {wall.map((r, i) => (
@@ -455,6 +456,10 @@ export default function Home() {
                 {r.quote && <p className="lp-student-quote">&ldquo;{r.quote.length > 120 ? `${r.quote.slice(0, 117).trimEnd()}…` : r.quote}&rdquo;</p>}
               </article>
             ))}
+          </div>
+          <div style={{ marginTop: 40 }}>
+            <Label>In their own posts on LinkedIn</Label>
+            <LinkedInPosts where="landing" />
           </div>
         </div>
       </section>

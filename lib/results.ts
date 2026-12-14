@@ -230,6 +230,15 @@ export const RESULTS: StudentResult[] = [
     quote: 'Again, thank you so much! I tailored my message just the way Anirudh told me and reached out to alumni for internal referrals.',
     domain: 'operations',
   },
+  {
+    slug: 'bhavna',
+    name: 'Bhavna Sharma',
+    company: 'Nugget by Zomato',
+    role: 'Strategy',
+    quote: 'A big thank you to Anirudh Agarwal and Sanya Srivastava for helping me refine my resume…',
+    linkedin: 'https://lnkd.in/p/gfJcm8Kr',
+    domain: 'consulting',
+  },
 ]
 
 // Fastest offer on the wall, for the results-page stat. Derived so it keeps
@@ -237,3 +246,28 @@ export const RESULTS: StudentResult[] = [
 export const FASTEST_DAYS = Math.min(
   ...RESULTS.map(r => r.daysToOffer).filter((d): d is number => typeof d === 'number')
 )
+
+// Posts students wrote about us on LinkedIn. `excerpt` is copied word for word from the
+// post (an ellipsis marks where we cut it); the card links to the full post.
+export interface LinkedInPost {
+  name: string
+  context: string     // our one-line description of who they are, not their headline
+  excerpt: string
+  url: string
+  photo?: string
+}
+
+export const LINKEDIN_POSTS: LinkedInPost[] = [
+  {
+    name: 'Bhavna Sharma',
+    context: 'Strategy, Nugget by Zomato',
+    excerpt: 'Excited to share that I’ve joined Nugget by Zomato in Strategy. … A big thank you to Anirudh Agarwal and Sanya Srivastava for helping me refine my resume…',
+    url: 'https://lnkd.in/p/gfJcm8Kr',
+  },
+  {
+    name: 'Reesa Kaur',
+    context: 'Cohort 1 student, now a Cohort 3 mentor',
+    excerpt: 'From being a mentee in Cohort 1 to becoming a mentor in Cohort 3. … Life really does come full circle in the sweetest ways.',
+    url: 'https://lnkd.in/p/gWhwSwBm',
+  },
+]

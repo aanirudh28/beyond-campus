@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import LeadCapturePopup from '@/app/components/LeadCapturePopup'
+import LinkedInPosts from '@/app/components/LinkedInPosts'
 import { BrandFooter, BrandNav, BrandStyles, Label, useReveal } from '@/app/components/brand'
 import { track } from '@/lib/analytics'
 import { RESULTS, type StudentResult } from '@/lib/results'
@@ -156,6 +157,16 @@ export default function ResultsPage() {
               <span style={{ fontWeight: 700, color: 'var(--brand)' }}>Book a free call →</span>
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* IN THEIR OWN POSTS */}
+      <section className="bc-section" style={{ paddingTop: 0 }}>
+        <div className="bc-wrap">
+          <Label>On LinkedIn</Label>
+          <h2 className="bc-h2">In their <span className="bc-mark">own posts.</span></h2>
+          <p className="bc-body" style={{ marginTop: 14, marginBottom: 28 }}>What students wrote when they shared their news. Tap a post to read it in full.</p>
+          <LinkedInPosts where="results" />
         </div>
       </section>
 
