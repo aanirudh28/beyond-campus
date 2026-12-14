@@ -18,26 +18,28 @@ import { SESSION_TYPES } from '@/lib/sessions-shared'
   paragraphs, founders' story for trust. Brand blue from the logo is the only strong colour.
 */
 
-// Transparent-background masks, painted in ink with brightness(0). Lowercase filenames (Vercel is case-sensitive).
+// Official colour logos (public/logos/color, sourced from each company's Wikipedia page).
+// `h` is the optical height in px inside a fixed tile: wide wordmarks sit lower, square marks taller,
+// so every logo reads at the same visual weight.
 const COMPANY_LOGOS = [
-  { name: 'BCG', src: '/logos/bcg.svg', h: 22 },
-  { name: 'Bain & Company', src: '/logos/bain.svg', h: 14 },
-  { name: 'Deloitte', src: '/logos/Deloitte.png', h: 22 },
-  { name: 'EY', src: '/logos/EY.png', h: 22 },
-  { name: 'KPMG', src: '/logos/kpmg.png', h: 18 },
-  { name: 'Goldman Sachs', src: '/logos/goldman-sachs.png', h: 20 },
-  { name: 'Citi', src: '/logos/citi.svg', h: 18 },
-  { name: 'American Express', src: '/logos/american-express.png', h: 21 },
-  { name: 'S&P Global', src: '/logos/snp-global.png', h: 13 },
-  { name: 'Macquarie Group', src: '/logos/macquarie.png', h: 30 },
-  { name: 'Aon', src: '/logos/aon.svg', h: 16 },
-  { name: 'Razorpay', src: '/logos/razorpay.svg', h: 16 },
-  { name: 'PhonePe', src: '/logos/phonepe.png', h: 15 },
-  { name: 'Zomato', src: '/logos/zomato.svg', h: 14 },
-  { name: 'Blinkit', src: '/logos/blinkit.png', h: 16 },
-  { name: 'Nykaa', src: '/logos/nykaa.png', h: 16 },
-  { name: 'Tata 1mg', src: '/logos/tata-1mg.png', h: 22 },
-  { name: 'Urban Company', src: '/logos/urbancompany.png', h: 28 },
+  { name: 'BCG', src: '/logos/color/bcg.svg', h: 48 },
+  { name: 'Bain & Company', src: '/logos/color/bain.svg', h: 17 },
+  { name: 'Deloitte', src: '/logos/color/deloitte.svg', h: 22 },
+  { name: 'EY', src: '/logos/color/ey.svg', h: 40 },
+  { name: 'KPMG', src: '/logos/color/kpmg.svg', h: 30 },
+  { name: 'Goldman Sachs', src: '/logos/color/goldman-sachs.svg', h: 34 },
+  { name: 'Citi', src: '/logos/color/citi.svg', h: 32 },
+  { name: 'American Express', src: '/logos/color/american-express.svg', h: 50 },
+  { name: 'S&P Global', src: '/logos/color/snp-global.svg', h: 22 },
+  { name: 'Macquarie Group', src: '/logos/color/macquarie.svg', h: 22 },
+  { name: 'Aon', src: '/logos/color/aon.svg', h: 26 },
+  { name: 'Razorpay', src: '/logos/color/razorpay.svg', h: 24 },
+  { name: 'PhonePe', src: '/logos/color/phonepe.svg', h: 30 },
+  { name: 'Zomato', src: '/logos/color/zomato.svg', h: 24 },
+  { name: 'Blinkit', src: '/logos/color/blinkit.svg', h: 48 },
+  { name: 'Nykaa', src: '/logos/color/nykaa.svg', h: 26 },
+  { name: 'Tata 1mg', src: '/logos/color/tata-1mg.svg', h: 22 },
+  { name: 'Urban Company', src: '/logos/color/urbancompany.svg', h: 32 },
 ]
 
 // Hero shows three outcomes; the results wall shows others. Nobody appears twice.
@@ -265,11 +267,15 @@ export default function Home() {
 
         <div className="lp-wrap">
           <p className="lp-logos-label">Our students have been shortlisted or hired at</p>
-          <div className="lp-logos">
-            {COMPANY_LOGOS.map(c => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={c.name} src={c.src} alt={c.name} title={c.name} style={{ height: Math.round(c.h * 1.1) }} />
-            ))}
+          <div className="lp-logos" aria-label="Companies where our students were shortlisted or hired">
+            <div className="lp-logos-track">
+              {[0, 1].map(copy => COMPANY_LOGOS.map(c => (
+                <span key={`${copy}-${c.name}`} className="lp-logo-tile" aria-hidden={copy === 1 || undefined} title={c.name}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.src} alt={copy === 0 ? c.name : ''} style={{ height: c.h }} loading="lazy" />
+                </span>
+              )))}
+            </div>
           </div>
         </div>
       </header>
@@ -713,9 +719,21 @@ const CSS = `
   .lp-tag-green { display:inline-block; font-size:12.5px; font-weight:700; color:var(--green); background:var(--green-soft); padding:3px 10px; border-radius:100px; }
   .lp-initials { display:inline-flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:800; color:var(--ink2); font-size:20px; }
   .lp-logos-label { text-align:center; font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink2); margin:64px 0 20px; }
-  .lp-logos { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:18px 36px; max-width:1000px; margin:0 auto; }
-  .lp-logos img, .lp-ink { filter:brightness(0); opacity:.55; width:auto; max-width:120px; object-fit:contain; }
-  @media (max-width:560px) { .lp-logos { gap:14px 24px; } .lp-logos img { max-width:86px; transform:scale(.85); } }
+  .lp-ink { filter:brightness(0); opacity:.55; width:auto; max-width:120px; object-fit:contain; }
+  .lp-logos { position:relative; overflow:hidden; margin:0 -20px; padding:4px 0 8px;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image:linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .lp-logos-track { display:flex; gap:12px; width:max-content; animation:lp-marquee 48s linear infinite; }
+  .lp-logos:hover .lp-logos-track { animation-play-state:paused; }
+  @keyframes lp-marquee { from { transform:translateX(0) } to { transform:translateX(calc(-50% - 6px)) } }
+  .lp-logo-tile { flex-shrink:0; width:164px; height:76px; display:flex; align-items:center; justify-content:center; padding:0 18px; background:#fff;
+    border:1px solid var(--line); border-radius:16px; box-shadow:0 1px 2px rgba(18,18,18,0.04); }
+  .lp-logo-tile img { display:block; width:auto; max-width:100%; object-fit:contain; }
+  @media (max-width:560px) { .lp-logo-tile { width:132px; height:64px; padding:0 14px; } .lp-logo-tile img { transform:scale(.85); } .lp-logos-track { animation-duration:36s; } }
+  @media (prefers-reduced-motion:reduce) {
+    .lp-logos { -webkit-mask-image:none; mask-image:none; margin:0; }
+    .lp-logos-track { animation:none; width:auto; flex-wrap:wrap; justify-content:center; }
+    .lp-logo-tile[aria-hidden] { display:none; }
+  }
 
   /* sections */
   .lp-section { padding:96px 0; }
