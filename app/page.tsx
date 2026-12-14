@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -154,37 +154,55 @@ const COMPARE: { label: string; yt: string; bc: string; c: string }[] = [
 ]
 
 const initials = (n: string) => n.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
+const firstName = (n: string) => n.split(' ')[0]
 
-const Label = ({ no, children }: { no: string; children: string }) => (
-  <div className="lp-label" data-reveal>
-    <span className="lp-label-no">{no}</span>
-    <span className="lp-label-rule" />
-    <span>{children}</span>
-  </div>
+// Who appears where — nobody shows up twice on the page.
+const GRID_COUNT = 6                                 // "the receipts" grid = RESULTS[0..5]
+const HERO_SLUGS = ['nida', 'mehul', 'vani']         // hero polaroids: different students from the grid
+const STRIP_SKIP = new Set(['aman'])                 // Aman already appears as a mentor
+
+/* ── hand-drawn bits (inline SVG, so they scale and stay crisp) ── */
+const Arrow = ({ flip = false, style }: { flip?: boolean; style?: CSSProperties }) => (
+  <svg width="70" height="46" viewBox="0 0 70 46" fill="none" aria-hidden style={{ transform: flip ? 'scaleX(-1)' : undefined, ...style }}>
+    <path d="M4 6 C 20 30, 40 38, 62 34" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M52 27 L 63 34 L 53 41" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+const Star = ({ size = 22, color = 'var(--accent)', style }: { size?: number; color?: string; style?: CSSProperties }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden style={style}>
+    <path d="M12 2 C 13 8, 16 11, 22 12 C 16 13, 13 16, 12 22 C 11 16, 8 13, 2 12 C 8 11, 11 8, 12 2 Z" fill={color} />
+  </svg>
 )
 
+const Label = ({ children }: { children: string }) => (
+  <div className="lp-label" data-reveal><Star size={16} /> {children}</div>
+)
+
+const Photo = ({ src, alt, size }: { src?: string; alt: string; size: number }) =>
+  src
+    ? <Image src={src} alt={alt} width={size * 2} height={size * 2} quality={80} className="lp-ph" style={{ width: size, height: size }} />
+    : <span className="lp-ph lp-ph-empty" style={{ width: size, height: size, fontSize: size * 0.36 }}>{initials(alt)}</span>
+
 const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
-  <article className="lp-mentor" data-reveal style={{ transitionDelay: `${(i % 3) * 0.06}s` }}>
+  <article className="lp-mentor" data-reveal style={{ transitionDelay: `${(i % 3) * 0.06}s`, ['--tilt' as string]: `${[-1.2, 0.8, -0.6][i % 3]}deg` }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-      <Image src={m.photo} alt={m.name} width={64} height={64} quality={85} className="lp-mentor-photo" />
+      <div className="lp-polaroid-sm"><Photo src={m.photo} alt={m.name} size={66} /></div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <span className="lp-mentor-name">{m.name}</span>
           {m.linkedin && (
             <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} className="lp-li">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
             </a>
           )}
         </div>
-        <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 3 }}>{m.role}</div>
-        <div className="lp-muted" style={{ fontSize: 12.5, marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {m.meta}{m.founder && <span className="lp-pill lp-pill-ink" style={{ fontSize: 10, padding: '2px 8px' }}>Co-founder</span>}
-        </div>
+        <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 2 }}>{m.role}</div>
+        <div className="lp-muted" style={{ fontSize: 12.5, marginTop: 2 }}>{m.meta}{m.founder ? ' · co-founder' : ''}</div>
       </div>
     </div>
 
     <h3 className="lp-mentor-hook">{m.hook[0]} <span>{m.hook[1]}</span></h3>
-    <p className="lp-muted" style={{ fontSize: 14.5, lineHeight: 1.65, margin: '0 0 20px' }}>{m.bio}</p>
+    <p className="lp-muted" style={{ fontSize: 14.5, lineHeight: 1.65, margin: '0 0 18px' }}>{m.bio}</p>
 
     <div style={{ marginBottom: 20 }}>
       {m.proof.kind === 'chips' && (
@@ -195,7 +213,7 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
       )}
       {m.proof.kind === 'stats' && (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: m.proof.groups ? 16 : 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: m.proof.groups ? 14 : 0 }}>
             {m.proof.items.map(s => (
               <div key={s.label} className="lp-box">
                 <div className="lp-display" style={{ fontSize: 26, lineHeight: 1 }}>{s.value}</div>
@@ -204,7 +222,7 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
             ))}
           </div>
           {m.proof.groups?.map((g, gi) => (
-            <div key={g.label} style={{ marginTop: gi ? 14 : 0 }}>
+            <div key={g.label} style={{ marginTop: gi ? 12 : 0 }}>
               <div className="lp-mini">{g.label}</div>
               <div className="lp-chips">{g.items.map((c, j) => <span key={c} className={j < (g.highlight ?? 1) ? 'on' : ''}>{c}</span>)}</div>
             </div>
@@ -218,7 +236,7 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
             {m.proof.rows.map(r => (
               <div key={r.org}>
                 <span>{r.org}</span>
-                <span className={`lp-pill ${r.outcome === 'Joined' ? 'lp-pill-accent' : r.outcome === 'Offer' ? 'lp-pill-ink' : 'lp-pill-soft'}`}>{r.outcome}</span>
+                <span className={`lp-pill ${r.outcome === 'Joined' ? 'lp-pill-accent' : r.outcome === 'Offer' ? 'lp-pill-ink' : 'lp-pill-soft'}`}>{r.outcome.toLowerCase()}</span>
               </div>
             ))}
           </div>
@@ -229,8 +247,8 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
           {m.proof.items.map((p, j, arr) => (
             <div key={p.org} style={{ flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, border: '2px solid var(--ink)', background: j === arr.length - 1 ? 'var(--accent)' : 'transparent', borderColor: j === arr.length - 1 ? 'var(--accent)' : 'var(--ink)' }} />
-                {j < arr.length - 1 && <span style={{ flex: 1, height: 1.5, background: 'var(--ink)', opacity: 0.25 }} />}
+                <span style={{ width: 11, height: 11, borderRadius: '50%', flexShrink: 0, border: '2px solid var(--ink)', background: j === arr.length - 1 ? 'var(--accent)' : 'var(--card)' }} />
+                {j < arr.length - 1 && <span style={{ flex: 1, borderTop: '2px dashed var(--ink)', opacity: 0.35 }} />}
               </div>
               <div className="lp-display" style={{ fontSize: 17 }}>{p.org}</div>
               <div className="lp-muted" style={{ fontSize: 12 }}>{p.note}</div>
@@ -240,7 +258,7 @@ const MentorCard = ({ m, i }: { m: Mentor; i: number }) => (
       )}
     </div>
 
-    <div className="lp-talk"><b>Talk to {m.pronoun} if</b> {m.talkIf}</div>
+    <div className="lp-talk"><span className="lp-hand">talk to {m.pronoun} if…</span> {m.talkIf}</div>
   </article>
 )
 
@@ -355,9 +373,13 @@ export default function Home() {
     return () => observer.disconnect()
   }, [])
 
-  const HERO_SLUGS = ['vyom', 'karnveer', 'ayushi', 'adya']
-  const picked = HERO_SLUGS.map(s => RESULTS.find(r => r.slug === s && r.photo)).filter((r): r is (typeof RESULTS)[number] => !!r)
-  const heroFaces = (picked.length === 4 ? picked : RESULTS.filter(r => r.photo)).slice(0, 4)
+  const grid = RESULTS.slice(0, GRID_COUNT)
+  const gridSlugs = new Set(grid.map(r => r.slug))
+  const heroPeople = HERO_SLUGS
+    .map(s => RESULTS.find(r => r.slug === s && r.photo && !gridSlugs.has(r.slug)))
+    .filter((r): r is (typeof RESULTS)[number] => !!r)
+  const heroSlugs = new Set(heroPeople.map(r => r.slug))
+  const strip = RESULTS.filter(r => r.photo && !gridSlugs.has(r.slug) && !heroSlugs.has(r.slug) && !STRIP_SKIP.has(r.slug))
 
   return (
     <main className="lp">
@@ -368,15 +390,16 @@ export default function Home() {
       {/* ── NAV ── */}
       <nav className={`lp-nav${scrolled ? ' scrolled' : ''}`}>
         <div className="lp-nav-in">
-          <Link href="/" className="lp-logo" aria-label="Beyond Campus home">beyond campus<span>.</span></Link>
+          <Link href="/" className="lp-logo" aria-label="Beyond Campus home">beyond<span>campus</span></Link>
           <div className="lp-nav-links">
-            <a href="#programs" className="hide-sm">Programs</a>
-            <a href="#results" className="hide-sm">Results</a>
-            <a href="#mentors" onClick={cta('mentors', 'nav')}>Mentors</a>
-            <a href="/free" className="hide-sm">Free tools</a>
-            <a href="/dashboard" className="hide-sm">Log in</a>
-            <a href="/resources/resume-roast" className="lp-btn lp-btn-ink lp-btn-sm" onClick={cta('roast', 'nav')}>
-              <span className="hide-xs">Free </span>resume roast
+            <a href="#programs" className="hide-sm">programs</a>
+            <a href="#results" className="hide-sm">results</a>
+            <a href="#mentors" onClick={cta('mentors', 'nav')}>mentors</a>
+            <a href="/free" className="hide-sm">free tools</a>
+            <a href="/dashboard" className="hide-sm">log in</a>
+            <a href="/dashboard" className="show-xs">log in</a>
+            <a href="/resources/resume-roast" className="lp-btn lp-btn-accent lp-btn-sm hide-xs" onClick={cta('roast', 'nav')}>
+              roast my resume
             </a>
           </div>
         </div>
@@ -385,7 +408,7 @@ export default function Home() {
       {/* Mobile sticky bottom CTA */}
       <div className="lp-mbar">
         <a href="/resources/resume-roast" className="lp-btn lp-btn-accent" style={{ flex: 1, maxWidth: 300, justifyContent: 'center' }} onClick={cta('roast', 'mobile_bar')}>
-          Free AI resume roast →
+          free resume roast 🔥
         </a>
         <button onClick={() => openPopup('Strategy Session', 'mobile_bar')} className="lp-link">or talk to us</button>
       </div>
@@ -393,23 +416,29 @@ export default function Home() {
       {/* ── HERO ── */}
       <header className="lp-hero">
         <div className="lp-wrap lp-hero-grid">
-          <div>
+          <div className="lp-hero-copy">
             <div className="lp-eyebrow" data-reveal>
-              <span className="lp-dot" /> 300+ students · 50+ colleges · fastest offer in 12 days
+              <span className="lp-dot" /> 300+ students · 50+ colleges · fastest offer: 12 days
             </div>
             <h1 className="lp-h1" data-reveal style={{ transitionDelay: '0.05s' }}>
-              Break into top jobs <mark>without campus placements.</mark>
+              break into top jobs <span className="lp-hl">without campus placements</span>
             </h1>
-            <p className="lp-lead" data-reveal style={{ transitionDelay: '0.1s' }}>
-              The off-campus system for non-tech students: cold email, LinkedIn and targeting that actually get replies.
-              Live mentors who&apos;ve done it, until you have an offer.
+            <div className="lp-hand-note" data-reveal style={{ transitionDelay: '0.1s' }}>
+              <Arrow style={{ marginTop: -6 }} />
+              <span>yes, even from a tier-3 college.<br />no referrals. no IIM tag.</span>
+            </div>
+            <p className="lp-lead" data-reveal style={{ transitionDelay: '0.12s' }}>
+              Cold emails, LinkedIn and targeting that actually get replies, with mentors who&apos;ve done it
+              and stay with you until there&apos;s an offer letter.
             </p>
 
             {/* Exhibit A — the roast widget: zero clicks between impulse and action */}
-            <div className="lp-roast" data-reveal style={{ transitionDelay: '0.15s' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-                <span className="lp-mini" style={{ margin: 0, color: 'var(--accent)' }}>Free AI resume roast</span>
-                <span className="lp-muted" style={{ fontSize: 12 }}>~30 seconds · 3,200+ roasted</span>
+            <div className="lp-roast" data-reveal style={{ transitionDelay: '0.16s' }}>
+              <span className="lp-tape" style={{ left: 26, transform: 'rotate(-6deg)' }} />
+              <span className="lp-tape" style={{ right: 26, transform: 'rotate(5deg)' }} />
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+                <span className="lp-display" style={{ fontSize: 20 }}>free AI resume roast 🔥</span>
+                <span className="lp-muted" style={{ fontSize: 12.5 }}>~30 sec · 3,200+ roasted</span>
               </div>
               <input ref={roastInputRef} type="file" accept=".pdf,application/pdf" style={{ display: 'none' }}
                 onChange={e => { const f = e.target.files?.[0]; if (f) handleRoastFile(f) }} />
@@ -421,15 +450,15 @@ export default function Home() {
                 {roastFile ? (
                   <><b style={{ wordBreak: 'break-all' }}>✓ {roastFile.name}</b><span className="lp-muted" style={{ fontSize: 12.5, textDecoration: 'underline' }}>change file</span></>
                 ) : (
-                  <><b>Drop your resume PDF here</b><span className="lp-muted" style={{ fontSize: 13 }}>or click to browse · find out why recruiters ignore it</span></>
+                  <><b>drop your resume PDF here</b><span className="lp-muted" style={{ fontSize: 13 }}>or tap to browse · find out why recruiters ignore it</span></>
                 )}
               </div>
               {roastFile && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-                  <input className="lp-input" type="email" placeholder="you@college.edu: results land here too" value={roastEmail}
+                  <input className="lp-input" type="email" placeholder="you@college.edu (results land here too)" value={roastEmail}
                     onChange={e => setRoastEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') submitRoast() }} />
                   <button className="lp-btn lp-btn-accent" disabled={!roastEmail.trim() || roastBusy} onClick={submitRoast}>
-                    {roastBusy ? <><span className="lp-spin" /> Roasting… 20–30s</> : 'Roast my resume →'}
+                    {roastBusy ? <><span className="lp-spin" /> roasting… 20–30s</> : 'roast it →'}
                   </button>
                 </div>
               )}
@@ -437,129 +466,160 @@ export default function Home() {
             </div>
 
             <div className="lp-hero-links" data-reveal style={{ transitionDelay: '0.2s' }}>
-              <a href="#programs" className="lp-btn lp-btn-outline" onClick={cta('cohorts_anchor', 'hero')}>See the cohorts ↓</a>
-              <button onClick={() => openPopup('Strategy Session', 'hero')} className="lp-link">Lost? Free 15-min call →</button>
+              <a href="#programs" className="lp-btn lp-btn-outline" onClick={cta('cohorts_anchor', 'hero')}>see the cohorts ↓</a>
+              <button onClick={() => openPopup('Strategy Session', 'hero')} className="lp-link">lost? free 15-min call →</button>
             </div>
           </div>
 
-          {/* Real students, real offers — above the fold */}
-          <div className="lp-faces" data-reveal style={{ transitionDelay: '0.12s' }}>
-            {heroFaces.map((r, i) => (
-              <Link key={r.slug} href="/results" className={`lp-face lp-face-${i}`} onClick={cta('hero_face', 'hero')}>
-                <Image src={r.photo!} alt={r.name} width={320} height={380} quality={80} priority={i < 2} />
-                <div className="lp-face-tag">
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>{r.name.split(' ')[0]}</div>
-                  <div style={{ fontSize: 12.5, opacity: 0.85 }}>{r.role ? `${r.role} · ` : ''}{r.company}</div>
+          {/* The offer wall — a corkboard of real students (different people from the grid below) */}
+          <div className="lp-board" data-reveal style={{ transitionDelay: '0.1s' }} aria-label="Students placed through Beyond Campus">
+            <div className="lp-board-title lp-hand">the offer wall ✦</div>
+            {heroPeople.map((r, i) => (
+              <Link key={r.slug} href="/results" className={`lp-polaroid lp-polaroid-${i}`} onClick={cta('hero_face', 'hero')}>
+                <span className="lp-pin" />
+                <div className="lp-polaroid-img">
+                  <Image src={r.photo!} alt={r.name} width={360} height={360} quality={80} priority={i < 2} />
+                </div>
+                <div className="lp-polaroid-cap">
+                  <span className="lp-hand" style={{ fontSize: 22 }}>{firstName(r.name)}</span>
+                  <span>{r.role ? `${r.role} · ` : ''}<b>{r.company}</b></span>
                 </div>
               </Link>
             ))}
-            <div className="lp-sticker">✓ placed<br />off-campus</div>
+            <div className="lp-sticky lp-sticky-yellow lp-board-note1">
+              <span className="lp-hand" style={{ fontSize: 26, lineHeight: 1 }}>25+ replies</span>
+              <span style={{ fontSize: 12.5 }}>in the first 2 weeks, for most students</span>
+            </div>
+            <div className="lp-sticky lp-sticky-pink lp-board-note2">
+              <span className="lp-hand" style={{ fontSize: 24, lineHeight: 1.05 }}>offer in<br />12 days 🎉</span>
+            </div>
           </div>
         </div>
 
-        <div className="lp-wrap" style={{ marginTop: 56 }}>
-          <div className="lp-mini" style={{ textAlign: 'center', marginBottom: 18 }}>Our students got shortlisted at</div>
+        <div className="lp-wrap" style={{ marginTop: 64 }}>
+          <div className="lp-hand" style={{ textAlign: 'center', fontSize: 24, marginBottom: 14 }}>our students got shortlisted at ↓</div>
           <div className="lp-logos" data-reveal>
             {COMPANY_LOGOS.map(c => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={c.name} src={c.src} alt={c.name} title={c.name} style={{ height: Math.round(c.h * 1.2) }} />
+              <img key={c.name} src={c.src} alt={c.name} title={c.name} style={{ height: Math.round(c.h * 1.15) }} />
             ))}
           </div>
         </div>
       </header>
 
-      {/* ── 01 RESULTS ── */}
+      {/* ── RESULTS ── */}
       <section id="results" className="lp-section">
         <div className="lp-wrap">
-          <Label no="01">The receipts</Label>
+          <Label>the receipts</Label>
           <div className="lp-head">
-            <h2 className="lp-h2" data-reveal>Real names. Real offers.<br /><span className="lp-accent-text">No referrals.</span></h2>
-            <Link href="/results" className="lp-link lp-link-strong" onClick={cta('see_all_results', 'receipts')}>See all placements →</Link>
+            <h2 className="lp-h2" data-reveal>real names. real offers. <span className="lp-hl">zero referrals.</span></h2>
+            <Link href="/results" className="lp-link" onClick={cta('see_all_results', 'receipts')}>see every placement →</Link>
           </div>
           <div className="lp-results">
-            {RESULTS.slice(0, 6).map((r, i) => (
+            {grid.map((r, i) => (
               <div key={r.slug} className="lp-result" data-reveal style={{ transitionDelay: `${(i % 3) * 0.06}s` }}>
-                <div className="lp-result-photo">
-                  {r.photo
-                    ? <Image src={r.photo} alt={r.name} width={400} height={300} quality={80} />
-                    : <div className="lp-initials">{initials(r.name)}</div>}
-                  <span className="lp-pill lp-pill-accent lp-result-badge">✓ {r.badge || `Placed${r.daysToOffer ? ` in ${r.daysToOffer} days` : ''}`}</span>
-                </div>
-                <div style={{ padding: '16px 18px 18px' }}>
-                  <div className="lp-display" style={{ fontSize: 19 }}>{r.name}</div>
-                  {r.college && <div className="lp-muted" style={{ fontSize: 12.5 }}>{r.college}</div>}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-                    {r.companyLogo
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={r.companyLogo} alt={r.company} className="lp-ink-logo" style={{ height: Math.round((r.logoH || 20) * 0.75) }} />
-                      : <b>{r.company}</b>}
-                    {r.role && <span style={{ fontSize: 13.5, fontWeight: 600 }}>{r.role}</span>}
+                <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                  <div className="lp-polaroid-sm"><Photo src={r.photo} alt={r.name} size={84} /></div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="lp-display" style={{ fontSize: 20 }}>{r.name}</div>
+                    {r.college && <div className="lp-muted" style={{ fontSize: 12.5 }}>{r.college}</div>}
+                    <span className="lp-pill lp-pill-green" style={{ marginTop: 8 }}>✓ {(r.badge || `placed${r.daysToOffer ? ` in ${r.daysToOffer} days` : ''}`).toLowerCase()}</span>
                   </div>
-                  {r.alsoOffers && <div className="lp-muted" style={{ fontSize: 12.5, marginTop: 6 }}>Also offered: {r.alsoOffers}</div>}
-                  {r.quote && <p style={{ fontSize: 14, lineHeight: 1.6, marginTop: 10 }}>&ldquo;{r.quote.length > 140 ? `${r.quote.slice(0, 137).trimEnd()}…` : r.quote}&rdquo;</p>}
                 </div>
+                <div className="lp-result-co">
+                  {r.companyLogo
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={r.companyLogo} alt={r.company} className="lp-ink-logo" style={{ height: Math.round((r.logoH || 20) * 0.75) }} />
+                    : <b>{r.company}</b>}
+                  {r.role && <span style={{ fontSize: 13.5, fontWeight: 600 }}>{r.role}</span>}
+                </div>
+                {r.alsoOffers && <div className="lp-muted" style={{ fontSize: 12.5, marginTop: 6 }}>also offered: {r.alsoOffers}</div>}
+                {r.quote && <p className="lp-result-quote">&ldquo;{r.quote.length > 150 ? `${r.quote.slice(0, 147).trimEnd()}…` : r.quote}&rdquo;</p>}
               </div>
             ))}
           </div>
+
+          {strip.length > 0 && (
+            <div className="lp-strip" data-reveal>
+              <span className="lp-hand" style={{ fontSize: 22, flexShrink: 0 }}>+ more on the wall →</span>
+              <div className="lp-strip-row">
+                {strip.slice(0, 8).map(r => (
+                  <Link key={r.slug} href="/results" className="lp-strip-item" title={`${r.name} · ${r.company}`}>
+                    <Photo src={r.photo} alt={r.name} size={40} />
+                    <span><b>{firstName(r.name)}</b><br />{r.company}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* ── 02 THE PROBLEM ── */}
+      {/* ── THE PROBLEM ── */}
       <section className="lp-section lp-section-alt">
         <div className="lp-wrap">
-          <Label no="02">The math nobody shows you</Label>
-          <h2 className="lp-h2" data-reveal style={{ maxWidth: 760 }}>
-            You&apos;re not failing. You&apos;re playing a game <span className="lp-accent-text">designed for someone else.</span>
+          <Label>the math nobody shows you</Label>
+          <h2 className="lp-h2" data-reveal style={{ maxWidth: 820 }}>
+            you&apos;re not failing. you&apos;re playing a game <span className="lp-hl">designed for someone else.</span>
           </h2>
-          <div className="lp-odds">
+          <div className="lp-notes">
             {[
-              { n: '50:1', k: 'applications per reply', t: 'The off-campus default when you apply like everyone else.' },
-              { n: '0', k: 'recruiters who tell you why', t: 'Your resume gets ignored and nobody tells you why. Silence is the only feedback.' },
-              { n: '6 mo', k: 'spent guessing', t: 'Rewriting the resume, watching videos, applying into the void, with nothing moving.' },
+              { n: '50 : 1', k: 'applications per reply', t: 'the off-campus default when you apply like everyone else.', c: 'yellow', r: -2.2 },
+              { n: '0', k: 'recruiters who tell you why', t: 'your resume gets ignored. silence is the only feedback.', c: 'pink', r: 1.6 },
+              { n: '6 months', k: 'spent guessing', t: 'rewriting, watching videos, applying into the void.', c: 'blue', r: -1.1 },
             ].map((o, i) => (
-              <div key={o.n} className="lp-odd" data-reveal style={{ transitionDelay: `${i * 0.06}s` }}>
-                <div className="lp-big">{o.n}</div>
-                <div style={{ fontWeight: 700, fontSize: 15, margin: '4px 0 8px' }}>{o.k}</div>
-                <p className="lp-muted" style={{ fontSize: 14.5, lineHeight: 1.6 }}>{o.t}</p>
+              <div key={o.n} className={`lp-sticky lp-sticky-${o.c} lp-note`} data-reveal style={{ transitionDelay: `${i * 0.07}s`, ['--tilt' as string]: `${o.r}deg` }}>
+                <span className="lp-tape" style={{ left: '50%', marginLeft: -40, top: -12 }} />
+                <div className="lp-hand" style={{ fontSize: 'clamp(46px, 5vw, 62px)', lineHeight: 1 }}>{o.n}</div>
+                <div style={{ fontWeight: 700, fontSize: 16, margin: '8px 0 6px' }}>{o.k}</div>
+                <p style={{ fontSize: 14.5, lineHeight: 1.55, opacity: 0.75 }}>{o.t}</p>
               </div>
             ))}
           </div>
           <p className="lp-pull" data-reveal>
-            This isn&apos;t a talent problem. It&apos;s a distribution problem: your work never reaches a human who can say yes.
-            <b> That&apos;s the part we fix.</b>
+            it isn&apos;t a talent problem. it&apos;s a <i>distribution</i> problem: your work never reaches a human who can say yes.
+            <span className="lp-hand" style={{ display: 'block', fontSize: 30, color: 'var(--accent)', marginTop: 8 }}>that&apos;s the part we fix ↓</span>
           </p>
         </div>
       </section>
 
-      {/* ── 03 HOW IT WORKS ── */}
+      {/* ── HOW IT WORKS — the road from day 1 to the offer letter ── */}
       <section className="lp-section">
         <div className="lp-wrap">
-          <Label no="03">How it works</Label>
-          <h2 className="lp-h2" data-reveal>Same effort. <span className="lp-accent-text">Different system.</span></h2>
-          <div className="lp-steps">
+          <Label>how it works</Label>
+          <h2 className="lp-h2" data-reveal style={{ textAlign: 'center', margin: '0 auto' }}>from day 1 to <span className="lp-hl">offer letter</span></h2>
+          <div className="lp-road">
+            <svg className="lp-road-line" viewBox="0 0 200 1000" preserveAspectRatio="none" aria-hidden>
+              <path d="M100 0 C 170 120, 30 230, 100 350 S 170 590, 100 700 S 30 900, 100 1000" stroke="var(--road)" strokeWidth="26" fill="none" strokeLinecap="round" />
+              <path d="M100 0 C 170 120, 30 230, 100 350 S 170 590, 100 700 S 30 900, 100 1000" stroke="var(--ink)" strokeWidth="2.5" strokeDasharray="2 12" fill="none" strokeLinecap="round" opacity="0.6" />
+            </svg>
+            <div className="lp-road-start lp-hand">day 1</div>
             {STEPS.map((s, i) => (
-              <div key={s.no} className="lp-step" data-reveal style={{ transitionDelay: `${i * 0.06}s` }}>
-                <div className="lp-step-no">{s.no}</div>
-                <div className="lp-display" style={{ fontSize: 22, margin: '14px 0 8px' }}>{s.title}</div>
-                <p className="lp-muted" style={{ fontSize: 14.5, lineHeight: 1.6 }}>{s.text}</p>
+              <div key={s.no} className={`lp-stop${i % 2 ? ' right' : ''}`} data-reveal>
+                <div className="lp-stop-icon">{['🔍', '✍️', '📨', '🤝'][i]}<span>{i + 1}</span></div>
+                <div className="lp-stop-text">
+                  <div className="lp-display" style={{ fontSize: 28 }}>{s.title.toLowerCase()}</div>
+                  <p className="lp-muted" style={{ fontSize: 16, lineHeight: 1.6, marginTop: 6 }}>{s.text}</p>
+                </div>
               </div>
             ))}
+            <div className="lp-road-end"><span style={{ fontSize: 30 }}>🏁</span><span className="lp-hand" style={{ fontSize: 26 }}>offer letter</span></div>
           </div>
           <div className="lp-stats" data-reveal>
             <div><div className="lp-big">12 days</div><div className="lp-muted">fastest offer so far</div></div>
             <div><div className="lp-big">300+</div><div className="lp-muted">students across 50+ colleges</div></div>
-            <div><div className="lp-big">25+</div><div className="lp-muted">replies in the first 2 weeks, for most students</div></div>
+            <div><div className="lp-big">25+</div><div className="lp-muted">replies in the first 2 weeks, for most</div></div>
             <div><div className="lp-big">100%</div><div className="lp-muted">live sessions, never recorded</div></div>
           </div>
         </div>
       </section>
 
-      {/* ── 04 MENTORS ── */}
+      {/* ── MENTORS ── */}
       <section id="mentors" className="lp-section lp-section-alt">
         <div className="lp-wrap">
-          <Label no="04">The mentors</Label>
+          <Label>the mentors</Label>
           <div className="lp-head">
-            <h2 className="lp-h2" data-reveal>Mentors who&apos;ve <span className="lp-accent-text">done it themselves.</span></h2>
+            <h2 className="lp-h2" data-reveal>mentors who&apos;ve <span className="lp-hl">done it themselves</span></h2>
             <p className="lp-muted" data-reveal style={{ maxWidth: 380, fontSize: 15.5, lineHeight: 1.6 }}>
               No professors, no career coaches who&apos;ve never applied. Pick the one whose story looks most like yours.
             </p>
@@ -567,109 +627,103 @@ export default function Home() {
           <div className="lp-mentors">
             {MENTORS.map((m, i) => <MentorCard key={m.name} m={m} i={i} />)}
           </div>
-          <p className="lp-quote" data-reveal>&ldquo;We built this because the system wasn&apos;t built for us. Now it&apos;s built for you.&rdquo;</p>
+          <p className="lp-quote" data-reveal>
+            <span className="lp-hand" style={{ fontSize: 'clamp(28px, 3.4vw, 40px)' }}>&ldquo;we built this because the system wasn&apos;t built for us. now it&apos;s built for you.&rdquo;</span>
+            <span className="lp-muted" style={{ display: 'block', fontSize: 14, marginTop: 8 }}>Anirudh &amp; Sanya, co-founders</span>
+          </p>
         </div>
       </section>
 
-      {/* ── 05 PROGRAMS ── */}
+      {/* ── PROGRAMS ── */}
       <section id="programs" className="lp-section">
         <div className="lp-wrap">
-          <Label no="05">Work with us</Label>
+          <Label>work with us</Label>
           <div className="lp-head">
-            <h2 className="lp-h2" data-reveal>Two ways to <span className="lp-accent-text">work with us.</span></h2>
+            <h2 className="lp-h2" data-reveal>two ways to <span className="lp-hl">work with us</span></h2>
             <p className="lp-muted" data-reveal style={{ maxWidth: 380, fontSize: 15.5, lineHeight: 1.6 }}>
-              Both are live, with real mentors. One-time payment, no subscriptions. Batches stay small so every resume gets a weekly human review.
+              Both are live, with real mentors. One-time payment, no subscriptions. Small batches, so every resume gets a weekly human review.
             </p>
           </div>
 
           <div className="lp-programs">
-            <div className="lp-program" data-reveal>
-              <div className="lp-mini">Internship Cohort · 4 weeks</div>
-              <div className="lp-display" style={{ fontSize: 30, margin: '6px 0 8px' }}>Internship Cohort</div>
+            <div className="lp-program" data-reveal style={{ ['--tilt' as string]: '-0.8deg' }}>
+              <div className="lp-hand" style={{ fontSize: 22, color: 'var(--ink2)' }}>4 weeks, live</div>
+              <div className="lp-display" style={{ fontSize: 32, margin: '2px 0 8px' }}>internship cohort</div>
               <p className="lp-muted" style={{ fontSize: 15, lineHeight: 1.6 }}>A 4-week live program to land your first off-campus internship in consulting, finance, or startups.</p>
               <ul className="lp-list">
                 {['Weekly live sessions with your mentor', 'Resume and LinkedIn profile review', 'Cold email templates and targeting strategy', 'Target company list for your goals', 'Interview preparation and mock rounds'].map(f => <li key={f}>{f}</li>)}
               </ul>
-              <a href="/summer" className="lp-btn lp-btn-outline" style={{ width: '100%', justifyContent: 'center' }} onClick={cta('internship_cohort', 'programs')}>Explore Internship Cohort →</a>
+              <a href="/summer" className="lp-btn lp-btn-outline" style={{ width: '100%', justifyContent: 'center' }} onClick={cta('internship_cohort', 'programs')}>explore internship cohort →</a>
             </div>
-            <div className="lp-program lp-program-feature" data-reveal style={{ transitionDelay: '0.08s' }}>
-              <span className="lp-pill lp-pill-accent" style={{ position: 'absolute', top: 18, right: 18 }}>Most popular</span>
-              <div className="lp-mini" style={{ color: 'rgba(255,255,255,0.6)' }}>Placement Cohort · until placed</div>
-              <div className="lp-display" style={{ fontSize: 30, margin: '6px 0 8px' }}>Placement Cohort</div>
-              <p style={{ fontSize: 15, lineHeight: 1.6, opacity: 0.75 }}>An extended program with weekly accountability, live sessions, and mentor support until you&apos;re placed.</p>
+            <div className="lp-program lp-program-feature" data-reveal style={{ transitionDelay: '0.08s', ['--tilt' as string]: '0.8deg' }}>
+              <div className="lp-badge-burst lp-hand">most<br />popular!</div>
+              <div className="lp-hand" style={{ fontSize: 22, color: 'var(--accent)' }}>until you&apos;re placed</div>
+              <div className="lp-display" style={{ fontSize: 32, margin: '2px 0 8px' }}>placement cohort</div>
+              <p className="lp-muted" style={{ fontSize: 15, lineHeight: 1.6 }}>An extended program with weekly accountability, live sessions, and mentor support until you&apos;re placed.</p>
               <ul className="lp-list">
                 {['Everything in the Internship Cohort', 'Company-specific targeting and prep', 'Resume and LinkedIn reviewed every week', 'Direct introductions at target companies', 'Support until you have an offer', 'Longer mentorship engagement'].map(f => <li key={f}>{f}</li>)}
               </ul>
-              <a href="/cohort" className="lp-btn lp-btn-accent" style={{ width: '100%', justifyContent: 'center' }} onClick={cta('placement_cohort', 'programs')}>Explore Placement Cohort →</a>
+              <a href="/cohort" className="lp-btn lp-btn-accent" style={{ width: '100%', justifyContent: 'center' }} onClick={cta('placement_cohort', 'programs')}>explore placement cohort →</a>
             </div>
           </div>
 
-          <p className="lp-muted" data-reveal style={{ textAlign: 'center', fontSize: 14.5, lineHeight: 1.7, marginTop: 26 }}>
-            Not sure which fits?{' '}
-            <button onClick={() => openPopup('Strategy Session', 'programs')} className="lp-link lp-link-strong">Talk to us free</button>
+          <p className="lp-muted" data-reveal style={{ textAlign: 'center', fontSize: 15, lineHeight: 1.7, marginTop: 30 }}>
+            not sure which fits?{' '}
+            <button onClick={() => openPopup('Strategy Session', 'programs')} className="lp-link">talk to us free</button>
             {' '}or{' '}
-            <a href="/book" onClick={cta('strategy_session', 'programs')} className="lp-link lp-link-strong">book a 1:1 strategy call, ₹549</a>
+            <a href="/book" onClick={cta('strategy_session', 'programs')} className="lp-link">book a 1:1 strategy call, ₹549</a>
             {' '}(fully credited toward your cohort if you join within 30 days).
           </p>
 
           <div className="lp-compare" data-reveal>
             <table>
               <thead>
-                <tr>
-                  <th />
-                  <th>Watching YouTube</th>
-                  <th className="bc">Beyond Campus</th>
-                  <th>Pre-recorded courses</th>
-                </tr>
+                <tr><th /><th>watching YouTube</th><th className="bc">Beyond Campus</th><th>pre-recorded courses</th></tr>
               </thead>
               <tbody>
                 {COMPARE.map(r => (
-                  <tr key={r.label}>
-                    <td className="lbl">{r.label}</td>
-                    <td>{r.yt}</td>
-                    <td className="bc">{r.bc}</td>
-                    <td>{r.c}</td>
-                  </tr>
+                  <tr key={r.label}><td className="lbl">{r.label}</td><td>{r.yt}</td><td className="bc">{r.bc}</td><td>{r.c}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="lp-muted" style={{ textAlign: 'center', fontSize: 12.5, marginTop: 10 }}>* Free to watch. Not free to spend 6 months figuring it out alone.</p>
+          <p className="lp-muted" style={{ textAlign: 'center', fontSize: 12.5, marginTop: 10 }}>* free to watch. not free to spend 6 months figuring it out alone.</p>
         </div>
       </section>
 
-      {/* ── 06 FREE TOOLS ── */}
+      {/* ── FREE TOOLS ── */}
       <section className="lp-section lp-section-alt">
         <div className="lp-wrap">
-          <Label no="06">The free arsenal</Label>
+          <Label>the free arsenal</Label>
           <div className="lp-head">
-            <h2 className="lp-h2" data-reveal>Don&apos;t trust us yet? <span className="lp-accent-text">Smart.</span><br />Start with the free stuff.</h2>
-            <a href="/free" className="lp-link lp-link-strong">See all free resources →</a>
+            <h2 className="lp-h2" data-reveal>don&apos;t trust us yet? <span className="lp-hl">smart.</span><br />start with the free stuff.</h2>
+            <a href="/free" className="lp-link">see all free resources →</a>
           </div>
           <div className="lp-tools">
             {FREE_TOOLS.map((t, i) => (
               <a key={t.href} href={t.href} className={`lp-tool${i === 0 ? ' lp-tool-feature' : ''}`} data-reveal style={{ transitionDelay: `${(i % 4) * 0.04}s` }} onClick={cta(t.title, 'free_tools')}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 24 }}>{t.icon}</span>
-                  <span className={`lp-pill ${i === 0 ? 'lp-pill-accent' : 'lp-pill-soft'}`}>{t.tag}</span>
+                  <span className="lp-tool-icon">{t.icon}</span>
+                  <span className={`lp-pill ${i === 0 ? 'lp-pill-accent' : 'lp-pill-soft'}`}>{t.tag.toLowerCase()}</span>
                 </div>
-                <div className="lp-display" style={{ fontSize: 18, margin: '14px 0 6px' }}>{t.title}</div>
-                <p style={{ fontSize: 14, lineHeight: 1.55, opacity: 0.7 }}>{t.desc}</p>
-                <span className="lp-tool-go">Open →</span>
+                <div className="lp-display" style={{ fontSize: i === 0 ? 28 : 19, margin: '14px 0 6px' }}>{t.title}</div>
+                <p style={{ fontSize: 14, lineHeight: 1.55, opacity: 0.75 }}>{t.desc}</p>
+                {i === 0 && <div className="lp-hand" style={{ fontSize: 24, marginTop: 14, color: 'var(--accent)' }}>avg score: 51/100 😬</div>}
+                <span className="lp-tool-go">open →</span>
               </a>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── 07 FAQ ── */}
+      {/* ── FAQ ── */}
       <section className="lp-section">
         <div className="lp-wrap lp-faq-grid">
           <div>
-            <Label no="07">Questions we always get</Label>
-            <h2 className="lp-h2" data-reveal>Asked and <span className="lp-accent-text">answered.</span></h2>
-            <p className="lp-muted" style={{ fontSize: 15, lineHeight: 1.6, marginTop: 14 }}>
-              Still unsure? <button onClick={() => openPopup('Strategy Session', 'faq')} className="lp-link lp-link-strong">Book a free 15-min call</button>.
+            <Label>questions we always get</Label>
+            <h2 className="lp-h2" data-reveal>asked &amp; <span className="lp-hl">answered</span></h2>
+            <p className="lp-muted" style={{ fontSize: 15, lineHeight: 1.6, marginTop: 16 }}>
+              still unsure? <button onClick={() => openPopup('Strategy Session', 'faq')} className="lp-link">book a free 15-min call</button>
             </p>
           </div>
           <div className="lp-faq">
@@ -687,20 +741,22 @@ export default function Home() {
 
       {/* ── FINAL CTA ── */}
       <section className="lp-final">
-        <div className="lp-wrap" style={{ textAlign: 'center' }}>
-          <h2 className="lp-h2" data-reveal style={{ color: 'var(--paper)', maxWidth: 760, margin: '0 auto' }}>
-            Your next offer is one email away from <mark>being sent.</mark>
+        <div className="lp-wrap" style={{ textAlign: 'center', position: 'relative' }}>
+          <Star size={34} color="var(--yellow)" style={{ position: 'absolute', left: '8%', top: -10 }} />
+          <Star size={22} color="var(--pink)" style={{ position: 'absolute', right: '10%', top: 30 }} />
+          <h2 className="lp-h2" data-reveal style={{ maxWidth: 800, margin: '0 auto' }}>
+            your next offer is one email away from <span className="lp-hl">being sent.</span>
           </h2>
-          <p data-reveal style={{ fontSize: 17, lineHeight: 1.65, maxWidth: 540, margin: '18px auto 32px', opacity: 0.75 }}>
+          <p data-reveal style={{ fontSize: 17, lineHeight: 1.65, maxWidth: 540, margin: '18px auto 32px', opacity: 0.8 }}>
             Most students who follow the system see 25+ cold email replies in their first 2 weeks. Yours could start this week.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }} data-reveal>
-            <a href="/cohort" className="lp-btn lp-btn-accent lp-btn-lg" onClick={cta('placement_cohort', 'final_cta')}>Explore Placement Cohort →</a>
-            <a href="/resources/resume-roast" className="lp-btn lp-btn-ghost-light lp-btn-lg" onClick={cta('roast', 'final_cta')}>Not ready? Free resume roast</a>
+            <a href="/cohort" className="lp-btn lp-btn-accent lp-btn-lg" onClick={cta('placement_cohort', 'final_cta')}>explore placement cohort →</a>
+            <a href="/resources/resume-roast" className="lp-btn lp-btn-outline lp-btn-lg" onClick={cta('roast', 'final_cta')}>not ready? free resume roast</a>
           </div>
-          <button onClick={() => openPopup('Strategy Session', 'final_cta')} className="lp-link" style={{ color: 'rgba(246,242,234,0.6)', marginTop: 20 }}>
-            Not sure which fits? Free 15-min call →
-          </button>
+          <div style={{ marginTop: 18 }}>
+            <button onClick={() => openPopup('Strategy Session', 'final_cta')} className="lp-link">not sure which fits? free 15-min call →</button>
+          </div>
         </div>
       </section>
 
@@ -709,12 +765,12 @@ export default function Home() {
         <div className="lp-wrap">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 28, flexWrap: 'wrap' }}>
             <div>
-              <div className="lp-logo" style={{ color: 'var(--paper)', fontSize: 24 }}>beyond campus<span>.</span></div>
-              <p style={{ fontSize: 14, opacity: 0.55, marginTop: 8, maxWidth: 320, lineHeight: 1.6 }}>Off-campus careers for non-tech students. Breaking campus barriers since 2026.</p>
+              <div className="lp-logo" style={{ fontSize: 26 }}>beyond<span>campus</span></div>
+              <p className="lp-hand" style={{ fontSize: 22, opacity: 0.8, marginTop: 4 }}>breaking campus barriers since 2026</p>
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <a href="/summer" className="lp-btn lp-btn-ghost-light" onClick={cta('internship_cohort', 'footer')}>Internship Cohort</a>
-              <a href="/cohort" className="lp-btn lp-btn-accent" onClick={cta('placement_cohort', 'footer')}>Placement Cohort →</a>
+              <a href="/summer" className="lp-btn lp-btn-outline-light" onClick={cta('internship_cohort', 'footer')}>internship cohort</a>
+              <a href="/cohort" className="lp-btn lp-btn-accent" onClick={cta('placement_cohort', 'footer')}>placement cohort →</a>
             </div>
           </div>
           <div className="lp-footer-links">
@@ -729,7 +785,7 @@ export default function Home() {
               { label: 'Student Results', href: '/results' },
             ].map(l => <a key={l.href} href={l.href}>{l.label}</a>)}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingTop: 20, borderTop: '1px solid rgba(246,242,234,0.12)', fontSize: 13, opacity: 0.5 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingTop: 20, borderTop: '1px solid rgba(255,250,240,0.15)', fontSize: 13, opacity: 0.55 }}>
             <span>© {new Date().getFullYear()} Beyond Campus. All rights reserved.</span>
             <span>beyond-campus.in</span>
           </div>
@@ -741,215 +797,270 @@ export default function Home() {
 
 const LP_CSS = `
   .lp {
-    --paper:#F6F2EA; --paper2:#EEE7DA; --card:#FFFCF6; --ink:#16130F; --ink2:#5A5348; --line:rgba(22,19,15,0.12);
-    --accent:#FF5A1F; --accent-soft:#FFE2D4; --display:var(--font-display), 'Schibsted Grotesk', system-ui, sans-serif;
-    --body:var(--font-body), 'Instrument Sans', system-ui, sans-serif; --mono:var(--font-geist-mono), ui-monospace, monospace;
-    background:var(--paper); color:var(--ink); font-family:var(--body); overflow-x:clip; -webkit-font-smoothing:antialiased;
+    --cream:#FFF8EC; --cream2:#FCEFD9; --card:#FFFDF8; --ink:#1F1A15; --ink2:#5F564B; --line:rgba(31,26,21,0.14);
+    --accent:#F2602B; --accent-soft:#FFE1D1; --yellow:#FFE36E; --pink:#FFC9D6; --blue:#CFE6FF; --green:#D8F2C9; --road:#F6E3BF;
+    --display:var(--font-display), 'Fraunces', Georgia, serif; --hand:var(--font-hand), 'Caveat', cursive;
+    --body:var(--font-body), 'Instrument Sans', system-ui, sans-serif;
+    background:var(--cream); color:var(--ink); font-family:var(--body); overflow-x:clip; -webkit-font-smoothing:antialiased;
   }
   .lp *, .lp *::before, .lp *::after { box-sizing:border-box; margin:0; padding:0; }
   html { scroll-behavior:smooth; }
   .lp a { color:inherit; text-decoration:none; }
-  .lp ::selection { background:var(--accent); color:#fff; }
+  .lp ::selection { background:var(--yellow); color:var(--ink); }
   .lp-wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
   .lp-muted { color:var(--ink2); }
-  .lp-display { font-family:var(--display); font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
-  .lp-accent-text { color:var(--accent); }
+  .lp-display { font-family:var(--display); font-weight:700; font-variation-settings:'SOFT' 100, 'WONK' 1, 'opsz' 72; letter-spacing:-0.015em; line-height:1.1; }
+  .lp-hand { font-family:var(--hand); font-weight:600; }
 
-  [data-reveal] { opacity:0; transform:translateY(18px); transition:opacity .6s cubic-bezier(.2,.6,.2,1), transform .6s cubic-bezier(.2,.6,.2,1); }
-  [data-reveal].in { opacity:1; transform:none; }
-  @media (prefers-reduced-motion: reduce) { [data-reveal] { opacity:1; transform:none; transition:none; } }
+  [data-reveal] { opacity:0; transform:translateY(16px) rotate(var(--tilt, 0deg)); transition:opacity .6s cubic-bezier(.2,.6,.2,1), transform .6s cubic-bezier(.2,.6,.2,1); }
+  [data-reveal].in { opacity:1; transform:rotate(var(--tilt, 0deg)); }
+  @media (prefers-reduced-motion: reduce) { [data-reveal] { opacity:1; transform:rotate(var(--tilt, 0deg)); transition:none; } }
 
-  /* nav */
-  .lp-nav { position:fixed; top:0; left:0; right:0; z-index:100; transition:background .25s, border-color .25s; border-bottom:1px solid transparent; }
-  .lp-nav.scrolled { background:rgba(246,242,234,0.9); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-color:var(--line); }
-  .lp-nav-in { max-width:1180px; margin:0 auto; padding:16px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  .lp-logo { font-family:var(--display); font-weight:900; font-size:21px; letter-spacing:-0.04em; color:var(--ink); white-space:nowrap; }
-  .lp-logo span { color:var(--accent); }
-  .lp-nav-links { display:flex; align-items:center; gap:24px; font-size:14.5px; font-weight:600; }
+  /* nav — floating rounded bar */
+  .lp-nav { position:fixed; top:12px; left:0; right:0; z-index:100; padding:0 16px; }
+  .lp-nav-in { max-width:1140px; margin:0 auto; padding:10px 12px 10px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+    background:rgba(255,253,248,0.92); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:2px solid var(--ink); border-radius:18px; transition:box-shadow .2s; }
+  .lp-nav.scrolled .lp-nav-in { box-shadow:4px 4px 0 var(--ink); }
+  .lp-logo { font-family:var(--display); font-weight:800; font-variation-settings:'SOFT' 100, 'WONK' 1; font-size:22px; letter-spacing:-0.02em; color:var(--ink); white-space:nowrap; }
+  .lp-logo span { color:var(--accent); font-style:italic; margin-left:2px; }
+  .lp-nav-links { display:flex; align-items:center; gap:22px; font-size:15px; font-weight:600; }
   .lp-nav-links > a:not(.lp-btn):hover { color:var(--accent); }
+  .show-xs { display:none; }
   @media (max-width:900px) { .hide-sm { display:none; } .lp-nav-links { gap:14px; } }
-  @media (max-width:420px) { .hide-xs { display:none; } }
+  @media (max-width:560px) { .hide-xs { display:none !important; } .show-xs { display:inline; } .lp-nav-in { padding:10px 16px; } }
 
   /* buttons + links */
-  .lp-btn { display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:12px; font-weight:700; font-size:15px; font-family:var(--body);
-    cursor:pointer; border:1.5px solid transparent; transition:transform .15s, background .15s, box-shadow .15s; white-space:nowrap; }
-  .lp-btn:hover { transform:translateY(-1px); }
-  .lp-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
-  .lp-btn-sm { padding:9px 15px; font-size:14px; border-radius:10px; }
+  .lp-btn { display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:100px; font-weight:700; font-size:15px; font-family:var(--body);
+    cursor:pointer; border:2px solid var(--ink); transition:transform .15s, box-shadow .15s, background .15s; white-space:nowrap; }
+  .lp-btn:hover { transform:translate(-2px,-2px); box-shadow:3px 3px 0 var(--ink); }
+  .lp-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:none; }
+  .lp-btn-sm { padding:9px 16px; font-size:14px; }
   .lp-btn-lg { padding:16px 28px; font-size:16px; }
-  .lp-btn-ink { background:var(--ink); color:var(--paper) !important; }
-  .lp-btn-ink:hover { box-shadow:3px 3px 0 var(--accent); }
   .lp-btn-accent { background:var(--accent); color:#fff !important; }
-  .lp-btn-accent:hover:not(:disabled) { box-shadow:3px 3px 0 var(--ink); }
-  .lp-btn-outline { background:transparent; border-color:var(--ink); color:var(--ink); }
-  .lp-btn-outline:hover { background:var(--ink); color:var(--paper) !important; }
-  .lp-btn-ghost-light { background:transparent; border-color:rgba(246,242,234,0.35); color:var(--paper) !important; }
-  .lp-btn-ghost-light:hover { border-color:var(--paper); }
-  .lp-link { background:none; border:none; font:inherit; color:var(--ink); cursor:pointer; font-weight:600; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1.5px; }
+  .lp-btn-outline { background:var(--card); color:var(--ink); }
+  .lp-btn-outline-light { background:transparent; color:var(--cream) !important; border-color:rgba(255,248,236,0.5); }
+  .lp-btn-outline-light:hover { box-shadow:3px 3px 0 var(--accent); }
+  .lp-link { background:none; border:none; font:inherit; color:var(--ink); cursor:pointer; font-weight:700;
+    text-decoration:underline; text-decoration-color:var(--accent); text-decoration-thickness:2.5px; text-underline-offset:5px; }
   .lp-link:hover { color:var(--accent); }
-  .lp-link-strong { font-weight:700; text-decoration-color:var(--accent); }
 
   /* pills, labels */
-  .lp-pill { display:inline-block; font-size:11px; font-weight:700; padding:4px 10px; border-radius:100px; white-space:nowrap; letter-spacing:.01em; }
+  .lp-pill { display:inline-block; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:100px; white-space:nowrap; border:1.5px solid var(--ink); }
   .lp-pill-accent { background:var(--accent); color:#fff; }
-  .lp-pill-ink { background:var(--ink); color:var(--paper); }
-  .lp-pill-soft { background:var(--paper2); color:var(--ink2); }
-  .lp-mini { font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink2); margin-bottom:10px; }
-  .lp-label { display:flex; align-items:center; gap:14px; font-family:var(--mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink2); margin-bottom:22px; }
-  .lp-label-no { color:var(--accent); font-weight:600; }
-  .lp-label-rule { width:44px; height:1.5px; background:var(--ink); opacity:.3; }
+  .lp-pill-ink { background:var(--ink); color:var(--cream); }
+  .lp-pill-soft { background:var(--cream2); color:var(--ink); }
+  .lp-pill-green { background:var(--green); color:var(--ink); }
+  .lp-mini { font-size:12px; font-weight:700; color:var(--ink2); margin-bottom:8px; }
+  .lp-label { display:inline-flex; align-items:center; gap:8px; font-family:var(--hand); font-weight:700; font-size:26px; color:var(--accent); margin-bottom:10px; transform:rotate(-1.5deg); }
 
   /* type */
-  .lp-h1 { font-family:var(--display); font-weight:900; font-size:clamp(40px, 5.3vw, 72px); line-height:1; letter-spacing:-0.045em; margin:18px 0 22px; }
-  .lp-h1 mark, .lp-final mark { background:none; color:inherit; background-image:linear-gradient(var(--accent), var(--accent)); background-repeat:no-repeat;
-    background-size:100% 0.16em; background-position:0 90%; padding:0 2px; }
-  .lp-h2 { font-family:var(--display); font-weight:800; font-size:clamp(32px, 4.4vw, 54px); line-height:1.04; letter-spacing:-0.035em; }
-  .lp-lead { font-size:clamp(17px, 1.6vw, 19.5px); line-height:1.6; color:var(--ink2); max-width:560px; }
-  .lp-big { font-family:var(--display); font-weight:900; font-size:clamp(40px, 5vw, 60px); line-height:1; letter-spacing:-0.04em; }
+  .lp-h1 { font-family:var(--display); font-weight:800; font-variation-settings:'SOFT' 100, 'WONK' 1, 'opsz' 144; font-size:clamp(44px, 5.8vw, 80px); line-height:1.02; letter-spacing:-0.03em; margin:20px 0 6px; }
+  .lp-h2 { font-family:var(--display); font-weight:800; font-variation-settings:'SOFT' 100, 'WONK' 1, 'opsz' 144; font-size:clamp(34px, 4.4vw, 56px); line-height:1.06; letter-spacing:-0.025em; }
+  .lp-hl { background:linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 92%, transparent 92%); padding:0 4px; margin:0 -4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .lp-lead { font-size:clamp(17px, 1.5vw, 19px); line-height:1.6; color:var(--ink2); max-width:540px; margin-top:14px; }
+  .lp-big { font-family:var(--display); font-weight:800; font-variation-settings:'SOFT' 100, 'WONK' 1; font-size:clamp(38px, 4.4vw, 54px); line-height:1; letter-spacing:-0.02em; }
 
   /* hero */
-  .lp-hero { padding:128px 0 72px; }
-  .lp-hero-grid { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 0.9fr); gap:56px; align-items:center; }
-  @media (max-width:960px) { .lp-hero-grid { grid-template-columns:1fr; gap:40px; } }
-  .lp-eyebrow { display:inline-flex; align-items:center; gap:10px; padding:7px 14px; border:1px solid var(--line); border-radius:100px; background:var(--card); font-size:13px; font-weight:600; }
-  .lp-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
-  .lp-roast { margin-top:28px; max-width:560px; background:var(--card); border:1.5px solid var(--ink); border-radius:18px; padding:18px; box-shadow:6px 6px 0 var(--ink); }
-  .lp-drop { border:1.5px dashed rgba(22,19,15,0.35); border-radius:12px; padding:20px 16px; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; cursor:pointer; transition:background .15s, border-color .15s; font-size:15px; }
+  .lp-hero { padding:130px 0 70px; background:
+      radial-gradient(900px 420px at 85% 10%, rgba(255,227,110,0.35), transparent 70%),
+      radial-gradient(700px 400px at 0% 100%, rgba(207,230,255,0.55), transparent 70%), var(--cream); }
+  .lp-hero-grid { display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 0.95fr); gap:48px; align-items:center; }
+  @media (max-width:980px) { .lp-hero-grid { grid-template-columns:1fr; gap:40px; } }
+  .lp-eyebrow { display:inline-flex; align-items:center; gap:10px; padding:7px 15px; border:2px solid var(--ink); border-radius:100px; background:var(--card); font-size:13.5px; font-weight:700; }
+  .lp-dot { width:9px; height:9px; border-radius:50%; background:var(--accent); }
+  .lp-hand-note { display:flex; align-items:flex-start; gap:6px; font-family:var(--hand); font-weight:600; font-size:24px; line-height:1.1; color:var(--ink2); margin:6px 0 0 40px; }
+  .lp-roast { position:relative; margin-top:26px; max-width:540px; background:var(--card); border:2px solid var(--ink); border-radius:20px; padding:20px; box-shadow:6px 6px 0 var(--ink); }
+  .lp-tape { position:absolute; top:-12px; width:80px; height:24px; background:rgba(255,227,110,0.8); border:1px solid rgba(31,26,21,0.08); }
+  .lp-drop { border:2px dashed rgba(31,26,21,0.4); border-radius:14px; padding:18px 14px; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; cursor:pointer; transition:background .15s, border-color .15s; font-size:15px; }
   .lp-drop:hover, .lp-drop.over { border-color:var(--accent); background:var(--accent-soft); }
-  .lp-input { flex:1 1 220px; min-width:0; padding:12px 14px; border-radius:10px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:14.5px; color:var(--ink); outline:none; }
+  .lp-input { flex:1 1 220px; min-width:0; padding:12px 14px; border-radius:12px; border:2px solid var(--line); background:#fff; font:inherit; font-size:14.5px; color:var(--ink); outline:none; }
   .lp-input:focus { border-color:var(--ink); }
   .lp-error { margin-top:10px; padding:9px 12px; border-radius:10px; background:#FDE7E7; color:#9F1C1C; font-size:13.5px; font-weight:600; }
   .lp-spin { width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; display:inline-block; animation:lpspin .8s linear infinite; }
   @keyframes lpspin { to { transform:rotate(360deg); } }
-  .lp-hero-links { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:22px; }
+  .lp-hero-links { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:24px; }
 
-  .lp-faces { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  .lp-face { position:relative; display:block; border-radius:18px; overflow:hidden; border:1.5px solid var(--ink); background:var(--paper2); aspect-ratio:4/5; box-shadow:5px 5px 0 var(--ink); transition:transform .2s; }
-  .lp-face:hover { transform:translate(-2px,-2px); }
-  .lp-face img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(0.95); }
-  .lp-face-1, .lp-face-3 { transform:translateY(28px); }
-  .lp-face-1:hover, .lp-face-3:hover { transform:translate(-2px, 26px); }
-  .lp-face-tag { position:absolute; left:10px; right:10px; bottom:10px; padding:9px 11px; border-radius:11px; background:rgba(246,242,234,0.94); color:var(--ink); line-height:1.3; }
-  .lp-sticker { position:absolute; top:-18px; right:-10px; width:96px; height:96px; border-radius:50%; background:var(--accent); color:#fff; font-family:var(--display); font-weight:800;
-    font-size:13.5px; line-height:1.15; display:flex; align-items:center; justify-content:center; text-align:center; transform:rotate(12deg); box-shadow:3px 3px 0 var(--ink); }
-  @media (max-width:560px) { .lp-faces { gap:10px; } .lp-face-tag { font-size:12px; padding:7px 9px; } .lp-sticker { width:76px; height:76px; font-size:11.5px; right:-4px; } }
+  /* the offer wall (corkboard) */
+  .lp-board { position:relative; height:640px; border-radius:26px; border:2px solid var(--ink); box-shadow:8px 8px 0 var(--ink);
+    background:#E2B97F radial-gradient(rgba(120,72,24,0.22) 1.2px, transparent 1.4px) 0 0/14px 14px; }
+  .lp-board-title { position:absolute; top:16px; left:22px; font-size:30px; color:var(--ink); background:var(--card); padding:2px 14px; border:2px solid var(--ink); border-radius:10px; transform:rotate(-2deg); z-index:5; }
+  .lp-polaroid { position:absolute; width:40%; background:#fff; padding:10px 10px 12px; border-radius:6px; box-shadow:0 10px 22px -8px rgba(31,26,21,0.5); transition:transform .2s; z-index:2; }
+  .lp-polaroid:hover { z-index:6; }
+  .lp-polaroid-0 { top:78px; left:6%; transform:rotate(-5deg); }
+  .lp-polaroid-1 { top:58px; right:6%; transform:rotate(4deg); }
+  .lp-polaroid-2 { top:338px; left:30%; transform:rotate(-1.5deg); z-index:3; }
+  .lp-polaroid-0:hover { transform:rotate(-2deg) scale(1.03); }
+  .lp-polaroid-1:hover { transform:rotate(1deg) scale(1.03); }
+  .lp-polaroid-2:hover { transform:rotate(0deg) scale(1.03); }
+  .lp-polaroid-img { aspect-ratio:1/1; overflow:hidden; border-radius:3px; background:var(--cream2); }
+  .lp-polaroid-img img { width:100%; height:100%; object-fit:cover; object-position:center 30%; display:block; }
+  .lp-polaroid-cap { display:flex; flex-direction:column; padding-top:8px; font-size:12.5px; line-height:1.3; min-height:52px; }
+  .lp-pin { position:absolute; top:-8px; left:50%; margin-left:-9px; width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #ff9a7a, var(--accent) 60%, #b33a12);
+    box-shadow:0 3px 4px rgba(0,0,0,0.3); z-index:3; }
+  .lp-sticky { padding:16px 16px 18px; border:1.5px solid rgba(31,26,21,0.18); box-shadow:0 12px 20px -10px rgba(31,26,21,0.45); border-radius:3px; position:relative; }
+  .lp-sticky-yellow { background:var(--yellow); }
+  .lp-sticky-pink { background:var(--pink); }
+  .lp-sticky-blue { background:var(--blue); }
+  .lp-board-note1 { position:absolute; right:4%; bottom:40px; width:25%; transform:rotate(4deg); display:flex; flex-direction:column; gap:4px; z-index:4; }
+  .lp-board-note2 { position:absolute; left:4%; bottom:56px; width:23%; transform:rotate(-6deg); z-index:4; }
+  @media (max-width:560px) {
+    .lp-board { height:560px; }
+    .lp-board-title { font-size:24px; top:12px; left:14px; }
+    .lp-polaroid { width:44%; padding:7px 7px 9px; }
+    .lp-polaroid-0 { top:64px; left:4%; }
+    .lp-polaroid-1 { top:50px; right:4%; }
+    .lp-polaroid-2 { top:300px; left:28%; }
+    .lp-polaroid-cap { font-size:11.5px; min-height:44px; }
+    .lp-polaroid-cap .lp-hand { font-size:19px !important; }
+    .lp-board-note1 { width:27%; right:2%; bottom:26px; padding:9px; }
+    .lp-board-note1 .lp-hand { font-size:19px !important; }
+    .lp-board-note1 span:last-child { font-size:10.5px !important; }
+    .lp-board-note2 { width:25%; left:2%; bottom:40px; padding:9px; }
+    .lp-board-note2 .lp-hand { font-size:18px !important; }
+    .lp-hand-note { font-size:21px; margin-left:20px; }
+  }
 
-  .lp-logos { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:20px 38px; max-width:1040px; margin:0 auto; }
-  .lp-logos img, .lp-ink-logo { filter:brightness(0); opacity:.55; width:auto; max-width:130px; object-fit:contain; transition:opacity .2s; }
-  .lp-logos img:hover { opacity:.95; }
-  @media (max-width:560px) { .lp-logos { gap:14px 24px; } .lp-logos img { max-width:92px; transform:scale(.85); } }
+  .lp-logos { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:20px 36px; max-width:1060px; margin:0 auto; }
+  .lp-logos img, .lp-ink-logo { filter:brightness(0); opacity:.6; width:auto; max-width:130px; object-fit:contain; }
+  .lp-logos img:hover { opacity:1; }
+  @media (max-width:560px) { .lp-logos { gap:14px 22px; } .lp-logos img { max-width:90px; transform:scale(.85); } }
 
   /* sections */
-  .lp-section { padding:104px 0; border-top:1px solid var(--line); }
-  .lp-section-alt { background:var(--paper2); }
+  .lp-section { padding:100px 0; }
+  .lp-section-alt { background:var(--cream2); border-top:2px dashed rgba(31,26,21,0.15); border-bottom:2px dashed rgba(31,26,21,0.15); }
   .lp-head { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; margin-bottom:44px; }
-  @media (max-width:640px) { .lp-section { padding:72px 0; } }
+  @media (max-width:640px) { .lp-section { padding:70px 0; } }
+
+  /* photos — always square, always fitted */
+  .lp-ph { display:block; border-radius:12px; object-fit:cover; object-position:center 30%; flex-shrink:0; background:var(--cream2); }
+  .lp-ph-empty { display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:800; color:var(--ink2); }
+  .lp-polaroid-sm { background:#fff; padding:5px 5px 9px; border-radius:6px; border:1.5px solid var(--ink); transform:rotate(-3deg); flex-shrink:0; box-shadow:3px 3px 0 var(--ink); }
+  .lp-polaroid-sm .lp-ph { border-radius:3px; }
 
   /* results */
-  .lp-results { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
-  @media (max-width:960px) { .lp-results { grid-template-columns:repeat(2, 1fr); } }
-  @media (max-width:600px) { .lp-results { grid-template-columns:1fr; } }
-  .lp-result { background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; transition:transform .2s, box-shadow .2s; }
-  .lp-result:hover { transform:translateY(-3px); box-shadow:0 14px 34px -18px rgba(22,19,15,0.35); }
-  .lp-result-photo { position:relative; aspect-ratio:4/3; background:var(--paper2); }
-  .lp-result-photo img { width:100%; height:100%; object-fit:cover; object-position:center 25%; display:block; }
-  .lp-result-badge { position:absolute; left:12px; top:12px; }
-  .lp-initials { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:900; font-size:54px; color:var(--ink2); }
+  .lp-results { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
+  @media (max-width:980px) { .lp-results { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:620px) { .lp-results { grid-template-columns:1fr; } }
+  .lp-result { background:var(--card); border:2px solid var(--ink); border-radius:20px; padding:20px; transition:transform .15s, box-shadow .15s; }
+  .lp-result:hover { transform:translate(-2px,-2px); box-shadow:5px 5px 0 var(--ink); }
+  .lp-result-co { display:flex; align-items:center; gap:10px; margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--line); flex-wrap:wrap; }
+  .lp-result-quote { font-family:var(--hand); font-weight:500; font-size:20px; line-height:1.25; margin-top:12px; color:var(--ink); }
+  .lp-strip { display:flex; align-items:center; gap:18px; margin-top:28px; padding:14px 18px; border:2px dashed rgba(31,26,21,0.3); border-radius:18px; flex-wrap:wrap; }
+  .lp-strip-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .lp-strip-item { display:flex; align-items:center; gap:8px; padding:5px 12px 5px 5px; background:var(--card); border:1.5px solid var(--ink); border-radius:100px; font-size:12px; line-height:1.2; }
+  .lp-strip-item .lp-ph { border-radius:50%; }
 
-  /* problem */
-  .lp-odds { display:grid; grid-template-columns:repeat(3, 1fr); gap:0; margin-top:44px; border-top:1.5px solid var(--ink); }
-  .lp-odd { padding:28px 28px 8px 0; }
-  .lp-odd + .lp-odd { padding-left:28px; border-left:1px solid var(--line); }
-  @media (max-width:820px) { .lp-odds { grid-template-columns:1fr; } .lp-odd + .lp-odd { padding-left:0; border-left:none; border-top:1px solid var(--line); } }
-  .lp-pull { margin-top:44px; font-family:var(--display); font-weight:600; font-size:clamp(20px, 2.4vw, 27px); line-height:1.4; max-width:820px; letter-spacing:-0.015em; padding-left:20px; border-left:4px solid var(--accent); }
+  /* problem — sticky notes */
+  .lp-notes { display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; margin-top:52px; }
+  @media (max-width:860px) { .lp-notes { grid-template-columns:1fr; max-width:420px; } }
+  .lp-note { padding:28px 24px 26px; min-height:230px; }
+  .lp-pull { margin-top:56px; font-family:var(--display); font-weight:600; font-variation-settings:'SOFT' 100, 'opsz' 48; font-size:clamp(21px, 2.4vw, 28px); line-height:1.4; max-width:840px; }
 
-  /* steps */
-  .lp-steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-top:44px; }
-  @media (max-width:960px) { .lp-steps { grid-template-columns:repeat(2, 1fr); } }
-  @media (max-width:560px) { .lp-steps { grid-template-columns:1fr; } }
-  .lp-step { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:24px; }
-  .lp-step-no { width:42px; height:42px; border-radius:12px; background:var(--ink); color:var(--paper); font-family:var(--mono); font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:center; }
-  .lp-step:nth-child(4) .lp-step-no { background:var(--accent); }
-  .lp-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:24px; margin-top:44px; padding-top:32px; border-top:1.5px solid var(--ink); }
+  /* road */
+  .lp-road { position:relative; max-width:980px; margin:40px auto 0; padding:56px 0 64px; }
+  .lp-road-line { position:absolute; left:50%; top:20px; bottom:40px; width:200px; height:calc(100% - 60px); transform:translateX(-50%); }
+  .lp-road-start { position:relative; text-align:center; font-size:26px; margin-bottom:24px; }
+  .lp-road-end { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:10px; }
+  .lp-stop { position:relative; display:grid; grid-template-columns:1fr 92px 1fr; align-items:center; gap:28px; margin:22px 0 54px; }
+  .lp-stop-icon { grid-column:2; position:relative; width:84px; height:84px; margin:0 auto; border-radius:22px; background:var(--card); border:2px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+    display:flex; align-items:center; justify-content:center; font-size:34px; transform:rotate(-4deg); }
+  .lp-stop-icon span { position:absolute; top:-10px; right:-10px; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid var(--ink); }
+  .lp-stop-text { grid-column:1; grid-row:1; text-align:right; }
+  .lp-stop.right .lp-stop-text { grid-column:3; text-align:left; }
+  .lp-stop.right .lp-stop-icon { transform:rotate(4deg); }
+  @media (max-width:760px) {
+    .lp-road-line { left:46px; transform:none; width:80px; }
+    .lp-road-start, .lp-road-end { text-align:left; align-items:flex-start; padding-left:40px; }
+    .lp-stop { grid-template-columns:84px 1fr; gap:18px; }
+    .lp-stop-icon, .lp-stop.right .lp-stop-icon { grid-column:1; width:72px; height:72px; font-size:28px; }
+    .lp-stop-text, .lp-stop.right .lp-stop-text { grid-column:2; grid-row:1; text-align:left; }
+  }
+  .lp-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; margin-top:20px; }
+  .lp-stats > div { background:var(--card); border:2px solid var(--ink); border-radius:18px; padding:20px; }
+  .lp-stats > div:nth-child(odd) { transform:rotate(-1deg); }
+  .lp-stats > div:nth-child(even) { transform:rotate(1deg); }
   .lp-stats .lp-muted { font-size:14px; margin-top:6px; line-height:1.45; }
   @media (max-width:820px) { .lp-stats { grid-template-columns:1fr 1fr; } }
 
   /* mentors */
-  .lp-mentors { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .lp-mentors { display:grid; grid-template-columns:repeat(3, 1fr); gap:22px; }
   @media (max-width:1020px) { .lp-mentors { grid-template-columns:repeat(2, 1fr); } }
   @media (max-width:660px) { .lp-mentors { grid-template-columns:1fr; } }
-  .lp-mentor { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:24px; display:flex; flex-direction:column; }
-  .lp-mentor-photo { width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--ink); flex-shrink:0; }
-  .lp-mentor-name { font-family:var(--display); font-weight:800; font-size:19px; letter-spacing:-0.02em; }
+  .lp-mentor { background:var(--card); border:2px solid var(--ink); border-radius:20px; padding:22px; display:flex; flex-direction:column; box-shadow:5px 5px 0 var(--ink); }
+  .lp-mentor-name { font-family:var(--display); font-weight:800; font-variation-settings:'SOFT' 100, 'WONK' 1; font-size:20px; }
   .lp-li { display:inline-flex; color:var(--ink2); }
   .lp-li:hover { color:var(--accent); }
-  .lp-mentor-hook { font-family:var(--display); font-weight:700; font-size:19px; line-height:1.3; letter-spacing:-0.015em; margin:20px 0 10px; }
-  .lp-mentor-hook span { color:var(--accent); }
+  .lp-mentor-hook { font-family:var(--display); font-weight:700; font-variation-settings:'SOFT' 100, 'opsz' 36; font-size:20px; line-height:1.3; margin:18px 0 8px; }
+  .lp-mentor-hook span { background:linear-gradient(transparent 58%, var(--yellow) 58%); }
   .lp-chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .lp-chips span { padding:4px 11px; border-radius:100px; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:var(--paper); }
-  .lp-chips span.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
-  .lp-box { padding:13px 14px; border-radius:14px; background:var(--paper); border:1px solid var(--line); }
-  .lp-tracker { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--paper); }
+  .lp-chips span { padding:4px 11px; border-radius:100px; font-size:12.5px; font-weight:600; border:1.5px solid var(--line); background:var(--cream); }
+  .lp-chips span.on { background:var(--ink); color:var(--cream); border-color:var(--ink); }
+  .lp-box { padding:12px 14px; border-radius:14px; background:var(--cream); border:1.5px solid var(--line); }
+  .lp-tracker { border:1.5px solid var(--line); border-radius:14px; overflow:hidden; background:var(--cream); }
   .lp-tracker > div { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; font-size:13px; font-weight:600; }
-  .lp-tracker > div + div { border-top:1px solid var(--line); }
-  .lp-talk { margin-top:auto; padding:13px 15px; border-radius:14px; background:var(--accent-soft); font-size:14px; line-height:1.55; }
-  .lp-talk b { display:block; font-family:var(--display); font-size:14px; margin-bottom:2px; }
-  .lp-quote { text-align:center; font-family:var(--display); font-weight:700; font-size:clamp(21px, 2.8vw, 30px); letter-spacing:-0.02em; line-height:1.35; max-width:720px; margin:64px auto 0; }
+  .lp-tracker > div + div { border-top:1.5px dashed var(--line); }
+  .lp-talk { margin-top:auto; padding:12px 14px; border-radius:14px; background:var(--yellow); border:1.5px solid rgba(31,26,21,0.15); font-size:14px; line-height:1.5; transform:rotate(-0.6deg); }
+  .lp-talk .lp-hand { display:block; font-size:22px; line-height:1; margin-bottom:2px; }
+  .lp-quote { text-align:center; max-width:780px; margin:70px auto 0; line-height:1.2; }
 
   /* programs */
-  .lp-programs { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .lp-programs { display:grid; grid-template-columns:1fr 1fr; gap:26px; }
   @media (max-width:820px) { .lp-programs { grid-template-columns:1fr; } }
-  .lp-program { position:relative; background:var(--card); border:1.5px solid var(--ink); border-radius:22px; padding:30px; display:flex; flex-direction:column; }
-  .lp-program-feature { background:var(--ink); color:var(--paper); box-shadow:7px 7px 0 var(--accent); }
-  .lp-list { list-style:none; display:flex; flex-direction:column; gap:10px; margin:22px 0 26px; font-size:15px; }
-  .lp-list li { position:relative; padding-left:26px; line-height:1.45; }
-  .lp-list li::before { content:'✓'; position:absolute; left:0; top:0; color:var(--accent); font-weight:900; }
+  .lp-program { position:relative; background:var(--card); border:2px solid var(--ink); border-radius:24px; padding:30px; display:flex; flex-direction:column; box-shadow:6px 6px 0 var(--ink); }
+  .lp-program-feature { background:#FFF3E9; box-shadow:8px 8px 0 var(--accent); }
+  .lp-badge-burst { position:absolute; top:-26px; right:-14px; width:92px; height:92px; border-radius:50%; background:var(--yellow); border:2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center; text-align:center; font-size:21px; line-height:0.95; transform:rotate(12deg); }
+  .lp-list { list-style:none; display:flex; flex-direction:column; gap:10px; margin:20px 0 26px; font-size:15px; }
+  .lp-list li { position:relative; padding-left:28px; line-height:1.45; }
+  .lp-list li::before { content:'✓'; position:absolute; left:0; top:-1px; width:20px; height:20px; border-radius:50%; background:var(--green); border:1.5px solid var(--ink); font-size:11px; font-weight:900; display:flex; align-items:center; justify-content:center; }
   .lp-program .lp-btn { margin-top:auto; }
-  .lp-compare { margin-top:44px; overflow-x:auto; border:1px solid var(--line); border-radius:18px; background:var(--card); }
+  .lp-compare { margin-top:44px; overflow-x:auto; border:2px solid var(--ink); border-radius:20px; background:var(--card); }
   .lp-compare table { width:100%; min-width:720px; border-collapse:collapse; font-size:14px; }
-  .lp-compare th, .lp-compare td { padding:15px 16px; text-align:center; border-bottom:1px solid var(--line); }
+  .lp-compare th, .lp-compare td { padding:15px 16px; text-align:center; border-bottom:1.5px dashed var(--line); }
   .lp-compare tr:last-child td { border-bottom:none; }
-  .lp-compare th { font-family:var(--display); font-weight:700; font-size:15px; color:var(--ink2); }
+  .lp-compare th { font-family:var(--display); font-weight:700; font-size:16px; color:var(--ink2); }
   .lp-compare .lbl { text-align:left; font-weight:700; }
-  .lp-compare .bc { background:var(--accent-soft); color:var(--ink); font-weight:700; }
+  .lp-compare .bc { background:#FFF3E9; color:var(--ink); font-weight:700; }
   .lp-compare th.bc { background:var(--accent); color:#fff; }
 
   /* tools */
-  .lp-tools { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  .lp-tools { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; }
   @media (max-width:1020px) { .lp-tools { grid-template-columns:repeat(3, 1fr); } }
   @media (max-width:760px) { .lp-tools { grid-template-columns:repeat(2, 1fr); } }
   @media (max-width:480px) { .lp-tools { grid-template-columns:1fr; } }
-  .lp-tool { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; display:flex; flex-direction:column; transition:transform .15s, border-color .15s, box-shadow .15s; }
-  .lp-tool:hover { transform:translate(-2px,-2px); border-color:var(--ink); box-shadow:4px 4px 0 var(--ink); }
-  .lp a.lp-tool-feature { grid-row:span 2; background:var(--ink); color:var(--paper); border-color:var(--ink); }
-  .lp a.lp-tool-feature:hover { box-shadow:4px 4px 0 var(--accent); }
-  .lp-tool-feature .lp-display { font-size:26px !important; }
-  .lp-tool-go { margin-top:auto; padding-top:14px; font-weight:700; font-size:14px; color:var(--accent); }
-  @media (max-width:480px) { .lp-tool-feature { grid-row:auto; } }
+  .lp-tool { background:var(--card); border:2px solid var(--ink); border-radius:18px; padding:18px; display:flex; flex-direction:column; transition:transform .15s, box-shadow .15s; }
+  .lp-tool:hover { transform:translate(-2px,-2px) rotate(-0.5deg); box-shadow:5px 5px 0 var(--ink); }
+  .lp-tool-icon { width:44px; height:44px; border-radius:12px; background:var(--cream2); border:1.5px solid var(--ink); display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .lp a.lp-tool-feature { grid-row:span 2; background:var(--yellow); }
+  .lp-tool-go { margin-top:auto; padding-top:14px; font-weight:800; font-size:14px; color:var(--accent); }
+  @media (max-width:480px) { .lp a.lp-tool-feature { grid-row:auto; } }
 
   /* faq */
   .lp-faq-grid { display:grid; grid-template-columns:minmax(0, 0.8fr) minmax(0, 1.2fr); gap:56px; }
   @media (max-width:860px) { .lp-faq-grid { grid-template-columns:1fr; gap:28px; } }
-  .lp-faq { border-top:1.5px solid var(--ink); }
-  .lp-faq-item { border-bottom:1px solid var(--line); }
-  .lp-faq-item button { width:100%; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; background:none; border:none; cursor:pointer;
-    font:inherit; font-size:16.5px; font-weight:700; text-align:left; color:var(--ink); }
-  .lp-faq-plus { font-size:24px; line-height:1; color:var(--accent); transition:transform .25s; flex-shrink:0; }
-  .lp-faq-item.open .lp-faq-plus { transform:rotate(45deg); }
+  .lp-faq { display:flex; flex-direction:column; gap:10px; }
+  .lp-faq-item { background:var(--card); border:2px solid var(--ink); border-radius:16px; overflow:hidden; transition:box-shadow .15s; }
+  .lp-faq-item.open { box-shadow:4px 4px 0 var(--ink); }
+  .lp-faq-item button { width:100%; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:17px 20px; background:none; border:none; cursor:pointer;
+    font:inherit; font-size:16px; font-weight:700; text-align:left; color:var(--ink); }
+  .lp-faq-plus { width:30px; height:30px; border-radius:50%; border:2px solid var(--ink); display:flex; align-items:center; justify-content:center; font-size:20px; line-height:1;
+    transition:transform .25s, background .2s; flex-shrink:0; }
+  .lp-faq-item.open .lp-faq-plus { transform:rotate(45deg); background:var(--yellow); }
   .lp-faq-a { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
   .lp-faq-item.open .lp-faq-a { grid-template-rows:1fr; }
-  .lp-faq-a p { overflow:hidden; color:var(--ink2); font-size:15.5px; line-height:1.7; }
-  .lp-faq-item.open .lp-faq-a p { padding-bottom:20px; }
+  .lp-faq-a p { overflow:hidden; color:var(--ink2); font-size:15.5px; line-height:1.7; padding:0 20px; }
+  .lp-faq-item.open .lp-faq-a p { padding-bottom:18px; }
 
   /* final + footer */
-  .lp-final { background:var(--ink); color:var(--paper); padding:110px 0; }
-  .lp-footer { background:var(--ink); color:var(--paper); padding:56px 0 32px; border-top:1px solid rgba(246,242,234,0.12); }
+  .lp-final { padding:110px 0; background:var(--blue); border-top:2px solid var(--ink); }
+  .lp-footer { background:var(--ink); color:var(--cream); padding:56px 0 32px; }
+  .lp-footer .lp-logo { color:var(--cream); }
   .lp-footer-links { display:flex; flex-wrap:wrap; gap:12px 26px; margin:36px 0 28px; font-size:14px; }
-  .lp-footer-links a { opacity:.65; }
+  .lp-footer-links a { opacity:.7; }
   .lp-footer-links a:hover { opacity:1; color:var(--accent); }
 
   /* mobile bottom bar */
   .lp-mbar { display:none; position:fixed; left:0; right:0; bottom:0; z-index:90; padding:10px 16px; gap:12px; align-items:center; justify-content:center;
-    background:rgba(246,242,234,0.96); backdrop-filter:blur(12px); border-top:1px solid var(--line); }
+    background:rgba(255,248,236,0.96); backdrop-filter:blur(12px); border-top:2px solid var(--ink); }
   @media (max-width:768px) { .lp-mbar { display:flex; } .lp-footer { padding-bottom:96px; } }
 `
