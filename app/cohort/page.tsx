@@ -1,335 +1,420 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import LeadCapturePopup from '@/app/components/LeadCapturePopup'
-import { NoiseOverlay } from '@/app/components/SiteChrome'
+import { BrandFaq, BrandFooter, BrandNav, BrandStyles, Label, useReveal } from '@/app/components/brand'
+import { track } from '@/lib/analytics'
+import { RESULTS } from '@/lib/results'
+import { SESSION_TYPES } from '@/lib/sessions-shared'
 import { FAQS } from './faqs'
 import { ENROLL_FORM_URL } from '@/lib/enroll'
 
-const TESTIMONIALS = [
-  {
-    name: 'Sowmya Bhaskaran',
-    role: 'MBA - Business Analytics, Golden Gate University',
-    img: '',
-    text: "I've had an incredible experience with Cohort 1. The level of genuine support, guidance, and encouragement provided throughout the journey is truly rare to find. Thank you for sharing such valuable resources and creating such a supportive learning environment. Wishing you and the entire team all the very best!!",
-  },
-  {
-    name: 'Ayush Shukla',
-    role: 'International Trade & Investment, IAC | DU26',
-    img: 'https://media.licdn.com/dms/image/v2/D5603AQHDTU70u0TiMQ/profile-displayphoto-scale_100_100/B56ZtrmV.CIcAg-/0/1767036773813',
-    text: "Have been in touch with Anirudh for the past 5 months, and the way he hypes me up is just awesome. He has more confidence in me than I have on myself. I highly recommend everyone to go ahead and register for the next cohort. Best of luck Anirudh and Everyone!!",
-  },
-  {
-    name: 'Ayushi Kacholiya',
-    role: 'Cohort 1 Alumna',
-    img: 'https://media.licdn.com/dms/image/v2/D5603AQFimaxueYJ6Jw/profile-displayphoto-scale_100_100/B56Z4OGHHBIkAc-/0/1778352944209',
-    text: "Highly recommend joining the cohort. Sanya and Anirudh's one on one sessions have not just built confidence — their guidance has helped in leaving no doors unopened. They've helped in identifying problems in depth and corrected them through the right resources. Priceless guidance! 🙌",
-  },
-  {
-    name: 'Aman Sharma',
-    role: 'B.Com (H), PGDAV Delhi University',
-    img: 'https://media.licdn.com/dms/image/v2/D5603AQG09ryi4vWwlg/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1714215007950',
-    text: "Anirudh and Sanya bring a wealth of experience and provide incredibly practical advice throughout the process. Would highly recommend this to anyone looking to land off-campus internships or full-time opportunities.",
-  },
-  {
-    name: 'Reesa Kaur',
-    role: 'PepsiCo | Ex-adidas, Economic Times',
-    img: 'https://media.licdn.com/dms/image/v2/D5603AQEhrK_zF18Rsw/profile-displayphoto-scale_100_100/B56Z6LvOPmKwAc-/0/1780460873476',
-    text: "Had an amazing experience with Cohort 1. The depth of guidance here is genuinely hard to find elsewhere. Wishing you all the very best!",
-  },
-  {
-    name: 'Adya Pandey',
-    role: 'LSR | Economics Hons | McKinsey Forward',
-    img: 'https://media.licdn.com/dms/image/v2/D5603AQEEubUS3_Cb3g/profile-displayphoto-scale_100_100/B56Znso5VyJkAc-/0/1760611770938',
-    text: "6 months back, texting Anirudh to just rant about placements and stuff — and here he is with a crazy helpful cohort. Do join guys. All the best! :)",
-  },
-  {
-    name: 'Vanshika Khetan',
-    role: 'Blume Ventures | Ex-KPMG, Adani',
-    img: 'https://media.licdn.com/dms/image/v2/D5603AQE94XfaI4DJQg/profile-displayphoto-scale_100_100/B56Zy5weqyJQAg-/0/1772643021213',
-    text: "Can't ask for a better mentor!! Best hypeman out there :) Do join the cohort guys!",
-  },
-  {
-    name: 'Karthik R H',
-    role: 'Student, Podar International School',
-    img: '',
-    text: "Incredible Cohort 💯 Definitely a worthwhile investment. I have known Anirudh bhaiya for months — he is always on the tips of his toes to help out people. 100% recommend. #BeyondCampus",
-  },
+/*
+  Placement Cohort sales page. Reader: a student who already knows roughly what Beyond Campus is
+  and is deciding whether to apply. Order: what it is + who it's for → proof → is it for me
+  (honest self-selection) → what exactly I get → what each week produces → people → how joining
+  works (removes uncertainty) → objections → act. Primary action: the 2-minute enrolment form.
+  Prices are deliberately not shown (see lib/enroll.ts).
+*/
+
+// What the student walks away with each week (curriculum ids come from SESSION_TYPES).
+const WEEK_OUTCOMES: Record<string, string> = {
+  resume: 'A resume rewritten for the roles you want, line by line.',
+  profiles: 'LinkedIn and Naukri profiles recruiters can actually find.',
+  outreach: 'Your first batch of cold emails and DMs, reviewed before they go out.',
+  targeting: 'A list of 30 to 50 companies and the right people to contact at each.',
+  guesstimate: 'Live guesstimate practice with feedback on your structure.',
+  case: 'A live case interview with feedback, the way firms run them.',
+  mock: 'A mock interview for a real interview call you have landed.',
+  offer: 'Help comparing offers, negotiating and deciding what to accept.',
+}
+
+const INCLUDES = [
+  { big: true, tone: 'blue', title: '8 weekly 1:1s', text: 'With your own mentor, live on video, at times that suit you. Plus group sessions with the cohort.' },
+  { tone: 'ink', title: 'Warm introductions', text: 'Your mentor introduces you to people at target companies where possible.' },
+  { tone: 'green', title: 'Your target list', text: '30 to 50 companies picked for your background, city and goals.' },
+  { tone: 'peach', title: 'Resume rewrite', text: 'Reviewed by a person, every week, until it works.' },
+  { tone: 'lilac', title: '50+ cold email templates', text: 'Plus word-for-word LinkedIn DM scripts for HRs, founders and alumni.' },
+  { tone: 'white', title: 'WhatsApp access', text: 'Message your mentor between sessions, and join the private cohort group.' },
+  { tone: 'white', title: 'Your dashboard', text: 'Track every application, book sessions, tick off action items, prep kits for real interviews.' },
+  { wide: true, tone: 'white', title: 'Lifetime resources', text: 'Every template and guide stays yours, including updates.' },
 ]
 
-const INCLUSIONS = [
-  { icon: '📅', t: '8 Weekly Live Sessions', d: 'Direct mentor access every week — no pre-recorded lectures' },
-  { icon: '📧', t: '50+ Cold Email Templates', d: 'Proven across consulting, finance, Founder\'s Office, and BD' },
-  { icon: '💼', t: 'Resume Rewrite', d: 'ATS-optimized for business roles, reviewed by a human' },
-  { icon: '🔗', t: 'LinkedIn DM Scripts', d: 'Word-for-word messages for HRs, founders, and alumni' },
-  { icon: '🎯', t: 'Personalized Company List', d: '30-50 companies built around your background and city' },
-  { icon: '👥', t: 'Private WhatsApp Community', d: 'Students, alumni, and mentors in one active group' },
-  { icon: '📱', t: 'Direct WhatsApp Support', d: 'Reach your mentor between sessions — no waiting' },
-  { icon: '🔄', t: 'Lifetime Resource Access', d: 'All templates and guides, updated regularly' },
-  { icon: '🤝', t: 'Warm Introductions', d: 'Direct intros to people at your target companies' },
+const FOR_YOU = [
+  'You are in final year or recently graduated, from BBA, BCom, economics or another non-tech course.',
+  "You want consulting, finance, Founder's Office, marketing, operations or BD roles.",
+  "Your college placements don't bring the companies you want.",
+  'You can put in 5 to 6 hours a week on outreach and prep.',
 ]
+const NOT_FOR_YOU = [
+  'You want a guaranteed job. Nobody honest can promise that.',
+  'You want recorded videos to watch at your own pace.',
+  "You aren't willing to send cold emails and talk to strangers.",
+]
+
+const TESTIMONIALS = [
+  { name: 'Ayushi Kacholiya', role: 'Cohort 1 · now at Citi', img: '/results/ayushi-kacholia.webp', text: "Highly recommend joining the cohort. Sanya and Anirudh's one on one sessions have not just built confidence — their guidance has helped in leaving no doors unopened. They've helped in identifying problems in depth and corrected them through the right resources. Priceless guidance!" },
+  { name: 'Ayush Shukla', role: 'International Trade & Investment, IAC', img: '/results/ayush-iac.webp', text: 'Have been in touch with Anirudh for the past 5 months, and the way he hypes me up is just awesome. He has more confidence in me than I have on myself.' },
+  { name: 'Sowmya Bhaskaran', role: 'MBA, Business Analytics, Golden Gate University', img: '', text: 'The level of genuine support, guidance, and encouragement provided throughout the journey is truly rare to find.' },
+  { name: 'Aman Sharma', role: 'B.Com (H), PGDAV, Delhi University', img: '', text: 'Anirudh and Sanya bring a wealth of experience and provide incredibly practical advice throughout the process.' },
+  { name: 'Adya Pandey', role: 'LSR, Economics · McKinsey Forward', img: '/results/adya.webp', text: '6 months back, texting Anirudh to just rant about placements and stuff — and here he is with a crazy helpful cohort. Do join guys. All the best! :)' },
+  { name: 'Karthik R H', role: 'Cohort student', img: '', text: 'Incredible Cohort. Definitely a worthwhile investment. I have known Anirudh bhaiya for months — he is always on the tips of his toes to help out people. 100% recommend.' },
+]
+
+const MENTORS = [
+  { name: 'Sanya Srivastava', photo: '/founders/sanya.png', role: 'FP&A, Palo Alto Networks' },
+  { name: 'Anirudh Agarwal', photo: '/founders/anirudh.png', role: 'Associate Consultant, Aon' },
+  { name: 'Aditya', photo: '/mentors/aditya.webp', role: 'BCG (PPO), IIM Ahmedabad' },
+  { name: 'Aman', photo: '/results/aman.webp', role: 'Financial Ops, S&P Global' },
+  { name: 'Reesa Kaur', photo: '/mentors/reesa.webp', role: "St. Stephen's, ex-PepsiCo" },
+  { name: 'Suhani', photo: '/mentors/suhani.webp', role: 'Brand Marketing, Plum' },
+]
+
+const PROOF_SLUGS = ['karnveer', 'ayushi', 'vyom', 'nida', 'susmita', 'mehul']
+
+const initials = (n: string) => n.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 export default function CohortPage() {
-  const [scrollY, setScrollY] = useState(0)
-  const [showSticky, setShowSticky] = useState(false)
-  const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [popupOpen, setPopupOpen] = useState(false)
-  const heroRef = useRef<HTMLDivElement>(null)
+  useReveal()
 
-  useEffect(() => {
-    const onScroll = () => {
-      setScrollY(window.scrollY)
-      const heroBottom = heroRef.current ? heroRef.current.getBoundingClientRect().bottom : 0
-      setShowSticky(heroBottom < 0)
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  const apply = (where: string) => () => track('cta_click', { cta: 'cohort_apply', location: where })
+  const talk = (where: string) => { track('lead_popup_open', { preselect: 'Placement Cohort', source: `cohort_${where}` }); setPopupOpen(true) }
+  const proof = PROOF_SLUGS.map(s => RESULTS.find(r => r.slug === s)).filter((r): r is (typeof RESULTS)[number] => !!r)
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', fontFamily: 'var(--sans)', minHeight: '100vh', overflowX: 'hidden' }}>
-      <style>{`
-        @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
-        @keyframes shimmer{0%{background-position:-400% center}100%{background-position:400% center}}
-        @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,0.5)}70%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}
-        @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-        @keyframes slideUp{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
-        .grad{background:linear-gradient(135deg,#4F7CFF,#7B61FF,#00D2FF);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 5s linear infinite}
-        .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:16px 36px;border-radius:100px;background:linear-gradient(135deg,#4F7CFF,#7B61FF);color:white;font-weight:800;font-size:16px;cursor:pointer;border:none;font-family:var(--sans);box-shadow:0 0 40px rgba(79,124,255,0.4);transition:all 0.25s;text-decoration:none}
-        .btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 56px rgba(79,124,255,0.55)}
-        .btn-primary:disabled{opacity:0.6;cursor:not-allowed;transform:none}
-        .btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:15px 32px;border-radius:100px;background:transparent;color:rgba(255,255,255,0.8);font-weight:600;font-size:15px;cursor:pointer;border:1.5px solid rgba(255,255,255,0.18);font-family:var(--sans);transition:all 0.25s;text-decoration:none}
-        .btn-outline:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.35);transform:translateY(-1px)}
-        .inc-card{background:#111827;border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:20px;transition:all 0.3s}
-        .inc-card:hover{border-color:rgba(79,124,255,0.35);transform:translateY(-3px)}
-        .faq-item{background:#111827;border:1px solid rgba(255,255,255,0.07);border-radius:14px;overflow:hidden;transition:border-color 0.3s}
-        .faq-item.open{border-color:rgba(79,124,255,0.3)}
-        .faq-btn{width:100%;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;cursor:pointer;text-align:left;gap:14px;color:white;font-family:var(--sans);font-size:14px;font-weight:600;line-height:1.5}
-        .faq-plus{font-size:20px;color:#4F7CFF;flex-shrink:0;transition:transform 0.3s}
-        .faq-plus.open{transform:rotate(45deg)}
-        .faq-body{overflow:hidden;transition:max-height 0.3s ease}
-        .mobile-sticky{position:fixed;bottom:0;left:0;right:0;z-index:200;padding:12px 16px;background:rgba(11,11,15,0.97);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,0.07);animation:slideUp 0.3s ease;display:flex;gap:10px}
-        .tcard{background:#111827;border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px;transition:border-color 0.3s,transform 0.3s}
-        .tcard:hover{border-color:rgba(79,124,255,0.3);transform:translateY(-3px)}
-        .tscroll{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;-ms-overflow-style:none}
-        .tscroll::-webkit-scrollbar{display:none}
-        @media(min-width:769px){.mobile-sticky{display:none!important}.grid-3{grid-template-columns:repeat(3,1fr)!important}.tscroll{display:grid;grid-template-columns:repeat(2,1fr);overflow-x:visible}}
-        @media(max-width:768px){.cta-row{flex-direction:column!important}.tcard{min-width:280px}}
-      `}</style>
+    <main className="bc">
+      <BrandStyles />
+      <style>{CSS}</style>
+      <LeadCapturePopup isOpen={popupOpen} onClose={() => setPopupOpen(false)} preselectedCohort="Placement Cohort" />
 
-      <NoiseOverlay />
-
-      {/* NAV */}
-      <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, padding: scrollY > 40 ? '13px 32px' : '18px 32px', background: scrollY > 40 ? 'rgba(11,11,15,0.92)' : 'transparent', backdropFilter: scrollY > 40 ? 'blur(20px)' : 'none', borderBottom: scrollY > 40 ? '1px solid rgba(255,255,255,0.06)' : 'none', transition: 'all 0.3s', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <a href="/" style={{ fontFamily: 'var(--serif)', fontSize: 20, letterSpacing: -0.5, color: 'white' }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <a href="/book" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>Book Session</a>
-          <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ padding: '9px 22px', fontSize: 13 }}>
-            Enroll Now
-          </a>
-        </div>
-      </nav>
+      <BrandNav
+        links={[{ label: 'Who it’s for', href: '#fit' }, { label: 'What you get', href: '#get' }, { label: 'The 8 weeks', href: '#weeks' }, { label: 'FAQ', href: '#faq' }]}
+        cta={<a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-primary bc-btn-sm" onClick={apply('nav')}>Apply now</a>}
+      />
 
       {/* HERO */}
-      <section ref={heroRef} style={{ minHeight: '88vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '120px 24px 80px', textAlign: 'center', position: 'relative', overflow: 'hidden', animation: 'fadeUp 0.7s ease both' }}>
-        <div style={{ position: 'absolute', width: 800, height: 800, borderRadius: '50%', background: 'radial-gradient(circle,rgba(79,124,255,0.11),transparent 65%)', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', pointerEvents: 'none' }} />
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: 700 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.28)', borderRadius: 100, padding: '7px 16px', fontSize: 13, fontWeight: 700, color: '#4ade80', marginBottom: 26 }}>
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', animation: 'pulse 2s ease-in-out infinite' }} />
-            Enrollment Open · Placement Cohort
+      <header className="bc-hero" style={{ padding: '64px 0 32px' }}>
+        <div className="bc-wrap co-hero">
+          <div>
+            <Label live>Placement Cohort · enrolling now</Label>
+            <h1 className="bc-h1">A mentor until <span className="bc-mark">you&apos;re placed.</span></h1>
+            <p className="bc-lead">
+              8 weekly 1:1s, a resume and target list built for you, and cold outreach you send with your mentor checking it.
+              For BBA, BCom and other non-tech students going off-campus.
+            </p>
+            <div className="bc-cta-row">
+              <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-primary bc-btn-lg" onClick={apply('hero')}>Apply now (2 min) →</a>
+              <button className="bc-btn bc-btn-outline bc-btn-lg" onClick={() => talk('hero')}>Talk to us first</button>
+            </div>
+            <p className="bc-fine">One-time fee, no subscription. We reply on WhatsApp within a day with the fee and next start date.</p>
           </div>
 
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(38px,6vw,66px)', lineHeight: 1.05, letterSpacing: -2, marginBottom: 20 }}>
-            Get Placed in 8 Weeks.<br />
-            <span className="grad">No Campus Required.</span>
-          </h1>
-
-          <p style={{ fontSize: 17, color: 'rgba(255,255,255,0.52)', lineHeight: 1.8, maxWidth: 500, margin: '0 auto 32px' }}>
-            Live sessions, proven outreach strategies, and direct mentor support — built for non-tech students going off-campus.
-          </p>
-
-          <div className="cta-row" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 28 }}>
-            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ fontSize: 17, padding: '17px 40px' }}>
-              Apply to Enroll →
-            </a>
-            <button onClick={() => setPopupOpen(true)} className="btn-outline">
-              Talk to a Mentor First
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', justifyContent: 'center' }}>
-            {['300+ students placed', '50+ colleges', 'Results in 2 weeks'].map((item, i) => (
-              <span key={item} style={{ fontSize: 12, color: 'rgba(255,255,255,0.33)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                {i > 0 && <span style={{ color: 'rgba(255,255,255,0.1)' }}>·</span>}{item}
-              </span>
-            ))}
+          {/* What you get, as you'd see it */}
+          <div className="co-mock" aria-hidden>
+            <div className="co-mock-top">
+              <Image src="/founders/sanya.png" alt="" width={96} height={96} className="co-mock-av" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="bc-muted" style={{ fontSize: 12.5 }}>Your mentor</div>
+                <b>Sanya Srivastava</b>
+              </div>
+              <span className="bc-chip bc-chip-green">Week 4 of 8</span>
+            </div>
+            <div className="co-mock-next">
+              <div>
+                <div className="bc-muted" style={{ fontSize: 12.5 }}>Next 1:1</div>
+                <b>Target list &amp; referrals</b>
+                <div className="bc-muted" style={{ fontSize: 13 }}>Thursday, 7:00 PM</div>
+              </div>
+              <span className="bc-chip bc-chip-blue" style={{ alignSelf: 'center' }}>Join call</span>
+            </div>
+            <div className="co-mock-weeks">
+              {SESSION_TYPES.map(t => (
+                <span key={t.id} className={t.week <= 3 ? 'done' : t.week === 4 ? 'now' : ''}>{t.week <= 3 ? '✓' : t.week}</span>
+              ))}
+            </div>
+            <div className="co-mock-row"><span>Action items</span><b>4 of 5 done</b></div>
+            <div className="co-mock-row"><span>Applications tracked</span><b>38</b></div>
+            <div className="co-mock-row"><span>Replies</span><b style={{ color: 'var(--green)' }}>9</b></div>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* WHAT'S INCLUDED */}
-      <section style={{ padding: '72px 24px', background: 'rgba(255,255,255,0.013)' }}>
-        <div style={{ maxWidth: 1040, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase', color: '#4F7CFF', display: 'block', marginBottom: 10 }}>WHAT'S INCLUDED</span>
-            <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(24px,4vw,38px)', lineHeight: 1.15 }}>Everything you need to get placed</h2>
-          </div>
-          <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
-            {INCLUSIONS.map((inc, i) => (
-              <div key={i} className="inc-card">
-                <div style={{ fontSize: 22, marginBottom: 10 }}>{inc.icon}</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'white', marginBottom: 5 }}>{inc.t}</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', lineHeight: 1.6 }}>{inc.d}</div>
+      {/* PROOF */}
+      <section style={{ padding: '24px 0 40px' }}>
+        <div className="bc-wrap">
+          <p className="co-proof-label">Students from the cohort now work at</p>
+          <div className="co-proof">
+            {proof.map(r => (
+              <div key={r.slug} className="co-proof-item">
+                {r.photo ? <Image src={r.photo} alt={r.name} width={96} height={96} /> : <span>{initials(r.name)}</span>}
+                <div><b>{r.name.split(' ')[0]}</b><div className="bc-muted">{r.company}</div></div>
               </div>
             ))}
           </div>
-          <div style={{ textAlign: 'center', marginTop: 28 }}>
-            <a href="/program" style={{ fontSize: 13, color: '#4F7CFF', fontWeight: 600, textDecoration: 'none', borderBottom: '1px solid rgba(79,124,255,0.35)', paddingBottom: 2 }}>
-              See the full 8-week curriculum →
-            </a>
-          </div>
+          <p className="bc-fine" style={{ textAlign: 'center' }}>300+ students from 50+ colleges · fastest offer in 12 days · <a href="/results" className="bc-textlink">see all results</a></p>
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
-      <section style={{ padding: '72px 24px' }}>
-        <div style={{ maxWidth: 1040, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase', color: '#4F7CFF', display: 'block', marginBottom: 10 }}>WHAT COHORT 1 SAYS</span>
-            <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(24px,4vw,38px)', lineHeight: 1.15 }}>Real words from real students</h2>
-          </div>
-          <div className="tscroll">
-            {TESTIMONIALS.map((t, i) => {
-              const initials = t.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
-              const colors = ['#4F7CFF','#7B61FF','#00D2FF','#22c55e','#f59e0b','#ec4899','#14b8a6','#8b5cf6']
-              const color = colors[i % colors.length]
-              return (
-                <div key={i} className="tcard">
-                  <div style={{ fontSize: 20, color: '#4F7CFF', lineHeight: 1 }}>"</div>
-                  <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.72)', lineHeight: 1.8, margin: 0, flex: 1 }}>{t.text}</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
-                    {t.img ? (
-                      <img src={t.img} alt={t.name} width={40} height={40} style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1.5px solid rgba(255,255,255,0.1)' }} />
-                    ) : (
-                      <div style={{ width: 40, height: 40, borderRadius: '50%', background: color + '22', border: `1.5px solid ${color}55`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color, flexShrink: 0 }}>{initials}</div>
-                    )}
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'white' }}>{t.name}</div>
-                      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>{t.role}</div>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
+      {/* FIT */}
+      <section id="fit" className="bc-section bc-section-tint">
+        <div className="bc-wrap">
+          <Label>Who it’s for</Label>
+          <h2 className="bc-h2">Is this <span className="bc-mark">for you?</span></h2>
+          <p className="bc-body" style={{ marginTop: 14 }}>We keep batches small, so we would rather you know now.</p>
+          <div className="co-fit">
+            <div className="bc-card co-fit-yes" data-reveal>
+              <div className="co-fit-h">It’s for you if</div>
+              <ul>{FOR_YOU.map(t => <li key={t}>{t}</li>)}</ul>
+            </div>
+            <div className="bc-card co-fit-no" data-reveal>
+              <div className="co-fit-h">It’s not for you if</div>
+              <ul>{NOT_FOR_YOU.map(t => <li key={t}>{t}</li>)}</ul>
+            </div>
           </div>
         </div>
       </section>
 
       {/* WHAT YOU GET */}
-      <section style={{ padding: '72px 24px', maxWidth: 560, margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase', color: '#4F7CFF', display: 'block', marginBottom: 10 }}>WHAT YOU GET</span>
-          <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(24px,4vw,38px)', lineHeight: 1.15 }}>Everything in the cohort.</h2>
-        </div>
-
-        <div style={{ background: '#111827', border: '1.5px solid rgba(79,124,255,0.38)', borderRadius: 26, padding: '36px 32px', position: 'relative', boxShadow: '0 0 0 1px rgba(79,124,255,0.1),0 20px 72px rgba(79,124,255,0.16)' }}>
-          <div style={{ position: 'absolute', top: -1, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', borderRadius: '0 0 10px 10px', padding: '5px 18px', fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-            Placement Cohort
-          </div>
-          <div style={{ marginTop: 26 }}>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.28)', marginBottom: 26 }}>8 weeks · Lifetime access to every resource</div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
-              {['8 weekly live sessions', '50+ cold email templates', 'Resume rewrite by a mentor', 'LinkedIn DM scripts', 'Personalized company target list', 'Private WhatsApp community + direct support', 'Lifetime resource access', 'Warm introductions to target companies'].map((f, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, color: 'rgba(255,255,255,0.75)' }}>
-                  <span style={{ color: '#4F7CFF', fontWeight: 700, flexShrink: 0 }}>✓</span>{f}
-                </div>
-              ))}
-            </div>
-
-            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ width: '100%', padding: '17px', fontSize: 16 }}>
-              Apply to Enroll →
-            </a>
-            <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>Takes 2 minutes · We reply on WhatsApp within a day</div>
-            <div style={{ textAlign: 'center', marginTop: 12, padding: '9px 14px', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, fontSize: 12, color: '#6ee7b7', lineHeight: 1.6 }}>
-              Took the ₹549 strategy call in the last 30 days? It&apos;s fully credited toward your cohort seat —
-              just mention it in the form.
-            </div>
-          </div>
-        </div>
-
-        <div style={{ textAlign: 'center', marginTop: 18 }}>
-          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', marginBottom: 10 }}>Not sure if this is right for you?</p>
-          <button onClick={() => setPopupOpen(true)} className="btn-outline" style={{ fontSize: 13, padding: '11px 26px' }}>
-            Talk to a Mentor First — it's free
-          </button>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section style={{ padding: '72px 24px', background: 'rgba(255,255,255,0.013)' }}>
-        <div style={{ maxWidth: 640, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 36 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase', color: '#4F7CFF', display: 'block', marginBottom: 10 }}>FAQ</span>
-            <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(22px,3.5vw,34px)', lineHeight: 1.2 }}>Common questions</h2>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {FAQS.map((faq, i) => (
-              <div key={i} className={`faq-item${openFaq === i ? ' open' : ''}`}>
-                <button className="faq-btn" onClick={() => setOpenFaq(openFaq === i ? null : i)}>
-                  <span style={{ color: openFaq === i ? 'white' : 'rgba(255,255,255,0.78)' }}>{faq.q}</span>
-                  <span className={`faq-plus${openFaq === i ? ' open' : ''}`}>+</span>
-                </button>
-                <div className="faq-body" style={{ maxHeight: openFaq === i ? 200 : 0 }}>
-                  <div style={{ padding: '0 22px 20px', fontSize: 14, color: 'rgba(255,255,255,0.48)', lineHeight: 1.8 }}>{faq.a}</div>
-                </div>
+      <section id="get" className="bc-section">
+        <div className="bc-wrap">
+          <Label>What you get</Label>
+          <h2 className="bc-h2">Everything you need, <span className="bc-mark">nothing to watch.</span></h2>
+          <div className="co-bento">
+            {INCLUDES.map(t => (
+              <div key={t.title} className={`co-tile co-tile-${t.tone}${t.big ? ' big' : ''}${'wide' in t && t.wide ? ' wide' : ''}`} data-reveal>
+                <div className="co-tile-title">{t.title}</div>
+                <p>{t.text}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section style={{ padding: '88px 24px', textAlign: 'center' }}>
-        <div style={{ maxWidth: 520, margin: '0 auto' }}>
-          <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(28px,5vw,46px)', lineHeight: 1.1, letterSpacing: -1.5, marginBottom: 16 }}>
-            Your next offer is one<br />
-            <span className="grad">strategy away.</span>
-          </h2>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.4)', lineHeight: 1.8, marginBottom: 32 }}>
-            Every week without a system is a week someone else is sending the cold email you didn't.
-          </p>
-          <div className="cta-row" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ padding: '17px 40px', fontSize: 16 }}>
-              Apply to Enroll →
-            </a>
-            <button onClick={() => setPopupOpen(true)} className="btn-outline" style={{ padding: '16px 32px', fontSize: 15 }}>
-              Talk to a Mentor First
-            </button>
+      {/* 8 WEEKS */}
+      <section id="weeks" className="bc-section bc-section-tint">
+        <div className="bc-wrap">
+          <Label>The 8 weeks</Label>
+          <h2 className="bc-h2">What you’ll have <span className="bc-mark">each week.</span></h2>
+          <p className="bc-body" style={{ marginTop: 14 }}>One goal per week. Your mentor checks it before you move on.</p>
+          <ol className="co-weeks">
+            {SESSION_TYPES.map(t => (
+              <li key={t.id} className="co-week" data-reveal>
+                <span className="co-week-no">Week {t.week}</span>
+                <span className="co-week-title">{t.label}</span>
+                <span className="bc-muted">{WEEK_OUTCOMES[t.id]}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="co-after" data-reveal>
+            <b>After week 8,</b> your mentor stays with you until you have an offer. Placed students can then help the next batch with referrals at their companies.
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: '24px', textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.18)' }}>
-        © {new Date().getFullYear()} Beyond Campus · <a href="/" style={{ color: 'rgba(255,255,255,0.28)' }}>beyond-campus.in</a>
-      </div>
-
-      {/* MOBILE STICKY */}
-      {showSticky && (
-        <div className="mobile-sticky">
-          <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ flex: 1, padding: '13px', fontSize: 14 }}>
-            Enroll Now
-          </a>
-          <button onClick={() => setPopupOpen(true)} className="btn-outline" style={{ flexShrink: 0, fontSize: 13, padding: '12px 18px', whiteSpace: 'nowrap' }}>
-            Ask a Mentor
-          </button>
+      {/* TESTIMONIALS */}
+      <section className="bc-section">
+        <div className="bc-wrap">
+          <Label>From the cohort</Label>
+          <h2 className="bc-h2">In their <span className="bc-mark">own words.</span></h2>
+          <div className="co-quotes">
+            {TESTIMONIALS.map((t, i) => (
+              <figure key={t.name} className={`co-quote${i < 2 ? ` co-quote-${i === 0 ? 'blue' : 'green'}` : ''}`} data-reveal>
+                <blockquote>&ldquo;{t.text}&rdquo;</blockquote>
+                <figcaption>
+                  {t.img
+                    ? <Image src={t.img} alt={t.name} width={88} height={88} />
+                    : <span className="co-quote-init">{initials(t.name)}</span>}
+                  <span><b>{t.name}</b><br /><span className="bc-muted">{t.role}</span></span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
-      )}
+      </section>
 
-      <LeadCapturePopup isOpen={popupOpen} onClose={() => setPopupOpen(false)} preselectedCohort="Placement Cohort" />
+      {/* MENTORS */}
+      <section className="bc-section bc-section-tint" style={{ paddingTop: 72, paddingBottom: 72 }}>
+        <div className="bc-wrap">
+          <div className="co-mentors-head">
+            <div>
+              <Label>Your mentor</Label>
+              <h2 className="bc-h3" style={{ fontSize: 'clamp(28px, 3.6vw, 44px)' }}>Every mentor got hired off-campus too.</h2>
+            </div>
+            <Link href="/#team" className="bc-textlink">Read their stories →</Link>
+          </div>
+          <div className="co-mentors">
+            {MENTORS.map(m => (
+              <div key={m.name} className="co-mentor">
+                <Image src={m.photo} alt={m.name} width={128} height={128} />
+                <b>{m.name}</b>
+                <span className="bc-muted">{m.role}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW TO JOIN */}
+      <section className="bc-section">
+        <div className="bc-wrap">
+          <Label>How to join</Label>
+          <h2 className="bc-h2">Three steps. <span className="bc-mark">No surprises.</span></h2>
+          <div className="co-steps">
+            {[
+              { n: '1', t: 'Fill the 2-minute form', d: 'Your college, course, target roles and what you have tried so far.' },
+              { n: '2', t: 'We message you within a day', d: 'On WhatsApp, with the fee, the next start date and answers to anything you ask.' },
+              { n: '3', t: 'Pay once and start', d: 'You are matched with your mentor and book your Week 1 session from your dashboard.' },
+            ].map(s => (
+              <div key={s.n} className="bc-card co-step" data-reveal>
+                <span className="co-step-n">{s.n}</span>
+                <div className="bc-h3" style={{ fontSize: 22 }}>{s.t}</div>
+                <p className="bc-muted">{s.d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="co-join" data-reveal>
+            <div>
+              <b>Took the ₹549 strategy session in the last 30 days?</b>
+              <p className="bc-muted" style={{ marginTop: 4 }}>The full amount is credited toward your cohort seat. Mention it in the form.</p>
+            </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-primary" onClick={apply('join')}>Apply now →</a>
+              <button className="bc-btn bc-btn-outline" onClick={() => talk('join')}>Talk to us first</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="bc-section bc-section-tint">
+        <div className="bc-wrap co-faq-grid">
+          <div>
+            <Label>FAQ</Label>
+            <h2 className="bc-h2">Before you <span className="bc-mark">apply.</span></h2>
+            <p className="bc-body" style={{ marginTop: 14 }}>
+              Anything else? <button className="bc-textlink" onClick={() => talk('faq')}>Ask us on a free 15-min call</button>.
+            </p>
+          </div>
+          <BrandFaq items={FAQS} />
+        </div>
+      </section>
+
+      {/* FINAL */}
+      <section className="bc-final">
+        <div className="bc-wrap">
+          <h2 className="bc-final-h">Apply for the <span>next batch.</span></h2>
+          <p style={{ fontSize: 18, lineHeight: 1.6, opacity: 0.85, margin: '18px 0 30px', maxWidth: 560 }}>
+            The form takes 2 minutes. We reply on WhatsApp within a day, and you decide after that.
+          </p>
+          <div className="bc-cta-row">
+            <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-white bc-btn-lg" onClick={apply('final')}>Apply now →</a>
+            <button className="bc-btn bc-btn-ghost bc-btn-lg" onClick={() => talk('final')}>Talk to us first</button>
+          </div>
+        </div>
+      </section>
+
+      <BrandFooter />
+
+      <div className="bc-mbar">
+        <a href={ENROLL_FORM_URL} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-primary" style={{ flex: 1 }} onClick={apply('mobile_bar')}>Apply now</a>
+        <button className="bc-btn bc-btn-outline" onClick={() => talk('mobile_bar')}>Talk to us</button>
+      </div>
     </main>
   )
 }
+
+const CSS = `
+  .co-hero { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 0.85fr); gap:56px; align-items:center; }
+  @media (max-width:940px) { .co-hero { grid-template-columns:1fr; gap:36px; } }
+  .co-mock { background:var(--card); border:1px solid var(--line); border-radius:26px; padding:20px; box-shadow:0 24px 60px -30px rgba(18,18,18,0.35); transform:rotate(1deg); }
+  @media (max-width:940px) { .co-mock { transform:none; max-width:460px; } }
+  .co-mock-top { display:flex; align-items:center; gap:12px; }
+  .co-mock-av { width:48px; height:48px; border-radius:50%; object-fit:cover; object-position:center 20%; }
+  .co-mock-next { display:flex; justify-content:space-between; gap:12px; margin-top:14px; padding:14px 16px; border-radius:16px; background:var(--tint); }
+  .co-mock-weeks { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; margin:16px 0 8px; }
+  .co-mock-weeks span { height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; background:var(--tint); color:var(--ink2); }
+  .co-mock-weeks span.done { background:var(--green); color:#fff; }
+  .co-mock-weeks span.now { background:var(--brand); color:#fff; }
+  .co-mock-row { display:flex; justify-content:space-between; padding:10px 2px; border-top:1px dashed var(--line); font-size:14.5px; color:var(--ink2); }
+  .co-mock-row b { color:var(--ink); }
+
+  .co-proof-label { text-align:center; font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink2); margin-bottom:18px; }
+  .co-proof { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; }
+  @media (max-width:900px) { .co-proof { grid-template-columns:repeat(3, 1fr); } }
+  @media (max-width:520px) { .co-proof { grid-template-columns:repeat(2, 1fr); } }
+  .co-proof-item { display:flex; align-items:center; gap:10px; padding:10px; background:var(--card); border:1px solid var(--line); border-radius:16px; font-size:14px; line-height:1.3; }
+  .co-proof-item img, .co-proof-item > span { width:44px; height:44px; border-radius:50%; object-fit:cover; object-position:center 25%; flex-shrink:0; background:var(--tint); display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .co-proof-item .bc-muted { font-size:13px; }
+
+  .co-fit { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:32px; }
+  @media (max-width:820px) { .co-fit { grid-template-columns:1fr; } }
+  .co-fit > div { padding:26px; }
+  .co-fit-h { font-family:var(--display); font-weight:800; font-size:24px; letter-spacing:-0.02em; margin-bottom:14px; }
+  .co-fit ul { list-style:none; display:flex; flex-direction:column; gap:12px; }
+  .co-fit li { position:relative; padding-left:30px; font-size:16px; line-height:1.5; }
+  .co-fit-yes li::before { content:''; position:absolute; left:3px; top:5px; width:14px; height:8px; border-left:2.5px solid var(--green); border-bottom:2.5px solid var(--green); transform:rotate(-45deg); }
+  .co-fit-no { background:var(--tint) !important; }
+  .co-fit-no li::before { content:'×'; position:absolute; left:2px; top:-4px; font-size:22px; font-weight:700; color:#B42318; }
+
+  .co-bento { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-top:36px; }
+  @media (max-width:980px) { .co-bento { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:520px) { .co-bento { grid-template-columns:1fr; } }
+  .co-tile { border-radius:24px; padding:24px; min-height:190px; display:flex; flex-direction:column; gap:10px; }
+  .co-tile.big { grid-column:span 2; grid-row:span 2; justify-content:flex-end; }
+  .co-tile.wide { grid-column:span 2; }
+  @media (max-width:520px) { .co-tile.wide { grid-column:auto; } }
+  @media (max-width:520px) { .co-tile.big { grid-column:auto; grid-row:auto; } }
+  .co-tile-title { font-family:var(--display); font-weight:800; font-size:24px; line-height:1.05; letter-spacing:-0.03em; }
+  .co-tile.big .co-tile-title { font-size:clamp(48px, 6vw, 84px); letter-spacing:-0.05em; line-height:.95; }
+  .co-tile p { font-size:15.5px; line-height:1.5; opacity:.85; }
+  .co-tile.big p { font-size:19px; max-width:420px; }
+  .co-tile-blue { background:var(--brand); color:#fff; }
+  .co-tile-ink { background:var(--ink); color:#fff; }
+  .co-tile-green { background:var(--green-soft); }
+  .co-tile-peach { background:var(--peach); }
+  .co-tile-lilac { background:var(--lilac); }
+  .co-tile-white { background:var(--card); border:1px solid var(--line); }
+
+  .co-weeks { list-style:none; display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:32px; }
+  @media (max-width:960px) { .co-weeks { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:480px) { .co-weeks { grid-template-columns:1fr; } }
+  .co-week { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; display:flex; flex-direction:column; gap:6px; font-size:15px; line-height:1.5; }
+  .co-week-no { font-family:var(--mono); font-size:12px; font-weight:600; color:var(--brand); letter-spacing:.06em; text-transform:uppercase; }
+  .co-week-title { font-family:var(--display); font-weight:800; font-size:20px; line-height:1.15; letter-spacing:-0.02em; }
+  .co-after { margin-top:16px; padding:20px 22px; border-radius:18px; background:var(--brand-soft); color:#1c2a6b; font-size:16px; line-height:1.6; }
+
+  .co-quotes { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:32px; }
+  @media (max-width:960px) { .co-quotes { grid-template-columns:1fr 1fr; } }
+  @media (max-width:620px) { .co-quotes { grid-template-columns:1fr; } }
+  .co-quote { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:24px; display:flex; flex-direction:column; justify-content:space-between; gap:18px; }
+  .co-quote blockquote { font-size:16.5px; line-height:1.55; }
+  .co-quote-blue { background:var(--brand-soft); border-color:transparent; grid-column:span 2; }
+  .co-quote-green { background:var(--green-soft); border-color:transparent; }
+  @media (min-width:961px) { .co-quote:last-child { grid-column:span 3; } }
+  .co-quote-blue blockquote { font-family:var(--display); font-weight:700; font-size:clamp(20px, 2.2vw, 26px); line-height:1.3; letter-spacing:-0.015em; }
+  @media (max-width:620px) { .co-quote-blue { grid-column:auto; } }
+  .co-quote figcaption { display:flex; align-items:center; gap:12px; font-size:14px; line-height:1.35; }
+  .co-quote figcaption img, .co-quote-init { width:44px; height:44px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+  .co-quote-init { display:flex; align-items:center; justify-content:center; background:var(--tint); font-weight:800; }
+
+  .co-mentors-head { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap; margin-bottom:28px; }
+  .co-mentors { display:grid; grid-template-columns:repeat(6, 1fr); gap:12px; }
+  @media (max-width:900px) { .co-mentors { grid-template-columns:repeat(3, 1fr); } }
+  .co-mentor { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:16px 10px; background:var(--card); border:1px solid var(--line); border-radius:20px; font-size:14px; }
+  .co-mentor img { width:72px; height:72px; border-radius:50%; object-fit:cover; object-position:center 20%; margin-bottom:6px; }
+  .co-mentor .bc-muted { font-size:12.5px; line-height:1.35; }
+
+  .co-steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:32px; }
+  @media (max-width:820px) { .co-steps { grid-template-columns:1fr; } }
+  .co-step { padding:26px; display:flex; flex-direction:column; gap:10px; }
+  .co-step-n { width:40px; height:40px; border-radius:50%; background:var(--brand); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .co-step p { font-size:15.5px; line-height:1.55; }
+  .co-join { margin-top:16px; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; padding:22px 26px; border-radius:24px; border:1px dashed var(--ink2); }
+  .co-join > div:first-child { max-width:520px; font-size:15.5px; }
+
+  .co-faq-grid { display:grid; grid-template-columns:minmax(0, 0.85fr) minmax(0, 1.15fr); gap:56px; }
+  @media (max-width:860px) { .co-faq-grid { grid-template-columns:1fr; gap:24px; } }
+`
