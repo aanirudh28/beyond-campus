@@ -457,8 +457,9 @@ export default function Home() {
               </article>
             ))}
           </div>
-          <div style={{ marginTop: 40 }}>
-            <Label>In their own posts on LinkedIn</Label>
+          <div style={{ marginTop: 56 }}>
+            <Label>Straight from LinkedIn</Label>
+            <h3 className="lp-h2" style={{ fontSize: 'clamp(30px, 4vw, 48px)', marginBottom: 30 }}>What they posted <span className="lp-mark">when they got there.</span></h3>
             <LinkedInPosts where="landing" />
           </div>
         </div>

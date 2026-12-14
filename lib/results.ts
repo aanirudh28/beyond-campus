@@ -236,9 +236,18 @@ export const RESULTS: StudentResult[] = [
     name: 'Bhavna Sharma',
     company: 'Nugget by Zomato',
     role: 'Strategy',
-    quote: 'A big thank you to Anirudh Agarwal and Sanya Srivastava for helping me refine my resume…',
+    quote: 'A big thank you to Anirudh Agarwal and Sanya Srivastava for helping me refine my resume, prepare for mock interviews, and navigate every doubt with confidence.',
     linkedin: 'https://lnkd.in/p/gfJcm8Kr',
     domain: 'consulting',
+  },
+  {
+    slug: 'rupankar',
+    name: 'Rupankar M',
+    company: 'Publicis Sapient',
+    role: 'Human Resources',
+    quote: 'A huge thank you to Beyond Campus for the mentorship and resources',
+    linkedin: 'https://lnkd.in/p/gQn_6fDB',
+    domain: 'other',
   },
 ]
 
@@ -248,38 +257,46 @@ export const FASTEST_DAYS = Math.min(
   ...RESULTS.map(r => r.daysToOffer).filter((d): d is number => typeof d === 'number')
 )
 
-// Posts students wrote about us on LinkedIn. `excerpt` is copied word for word from the
-// post (an ellipsis marks where we cut it); the card links to the full post.
+// Posts students wrote about us on LinkedIn, shown as real screenshots (public/linkedin/,
+// cropped from LinkedIn's public embed of each post; '• • •' marks where text was skipped).
+// `alt` is the visible text, word for word, for screen readers and search.
 export interface LinkedInPost {
   name: string
-  context: string     // our one-line description of who they are, not their headline
-  hook: string        // the post's own opening line, word for word
-  excerpt: string
+  outcome: string     // our one-glance label for what the post is about
   url: string
-  photo?: string
+  shot: string
+  w: number
+  h: number
+  alt: string
 }
 
 export const LINKEDIN_POSTS: LinkedInPost[] = [
   {
+    name: 'Rupankar M',
+    outcome: 'Publicis Sapient · HR',
+    url: 'https://lnkd.in/p/gQn_6fDB',
+    shot: '/linkedin/rupankar.webp', w: 1108, h: 878,
+    alt: "LinkedIn post by Rupankar M: From 800 cold emails to my first job in HR! I'm super excited to share that I've officially started my professional journey with Publicis Sapient. A huge thank you to Beyond Campus for the mentorship and resources, Sanya Srivastava and Anirudh Agarwal for their guidance, mock interviews, and constant insights.",
+  },
+  {
     name: 'Suhani Agarwal',
-    context: 'Marketing Executive at Plum, now a cohort mentor',
-    hook: 'From a job seeker to a Marketing Mentor',
-    excerpt: '7 months ago, I was a job seeker in this brutal job market. … It didn’t hand me a job. It gave me the direction I’d been missing all those months.',
+    outcome: 'Job seeker → Marketing mentor',
     url: 'https://lnkd.in/p/gB5KtAn5',
-    photo: '/results/suhani.webp',
+    shot: '/linkedin/suhani.webp', w: 1108, h: 1112,
+    alt: "LinkedIn post by Suhani Agarwal: From a job seeker to a Marketing Mentor. 7 months ago, I was a job seeker in this brutal job market. That's when I joined Beyond Campus. It didn't hand me a job. It gave me the direction I'd been missing all those months.",
   },
   {
     name: 'Bhavna Sharma',
-    context: 'Strategy, Nugget by Zomato',
-    hook: 'Excited to share that I’ve joined Nugget by Zomato in Strategy.',
-    excerpt: 'A big thank you to Anirudh Agarwal and Sanya Srivastava for helping me refine my resume…',
+    outcome: 'Nugget by Zomato · Strategy',
     url: 'https://lnkd.in/p/gfJcm8Kr',
+    shot: '/linkedin/bhavna.webp', w: 1108, h: 438,
+    alt: "LinkedIn post by Bhavna Sharma: Excited to share that I've joined Nugget by Zomato in Strategy. A big thank you to Anirudh Agarwal and Sanya Srivastava for helping me refine my resume, prepare for mock interviews, and navigate every doubt with confidence.",
   },
   {
     name: 'Reesa Kaur',
-    context: 'Cohort 1 student, now a Cohort 3 mentor',
-    hook: 'From being a mentee in Cohort 1 to becoming a mentor in Cohort 3.',
-    excerpt: 'Life really does come full circle in the sweetest ways.',
+    outcome: 'Cohort 1 student → Cohort 3 mentor',
     url: 'https://lnkd.in/p/gWhwSwBm',
+    shot: '/linkedin/reesa.webp', w: 1108, h: 843,
+    alt: "LinkedIn post by Reesa Kaur: From being a mentee in Cohort 1 to becoming a mentor in Cohort 3. Beyond Campus made it extra special with the sweetest hamper and a lovely letter. Feeling extra grateful for this little community.",
   },
 ]

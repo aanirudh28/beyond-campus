@@ -18,13 +18,14 @@ import { RESULTS, type StudentResult } from '@/lib/results'
   Headcounts stay off: the wall grows, and speed and company calibre say more than a count.
 */
 
-type TrackId = 'finance' | 'fo' | 'consult' | 'marketing' | 'ops'
+type TrackId = 'finance' | 'fo' | 'consult' | 'marketing' | 'ops' | 'hr'
 const TRACKS: { id: TrackId; label: string; want: string }[] = [
   { id: 'finance', label: 'Finance & banking', want: 'a finance or banking role' },
   { id: 'fo', label: "Founder's Office", want: "a Founder's Office role" },
   { id: 'consult', label: 'Consulting & strategy', want: 'a consulting or strategy role' },
   { id: 'marketing', label: 'Marketing & growth', want: 'a marketing or growth role' },
   { id: 'ops', label: 'Ops & programs', want: 'an operations or program role' },
+  { id: 'hr', label: 'HR & people', want: 'an HR role' },
 ]
 // Explicit so nobody lands in the wrong group; new entries fall back to their domain.
 const TRACK_OF: Record<string, TrackId> = {
@@ -33,6 +34,7 @@ const TRACK_OF: Record<string, TrackId> = {
   ayush: 'consult', jahnvi: 'consult', 'ayush-shukla': 'consult',
   suhani: 'marketing', mehul: 'marketing',
   lakshay: 'ops', vani: 'ops', aagman: 'ops', tulsi: 'ops',
+  rupankar: 'hr',
 }
 const trackOf = (r: StudentResult): TrackId =>
   TRACK_OF[r.slug] || ({ finance: 'finance', consulting: 'consult', marketing: 'marketing' } as Record<string, TrackId>)[r.domain] || 'ops'
@@ -165,7 +167,7 @@ export default function ResultsPage() {
         <div className="bc-wrap">
           <Label>On LinkedIn</Label>
           <h2 className="bc-h2">In their <span className="bc-mark">own posts.</span></h2>
-          <p className="bc-body" style={{ marginTop: 14, marginBottom: 28 }}>What students wrote when they shared their news. Tap a post to read it in full.</p>
+          <p className="bc-body" style={{ marginTop: 14, marginBottom: 28 }}>Screenshots of what students posted when they got there. Tap any post to read it in full on LinkedIn.</p>
           <LinkedInPosts where="results" />
         </div>
       </section>
