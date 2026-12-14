@@ -127,21 +127,23 @@ function LeadCapture({ resource, accent = 'blue' }: { resource: string; accent?:
   )
 }
 
+// Fire-and-forget: sendBeacon survives the new tab taking focus; fetch keepalive is the fallback.
+function trackDownload(resourceName: string) {
+  const body = JSON.stringify({ resourceName })
+  try {
+    if (navigator.sendBeacon?.('/api/track-download', new Blob([body], { type: 'application/json' }))) return
+  } catch { /* fall through */ }
+  fetch('/api/track-download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
+}
+
 function CasebookCard({ resource, total, week }: { resource: typeof CASEBOOKS[0]; total: number; week: number }) {
-  const [downloading, setDownloading] = useState(false)
   const [showCapture, setShowCapture] = useState(false)
 
-  const handleDownload = async () => {
-    setDownloading(true)
-    try {
-      await fetch('/api/track-download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resourceName: resource.title }),
-      })
-    } catch {}
+  const handleDownload = () => {
+    // Open the file first, inside the click (instant, and never popup-blocked), then record the
+    // download in the background. Awaiting the DB write first made every download wait on Supabase.
     window.open(casebookPath(resource.id), '_blank')
-    setDownloading(false)
+    trackDownload(resource.title)
     setShowCapture(true)
   }
 
@@ -176,11 +178,11 @@ function CasebookCard({ resource, total, week }: { resource: typeof CASEBOOKS[0]
       <div>
         <button
           onClick={handleDownload}
-          disabled={downloading}
+         
           className="download-btn"
-          style={{ width: '100%', padding: '11px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(79,124,255,0.45)', color: '#93BBFF', fontWeight: 700, fontSize: 13, cursor: downloading ? 'wait' : 'pointer', fontFamily: "'DM Sans', sans-serif" }}
+          style={{ width: '100%', padding: '11px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(79,124,255,0.45)', color: '#93BBFF', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
         >
-          {downloading ? 'Opening...' : 'Download Free →'}
+          Download Free →
         </button>
         {showCapture
           ? <LeadCapture resource={resource.title} accent="blue" />
@@ -191,20 +193,13 @@ function CasebookCard({ resource, total, week }: { resource: typeof CASEBOOKS[0]
 }
 
 function GuestimateFeaturedCard({ total, week }: { total: number; week: number }) {
-  const [downloading, setDownloading] = useState(false)
   const [showCapture, setShowCapture] = useState(false)
 
-  const handleDownload = async () => {
-    setDownloading(true)
-    try {
-      await fetch('/api/track-download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resourceName: GUESTIMATE.title }),
-      })
-    } catch {}
+  const handleDownload = () => {
+    // Open the file first, inside the click (instant, and never popup-blocked), then record the
+    // download in the background. Awaiting the DB write first made every download wait on Supabase.
     window.open(casebookPath(GUESTIMATE.id), '_blank')
-    setDownloading(false)
+    trackDownload(GUESTIMATE.title)
     setShowCapture(true)
   }
 
@@ -236,12 +231,12 @@ function GuestimateFeaturedCard({ total, week }: { total: number; week: number }
 
       <button
         onClick={handleDownload}
-        disabled={downloading}
-        style={{ width: '100%', padding: '13px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(123,97,255,0.5)', color: '#c4b5fd', fontWeight: 700, fontSize: 14, cursor: downloading ? 'wait' : 'pointer', fontFamily: "'DM Sans', sans-serif", transition: 'background 0.2s' }}
+       
+        style={{ width: '100%', padding: '13px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(123,97,255,0.5)', color: '#c4b5fd', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", transition: 'background 0.2s' }}
         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(123,97,255,0.12)' }}
         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent' }}
       >
-        {downloading ? 'Opening...' : 'Download Free →'}
+        Download Free →
       </button>
       {showCapture
         ? <LeadCapture resource={GUESTIMATE.title} accent="purple" />

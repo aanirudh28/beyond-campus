@@ -1,11 +1,36 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/analytics'
 import { attributionForInsert } from '@/lib/attribution'
 
+/*
+  The "free 15-min call" form — the site's main conversion step. Built on honest persuasion only:
+  1. Two-step form: easy taps first (goal, stage), contact details second. Small commitments → completion.
+  2. Proof that matches the visitor: pick a goal, see a real student who got that kind of offer.
+  3. Real people: the call is with the founders, shown with their faces.
+  4. Concrete value: exactly what you leave the call with.
+  5. Risk reversal + privacy line next to the phone field. No fake scarcity, no timers.
+*/
+
 const WHATSAPP_LINK = 'https://chat.whatsapp.com/HUe0nBmwKLWBIgnHaA6Pp0'
+
+const GOALS = [
+  { id: 'Consulting', proof: { photo: '/results/ayush.webp', line: 'Ayush → Associate Analyst, Highspring' } },
+  { id: 'Finance', proof: { photo: '/results/ayushi-kacholia.webp', line: 'Ayushi, Delhi University → Commercial Banking, Citi' } },
+  { id: "Founder's Office", proof: { photo: '/results/vyom.webp', line: "Vyom → Founder's Office, Tata 1mg (2 offers)" } },
+  { id: 'Marketing', proof: { photo: '/results/suhani.webp', line: 'Suhani → Marketing Executive, Plum (3 offers)' } },
+  { id: 'Ops / BD', proof: { photo: '/results/lakshay.webp', line: 'Lakshay → Program Management, Snabbit' } },
+  { id: 'Not sure yet', proof: { photo: '/results/karnveer.webp', line: 'Karnveer, Christ University → Junior Banker, offer in 12 days' } },
+]
+const STAGES = ['Final year', 'Graduated', '2nd year or earlier']
+const PRODUCTS: Record<string, string> = {
+  'Internship Cohort': 'Internship Cohort',
+  'Placement Cohort': 'Placement Cohort',
+  'Strategy Session': 'Free call',
+}
 
 interface Props {
   isOpen: boolean
@@ -14,352 +39,235 @@ interface Props {
 }
 
 export default function LeadCapturePopup({ isOpen, onClose, preselectedCohort }: Props) {
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    interestedIn: '',
-  })
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [goal, setGoal] = useState('')
+  const [stage, setStage] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [isLoading, setIsLoading] = useState(false)
-  const [isSubmitted, setIsSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+
+  // reset shortly after closing
+  useEffect(() => {
+    if (isOpen) return
+    const t = setTimeout(() => {
+      setStep(1); setGoal(''); setStage(''); setName(''); setPhone(''); setEmail('')
+      setErrors({}); setBusy(false); setSubmitError(null)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
-    if (preselectedCohort === 'Internship Cohort') {
-      setFormData(f => ({ ...f, interestedIn: 'Internship Cohort' }))
-    } else if (preselectedCohort === 'Placement Cohort') {
-      setFormData(f => ({ ...f, interestedIn: 'Placement Cohort' }))
-    } else if (preselectedCohort === 'Strategy Session') {
-      setFormData(f => ({ ...f, interestedIn: '1:1 Strategy Session (₹549)' }))
-    } else {
-      setFormData(f => ({ ...f, interestedIn: '' }))
-    }
-  }, [preselectedCohort, isOpen])
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey) }
+  }, [isOpen, onClose])
 
-  useEffect(() => {
-    if (!isOpen) {
-      const timer = setTimeout(() => {
-        setFormData({ name: '', phone: '', email: '', interestedIn: '' })
-        setErrors({})
-        setIsLoading(false)
-        setIsSubmitted(false)
-        setSubmitError(null)
-      }, 300)
-      return () => clearTimeout(timer)
-    }
-  }, [isOpen])
+  useEffect(() => { if (step === 2) setTimeout(() => nameRef.current?.focus(), 60) }, [step])
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => { document.body.style.overflow = '' }
-  }, [isOpen])
+  const proof = GOALS.find(g => g.id === goal)?.proof
+  const product = PRODUCTS[preselectedCohort || ''] || 'Free call'
 
-  const setField = (field: string, value: string) => {
-    setFormData(f => ({ ...f, [field]: value }))
-    setErrors(e => ({ ...e, [field]: '' }))
-    setSubmitError(null)
+  const next = () => {
+    if (!goal || !stage) { setErrors({ step1: 'Pick one option in each row.' }); return }
+    setErrors({})
+    track('lead_step1', { goal, stage })
+    setStep(2)
   }
 
-  const validate = () => {
+  const submit = async () => {
     const e: Record<string, string> = {}
-    if (!formData.name.trim()) e.name = 'Name is required'
-    if (!formData.phone.trim()) e.phone = 'WhatsApp number is required'
-    else if (formData.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter a valid 10-digit phone number'
-    if (formData.email.trim() && (!formData.email.includes('@') || !formData.email.includes('.'))) e.email = 'Enter a valid email address'
-    return e
-  }
-
-  const handleSubmit = async () => {
-    const validationErrors = validate()
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors)
-      return
-    }
-    setIsLoading(true)
-    setSubmitError(null)
-    const supabase = createClient()
-    const { error } = await supabase.from('consultation_leads').insert([{
-      full_name: formData.name,
-      phone: formData.phone,
-      email: formData.email.trim() || '',
-      interested_in: formData.interestedIn || 'Not Sure Yet',
-      source_page: 'homepage',
+    if (!name.trim()) e.name = 'Please add your name'
+    const digits = phone.replace(/\D/g, '')
+    if (digits.length < 10) e.phone = 'Enter your 10-digit WhatsApp number'
+    if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) e.email = 'That email looks off'
+    if (Object.keys(e).length) { setErrors(e); return }
+    setBusy(true); setSubmitError(null)
+    const { error } = await createClient().from('consultation_leads').insert([{
+      full_name: name.trim(),
+      phone: digits.length === 10 ? `+91${digits}` : `+${digits}`,
+      email: email.trim(),
+      interested_in: `${product} · aiming for ${goal} · ${stage}`,
+      source_page: typeof window !== 'undefined' ? window.location.pathname : 'unknown',
       ...attributionForInsert(),
     }])
-    setIsLoading(false)
+    setBusy(false)
     if (error) {
       track('lead_submit_error', { message: error.message })
-      setSubmitError('Something went wrong. Please try again or WhatsApp us directly.')
-      console.error('Supabase insert error:', error)
+      setSubmitError('That didn’t go through. Try again, or message us on WhatsApp below.')
       return
     }
-    track('lead_submit_success', { interested_in: formData.interestedIn || 'Not Sure Yet' })
-    setIsSubmitted(true)
+    track('lead_submit_success', { interested_in: product, goal, stage })
+    setStep(3)
   }
 
   if (!isOpen) return null
 
-  const inputStyle = (hasError?: boolean): React.CSSProperties => ({
-    width: '100%',
-    padding: '11px 14px',
-    borderRadius: 10,
-    border: `1.5px solid ${hasError ? '#ef4444' : '#e5e7eb'}`,
-    fontSize: 14,
-    color: '#111',
-    outline: 'none',
-    fontFamily: "var(--font-dm-sans), 'Inter', sans-serif",
-    background: '#fff',
-    minHeight: 48,
-    boxSizing: 'border-box',
-  })
-
-  const labelStyle: React.CSSProperties = {
-    fontSize: 13,
-    fontWeight: 600,
-    color: '#333',
-    display: 'block',
-    marginBottom: 6,
-  }
-
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.78)',
-        zIndex: 2000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        animation: 'popup-fade-in 0.2s ease',
-      }}
-    >
-      <style>{`
-        @keyframes popup-fade-in { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes popup-slide-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes popup-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: '#fff',
-          borderRadius: 24,
-          maxWidth: 480,
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          position: 'relative',
-          animation: 'popup-slide-up 0.25s ease',
-          boxShadow: '0 32px 100px rgba(0,0,0,0.55)',
-          WebkitOverflowScrolling: 'touch' as never,
-        }}
-      >
-        {/* Close */}
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 14,
-            right: 14,
-            width: 34,
-            height: 34,
-            borderRadius: '50%',
-            background: 'rgba(0,0,0,0.07)',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 20,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#444',
-            zIndex: 1,
-            lineHeight: 1,
-          }}
-        >×</button>
+    <div className="lc-bg" onClick={onClose}>
+      <style>{CSS}</style>
+      <div className="lc" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Book a free 15-minute call">
+        <button className="lc-x" onClick={onClose} aria-label="Close">×</button>
 
-        <div style={{ padding: '36px 32px 32px' }}>
-          {isSubmitted ? (
-            <div style={{ textAlign: 'center', padding: '24px 0' }}>
-              <div style={{ fontSize: 52, marginBottom: 16 }}>🎉</div>
-              <h2 style={{ fontSize: 24, fontWeight: 800, color: '#111', marginBottom: 12, fontFamily: "var(--font-dm-serif), serif", lineHeight: 1.2 }}>
-                You're In!
-              </h2>
-              <p style={{ fontSize: 15, color: '#555', lineHeight: 1.75, marginBottom: 32 }}>
-                Our team will contact you within 24 hours. Keep an eye on your email and WhatsApp for updates.
-              </p>
-              <button
-                onClick={onClose}
-                style={{
-                  padding: '14px 32px',
-                  borderRadius: 100,
-                  background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)',
-                  color: 'white',
-                  fontWeight: 700,
-                  fontSize: 15,
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontFamily: "var(--font-dm-sans), 'Inter', sans-serif",
-                }}
-              >
-                Back to Website
-              </button>
+        {step !== 3 && (
+          <>
+            <div className="lc-people">
+              <Image src="/founders/anirudh.png" alt="Anirudh" width={88} height={88} />
+              <Image src="/founders/sanya.png" alt="Sanya" width={88} height={88} />
+              <span>You&apos;ll talk to <b>Anirudh</b> or <b>Sanya</b>, our co-founders</span>
             </div>
-          ) : (
-            <>
-              <h2 style={{ fontSize: 21, fontWeight: 800, color: '#111', marginBottom: 8, fontFamily: "var(--font-dm-serif), serif", lineHeight: 1.2, paddingRight: 32 }}>
-                Book Your Free Career Consultation
-              </h2>
-              <p style={{ fontSize: 13, color: '#555', marginBottom: 8, lineHeight: 1.6 }}>
-                Speak with our team to understand:
-              </p>
-              <ul style={{ fontSize: 13, color: '#444', marginBottom: 22, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                {['Which cohort is right for you', 'Your current profile strengths', 'Areas for improvement', 'A roadmap for internships or placements'].map(item => (
-                  <li key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                    <span style={{ color: '#4F7CFF', fontWeight: 700, flexShrink: 0, marginTop: 1 }}>✓</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+            <h2 className="lc-h">Get a plan for your job search in <span>15 minutes.</span></h2>
+            <div className="lc-progress" aria-hidden><span style={{ width: step === 1 ? '50%' : '100%' }} /></div>
+            <div className="lc-step">Step {step} of 2</div>
+          </>
+        )}
 
-              {/* Name */}
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>
-                  Full Name <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="Your full name"
-                  value={formData.name}
-                  onChange={e => setField('name', e.target.value)}
-                  style={inputStyle(!!errors.name)}
-                />
-                {errors.name && <p style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{errors.name}</p>}
+        {step === 1 && (
+          <>
+            <div className="lc-q">What are you aiming for?</div>
+            <div className="lc-chips">
+              {GOALS.map(g => (
+                <button key={g.id} type="button" className={`lc-chip${goal === g.id ? ' on' : ''}`} onClick={() => { setGoal(g.id); setErrors({}) }}>{g.id}</button>
+              ))}
+            </div>
+            <div className="lc-q">Where are you right now?</div>
+            <div className="lc-chips">
+              {STAGES.map(s => (
+                <button key={s} type="button" className={`lc-chip${stage === s ? ' on' : ''}`} onClick={() => { setStage(s); setErrors({}) }}>{s}</button>
+              ))}
+            </div>
+            {proof && (
+              <div className="lc-proof">
+                <Image src={proof.photo} alt="" width={80} height={80} />
+                <span><b>Students like you got here:</b><br />{proof.line}</span>
               </div>
+            )}
+            {errors.step1 && <div className="lc-err">{errors.step1}</div>}
+            <button className="lc-btn" onClick={next}>Continue →</button>
+            <ul className="lc-gets">
+              <li>Why your applications aren&apos;t getting replies</li>
+              <li>Which roles and companies fit your profile</li>
+              <li>What to do in the next 2 weeks</li>
+            </ul>
+          </>
+        )}
 
-              {/* WhatsApp number */}
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>
-                  WhatsApp Number <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="tel"
-                  placeholder="+91 XXXXX XXXXX"
-                  value={formData.phone}
-                  onChange={e => setField('phone', e.target.value)}
-                  style={inputStyle(!!errors.phone)}
-                />
-                {errors.phone && <p style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{errors.phone}</p>}
-              </div>
+        {step === 2 && (
+          <>
+            <label className="lc-label" htmlFor="lc-name">Your name</label>
+            <input id="lc-name" ref={nameRef} className={`lc-input${errors.name ? ' bad' : ''}`} value={name} autoComplete="name"
+              onChange={e => { setName(e.target.value); setErrors(x => ({ ...x, name: '' })) }} placeholder="First and last name" />
+            {errors.name && <div className="lc-err">{errors.name}</div>}
 
-              {/* Email (optional) */}
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>
-                  Email <span style={{ fontSize: 12, color: '#999', fontWeight: 400 }}>(Optional)</span>
-                </label>
-                <input
-                  type="email"
-                  placeholder="you@email.com"
-                  value={formData.email}
-                  onChange={e => setField('email', e.target.value)}
-                  style={inputStyle(!!errors.email)}
-                />
-                {errors.email && <p style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{errors.email}</p>}
-              </div>
+            <label className="lc-label" htmlFor="lc-phone">WhatsApp number</label>
+            <div className={`lc-phone${errors.phone ? ' bad' : ''}`}>
+              <span>+91</span>
+              <input id="lc-phone" type="tel" inputMode="numeric" autoComplete="tel-national" value={phone} maxLength={14}
+                onChange={e => { setPhone(e.target.value.replace(/[^\d ]/g, '')); setErrors(x => ({ ...x, phone: '' })) }}
+                onKeyDown={e => { if (e.key === 'Enter') submit() }} placeholder="98765 43210" />
+            </div>
+            {errors.phone ? <div className="lc-err">{errors.phone}</div> : <div className="lc-note">🔒 Only used to schedule your call. We never share it.</div>}
 
-              {/* Interested In (optional) */}
-              <div style={{ marginBottom: 24 }}>
-                <label style={labelStyle}>
-                  Interested In <span style={{ fontSize: 12, color: '#999', fontWeight: 400 }}>(Optional)</span>
-                </label>
-                <select
-                  value={formData.interestedIn}
-                  onChange={e => setField('interestedIn', e.target.value)}
-                  style={{ ...inputStyle(), color: formData.interestedIn ? '#111' : '#999', appearance: 'auto' as never }}
-                >
-                  <option value="">Not sure yet — help me decide</option>
-                  <option value="1:1 Strategy Session (₹549)">1:1 Strategy Session (₹549)</option>
-                  <option value="Placement Cohort">Placement Cohort</option>
-                  <option value="Internship Cohort">Internship Cohort</option>
-                </select>
-              </div>
+            <label className="lc-label" htmlFor="lc-email">Email <span>(optional)</span></label>
+            <input id="lc-email" type="email" className={`lc-input${errors.email ? ' bad' : ''}`} value={email} autoComplete="email"
+              onChange={e => { setEmail(e.target.value); setErrors(x => ({ ...x, email: '' })) }} placeholder="you@email.com" />
+            {errors.email && <div className="lc-err">{errors.email}</div>}
 
-              {submitError && (
-                <p style={{ fontSize: 13, color: '#ef4444', marginBottom: 12, textAlign: 'center', lineHeight: 1.5 }}>
-                  {submitError}
-                </p>
-              )}
+            {submitError && <div className="lc-err" style={{ marginTop: 12 }}>{submitError}</div>}
+            <button className="lc-btn" onClick={submit} disabled={busy}>{busy ? 'Booking…' : 'Book my free call'}</button>
+            <div className="lc-risk">Free. No payment, no obligation. If we can&apos;t help you, we&apos;ll say so.</div>
+            <button className="lc-back" onClick={() => setStep(1)}>← Back</button>
+          </>
+        )}
 
-              <button
-                onClick={handleSubmit}
-                disabled={isLoading}
-                style={{
-                  width: '100%',
-                  padding: '16px',
-                  borderRadius: 100,
-                  background: isLoading ? '#9ca3af' : 'linear-gradient(135deg, #4F7CFF, #7B61FF)',
-                  color: 'white',
-                  fontWeight: 700,
-                  fontSize: 15,
-                  border: 'none',
-                  cursor: isLoading ? 'not-allowed' : 'pointer',
-                  fontFamily: "var(--font-dm-sans), 'Inter', sans-serif",
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  transition: 'all 0.2s',
-                  boxShadow: isLoading ? 'none' : '0 0 30px rgba(79,124,255,0.35)',
-                }}
-              >
-                {isLoading ? (
-                  <>
-                    <span style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: 'white', borderRadius: '50%', display: 'inline-block', animation: 'popup-spin 0.8s linear infinite', flexShrink: 0 }} />
-                    Submitting...
-                  </>
-                ) : 'Schedule My Free Consultation'}
-              </button>
+        {step === 3 && (
+          <div className="lc-done">
+            <div className="lc-done-icon">✓</div>
+            <h2 className="lc-h" style={{ textAlign: 'center' }}>You&apos;re booked in, {name.split(' ')[0]}.</h2>
+            <ol className="lc-next">
+              <li><b>Within 24 hours</b> we message you on WhatsApp.</li>
+              <li><b>Pick a time</b> that suits you.</li>
+              <li><b>15-minute call</b> with Anirudh or Sanya.</li>
+            </ol>
+            <div className="lc-while">
+              <b>While you wait:</b> get your resume reviewed for free, so we can look at it on the call.
+              <a href="/resources/resume-roast" className="lc-btn" style={{ marginTop: 12 }} onClick={() => track('lead_success_roast')}>Review my resume (30 sec)</a>
+            </div>
+            <button className="lc-back" style={{ display: 'block', margin: '12px auto 0' }} onClick={onClose}>Back to the website</button>
+          </div>
+        )}
 
-              {/* WhatsApp escape hatch — lower friction than any form */}
-              <a
-                href={WHATSAPP_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track('lead_whatsapp_click')}
-                style={{
-                  marginTop: 12,
-                  width: '100%',
-                  padding: '14px',
-                  borderRadius: 100,
-                  background: '#fff',
-                  border: '1.5px solid #25D366',
-                  color: '#128C4B',
-                  fontWeight: 700,
-                  fontSize: 14,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  textDecoration: 'none',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="#25D366" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                </svg>
-                Or chat with us on WhatsApp instead
-              </a>
-            </>
-          )}
-        </div>
+        {step !== 3 && (
+          <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="lc-wa" onClick={() => track('lead_whatsapp_click')}>
+            Prefer to just message us? Chat on WhatsApp →
+          </a>
+        )}
       </div>
     </div>
   )
 }
+
+const CSS = `
+  .lc-bg { position:fixed; inset:0; z-index:2000; background:rgba(18,18,18,0.55); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; padding:16px; animation:lc-fade .2s ease; }
+  .lc { --ink:#121212; --ink2:#57534B; --line:#E6E0D3; --brand:#2B50E8; --brand-dark:#1D3AB5; --brand-soft:#DCE4FF; --mark:#BFD0FF; --green:#0F7A55; --green-soft:#DDF3E6;
+    --display:var(--font-display), 'Bricolage Grotesque', system-ui, sans-serif; --body:var(--font-body), 'Instrument Sans', system-ui, sans-serif;
+    position:relative; width:100%; max-width:460px; max-height:92vh; overflow-y:auto; background:#FBF8F1; color:var(--ink); border-radius:28px; padding:26px 24px 20px;
+    font-family:var(--body); box-shadow:0 30px 80px -20px rgba(0,0,0,0.45); animation:lc-up .25s ease; }
+  .lc *, .lc *::before, .lc *::after { box-sizing:border-box; }
+  @keyframes lc-fade { from { opacity:0 } to { opacity:1 } }
+  @keyframes lc-up { from { opacity:0; transform:translateY(24px) } to { opacity:1; transform:none } }
+  @media (max-width:560px) {
+    .lc-bg { align-items:flex-end; padding:0; }
+    .lc { max-width:none; border-radius:24px 24px 0 0; max-height:94vh; padding:22px 18px calc(18px + env(safe-area-inset-bottom)); }
+  }
+  .wa-float { display:none !important; } /* the floating WhatsApp bubble would cover the form */
+  .lc-x { position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%; border:none; background:rgba(18,18,18,0.06); font-size:20px; line-height:1; cursor:pointer; color:var(--ink); }
+  .lc-people { display:flex; align-items:center; gap:0; margin-bottom:14px; padding-right:36px; font-size:13.5px; color:var(--ink2); }
+  .lc-people img { width:40px; height:40px; border-radius:50%; object-fit:cover; object-position:center 20%; border:2.5px solid #FBF8F1; }
+  .lc-people img + img { margin-left:-10px; }
+  .lc-people span { margin-left:10px; line-height:1.35; }
+  .lc-people b { color:var(--ink); }
+  .lc-h { font-family:var(--display); font-weight:800; font-size:28px; line-height:1.02; letter-spacing:-0.04em; margin:0; }
+  .lc-h span { background:linear-gradient(transparent 60%, var(--mark) 60%, var(--mark) 92%, transparent 92%); }
+  .lc-progress { height:6px; border-radius:6px; background:var(--line); margin:16px 0 6px; overflow:hidden; }
+  .lc-progress span { display:block; height:100%; background:var(--brand); border-radius:6px; transition:width .3s ease; }
+  .lc-step { font-size:12px; font-weight:700; color:var(--ink2); margin-bottom:6px; }
+  .lc-q { font-weight:700; font-size:15px; margin:14px 0 8px; }
+  .lc-chips { display:flex; flex-wrap:wrap; gap:7px; }
+  .lc-chip { padding:9px 14px; border-radius:100px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; transition:all .12s; }
+  .lc-chip:hover { border-color:var(--ink); }
+  .lc-chip.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .lc-proof { display:flex; gap:10px; align-items:center; margin-top:14px; padding:10px 12px; border-radius:14px; background:var(--green-soft); font-size:13.5px; line-height:1.4; animation:lc-up .2s ease; }
+  .lc-proof img { width:40px; height:40px; border-radius:50%; object-fit:cover; object-position:center 25%; flex-shrink:0; }
+  .lc-btn { display:flex; width:100%; justify-content:center; align-items:center; margin-top:16px; padding:15px; border-radius:100px; border:none; background:var(--brand); color:#fff !important;
+    font:inherit; font-size:16px; font-weight:700; cursor:pointer; text-decoration:none; transition:background .15s; }
+  .lc-btn:hover:not(:disabled) { background:var(--brand-dark); }
+  .lc-btn:disabled { opacity:.6; cursor:wait; }
+  .lc-gets { list-style:none; padding:0; margin:14px 0 0; display:flex; flex-direction:column; gap:6px; font-size:13.5px; color:var(--ink2); }
+  .lc-gets li { position:relative; padding-left:22px; }
+  .lc-gets li::before { content:''; position:absolute; left:3px; top:5px; width:10px; height:6px; border-left:2px solid var(--green); border-bottom:2px solid var(--green); transform:rotate(-45deg); }
+  .lc-label { display:block; font-size:13.5px; font-weight:700; margin:14px 0 6px; }
+  .lc-label span { font-weight:500; color:var(--ink2); }
+  .lc-input { width:100%; padding:13px 16px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:16px; color:var(--ink); outline:none; }
+  .lc-input:focus, .lc-phone:focus-within { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); }
+  .lc-phone { display:flex; align-items:center; border:1.5px solid var(--line); border-radius:14px; background:#fff; overflow:hidden; }
+  .lc-phone span { padding:0 4px 0 16px; font-weight:700; color:var(--ink2); }
+  .lc-phone input { flex:1; min-width:0; border:none; outline:none; padding:13px 16px 13px 6px; font:inherit; font-size:16px; background:transparent; color:var(--ink); }
+  .lc-input.bad, .lc-phone.bad { border-color:#D93636; }
+  .lc-err { font-size:13px; color:#B42318; margin-top:6px; }
+  .lc-note { font-size:12.5px; color:var(--ink2); margin-top:6px; }
+  .lc-risk { text-align:center; font-size:13px; color:var(--ink2); margin-top:10px; }
+  .lc-back { background:none; border:none; font:inherit; font-size:13.5px; font-weight:600; color:var(--ink2); cursor:pointer; margin-top:8px; padding:4px 0; }
+  .lc-back:hover { color:var(--ink); }
+  .lc-wa { display:block; text-align:center; margin-top:14px; padding-top:14px; border-top:1px solid var(--line); font-size:13.5px; font-weight:700; color:#128C4B !important; text-decoration:none; }
+  .lc-done { padding-top:8px; }
+  .lc-done-icon { width:56px; height:56px; margin:4px auto 14px; border-radius:50%; background:var(--green-soft); color:var(--green); font-size:28px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .lc-next { margin:18px 0 0; padding-left:22px; display:flex; flex-direction:column; gap:8px; font-size:15px; line-height:1.45; }
+  .lc-while { margin-top:18px; padding:16px; border-radius:16px; background:#fff; border:1px solid var(--line); font-size:14.5px; line-height:1.5; }
+`
