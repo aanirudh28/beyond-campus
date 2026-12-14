@@ -1,44 +1,62 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import OAuthButtons from '@/app/components/tracker/OAuthButtons'
+import { AuthShell, Field, OrDivider, useLastAuth } from '@/app/components/AuthShell'
+import { Label } from '@/app/components/brand'
 
-export default function SignupPage() {
+/*
+  Signup. Lowest possible effort to start: Google/LinkedIn first (one tap, no password to
+  remember), then a 3-field form. The panel spells out exactly what is free so nobody wonders
+  about a paywall, and the confirmation state tells them what to do next, with a resend.
+*/
+
+function SignupForm() {
+  const searchParams = useSearchParams()
+  const nextParam = searchParams.get('next') || '/tracker'
+  const next = nextParam.startsWith('/') ? nextParam : '/tracker'
+
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [resent, setResent] = useState(false)
+  const lastUsed = useLastAuth()
   const router = useRouter()
   const supabase = createClient()
 
-  const handleSignup = async () => {
-    if (!name || !email || !password) { setError('Please fill in all the fields.'); return }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return }
+  const handleSignup = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!name.trim() || !email.trim() || !password) { setError('Fill in your name, email and a password.'); return }
+    if (password.length < 6) { setError('Use at least 6 characters for your password.'); return }
     setLoading(true)
     setError('')
 
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
-      options: { data: { name } },
+      options: { data: { name: name.trim() } },
     })
 
     if (error) {
-      setError(error.message)
+      setError(error.message.toLowerCase().includes('already registered')
+        ? 'You already have an account with this email. Log in instead, or use Google if that is how you signed up.'
+        : error.message)
       setLoading(false)
       return
     }
+    try { localStorage.setItem('bc_last_auth', 'email') } catch {}
 
     if (data.session) {
       await supabase.from('tracker_profiles').upsert(
-        { user_id: data.session.user.id, email, name },
+        { user_id: data.session.user.id, email: email.trim(), name: name.trim() },
         { onConflict: 'user_id', ignoreDuplicates: true }
       )
-      router.push('/tracker')
+      router.push(next)
     } else {
       // email confirmation is enabled on the project
       setNeedsConfirmation(true)
@@ -46,67 +64,65 @@ export default function SignupPage() {
     }
   }
 
-  const inputStyle: React.CSSProperties = {
-    padding: '14px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 15, outline: 'none', width: '100%',
+  const resend = async () => {
+    await supabase.auth.resend({ type: 'signup', email: email.trim() })
+    setResent(true)
   }
 
+  const loginHref = `/login?next=${encodeURIComponent(next)}`
+
   return (
-    <main style={{ minHeight: '100vh', background: '#0B0B0F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Sans', sans-serif", padding: 24 }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap'); * { box-sizing: border-box; } input::placeholder { color: rgba(255,255,255,0.3); }`}</style>
-      <div style={{ width: '100%', maxWidth: 400 }}>
-
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', borderRadius: 100, fontSize: 13, fontWeight: 700, color: 'white', letterSpacing: 1 }}>
-            BEYOND CAMPUS
-          </div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: 'white', margin: '16px 0 6px', letterSpacing: -0.5 }}>Track every application 🎯</h1>
-          <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, margin: 0 }}>Free job tracker. Never miss a follow-up again.</p>
+    <AuthShell
+      topRight={<>Have an account? <a href={loginHref}>Log in</a></>}
+      panelTitle="Free with your account"
+      panelItems={[
+        { title: 'Unlimited applications', text: 'Track every company on one board, from applied to offer.' },
+        { title: 'Follow-up reminders', text: 'Know who to nudge and when, so no conversation goes cold.' },
+        { title: '5 AI cold emails a month', text: 'Written for the person and role, ready to edit and send.' },
+        { title: 'Curated fresher jobs', text: 'Off-campus roles for non-tech grads, checked before they go up.' },
+      ]}
+    >
+      {needsConfirmation ? (
+        <div>
+          <Label>One last step</Label>
+          <h1 className="au-h">Check your inbox.</h1>
+          <p className="au-sub">
+            We sent a confirmation link to <strong style={{ color: 'var(--ink)' }}>{email}</strong>. Click it and
+            you&apos;re in. It can take a minute, and it sometimes lands in spam or Promotions.
+          </p>
+          {resent
+            ? <div className="au-ok">Sent again. Give it a minute.</div>
+            : <p className="bc-fine">Nothing yet? <button className="bc-textlink" onClick={resend}>Send it again</button></p>}
         </div>
+      ) : (
+        <form onSubmit={handleSignup} noValidate>
+          <Label>Free account</Label>
+          <h1 className="au-h">Run your job hunt <span className="bc-mark">in one place.</span></h1>
+          <p className="au-sub">Takes 30 seconds with Google. Free, and it stays free for tracking applications.</p>
 
-        <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: 32 }}>
-          {needsConfirmation ? (
-            <div style={{ textAlign: 'center', padding: '12px 0' }}>
-              <div style={{ fontSize: 40, marginBottom: 12 }}>📬</div>
-              <h2 style={{ color: 'white', fontSize: 18, fontWeight: 700, margin: '0 0 8px' }}>Check your inbox</h2>
-              <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                We sent a confirmation link to <span style={{ color: '#93BBFF' }}>{email}</span>. Click it, then log in to start tracking.
-              </p>
-            </div>
-          ) : (
-            <>
-              <OAuthButtons next="/tracker" />
+          <OAuthButtons next={next} variant="light" lastUsed={lastUsed} />
+          <OrDivider text="or sign up with email" />
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
-                <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>or</span>
-                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
-              </div>
+          <Field label="Your name" type="text" autoComplete="name" placeholder="First and last name" value={name} onChange={e => setName(e.target.value)} />
+          <Field label="Email" type="email" autoComplete="email" placeholder="you@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
+          <Field label="Password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={e => setPassword(e.target.value)} />
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                <input type="text" placeholder="Your name" value={name} onChange={e => setName(e.target.value)} style={inputStyle} />
-                <input type="email" placeholder="Your email" value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} />
-                <input type="password" placeholder="Password (min 6 characters)" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSignup()} style={inputStyle} />
-              </div>
+          {error && <div className="au-err" role="alert">{error}</div>}
 
-              {error && <p style={{ color: '#f87171', fontSize: 13, marginBottom: 14 }}>{error}</p>}
+          <button type="submit" className="bc-btn bc-btn-primary bc-btn-lg au-submit" disabled={loading}>
+            {loading ? 'Creating your account…' : 'Create free account'}
+          </button>
+          <div className="au-trust"><span>No card needed</span><span>We never post for you</span><span>Your data stays private</span></div>
+        </form>
+      )}
+    </AuthShell>
+  )
+}
 
-              <button
-                onClick={handleSignup}
-                disabled={loading}
-                style={{ width: '100%', padding: 14, borderRadius: 12, background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, border: 'none', cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}
-              >
-                {loading ? '⏳ Creating account...' : 'Create free account →'}
-              </button>
-            </>
-          )}
-        </div>
-
-        <p style={{ textAlign: 'center', color: 'rgba(255,255,255,0.25)', fontSize: 13, marginTop: 24 }}>
-          Already have an account? <a href="/login" style={{ color: '#93BBFF', textDecoration: 'none' }}>Log in →</a>
-        </p>
-
-      </div>
-    </main>
+export default function SignupPage() {
+  return (
+    <Suspense>
+      <SignupForm />
+    </Suspense>
   )
 }

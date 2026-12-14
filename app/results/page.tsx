@@ -1,175 +1,335 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
-import { RESULTS, FASTEST_DAYS } from '@/lib/results'
-import { PageShell, SiteNav, HeroGlow } from '../components/SiteChrome'
+import Link from 'next/link'
+import LeadCapturePopup from '@/app/components/LeadCapturePopup'
+import { BrandFooter, BrandNav, BrandStyles, Label, useReveal } from '@/app/components/brand'
+import { track } from '@/lib/analytics'
+import { RESULTS, FASTEST_DAYS, type StudentResult } from '@/lib/results'
 
-// Headcounts stay off this page. The wall is a growing list, and a raw count of
-// it reads smaller than the work behind it — speed and the calibre of the
-// companies carry more weight than "n students".
-const STATS = [
-  { num: `${FASTEST_DAYS} days`, label: 'fastest offer' },
-  { num: '100%', label: 'off-campus, zero referrals' },
+/*
+  Results wall. Reader: someone checking whether this works for people like them. Order:
+  headline proof with three real offers up front → "pick the role you want" filter so they see
+  matched proof, not a generic list → the wall (verifiable: names, photos, LinkedIn links,
+  their own words) → what everyone on the wall did (the mechanism, so results feel repeatable)
+  → live feed of newly reported offers (recency) → one clear next step: a free call.
+  Headcounts stay off: the wall grows, and speed and company calibre say more than a count.
+*/
+
+type TrackId = 'finance' | 'fo' | 'consult' | 'marketing' | 'ops'
+const TRACKS: { id: TrackId; label: string; want: string }[] = [
+  { id: 'finance', label: 'Finance & banking', want: 'a finance or banking role' },
+  { id: 'fo', label: "Founder's Office", want: "a Founder's Office role" },
+  { id: 'consult', label: 'Consulting & strategy', want: 'a consulting or strategy role' },
+  { id: 'marketing', label: 'Marketing & growth', want: 'a marketing or growth role' },
+  { id: 'ops', label: 'Ops & programs', want: 'an operations or program role' },
+]
+// Explicit so nobody lands in the wrong group; new entries fall back to their domain.
+const TRACK_OF: Record<string, TrackId> = {
+  karnveer: 'finance', ayushi: 'finance', susmita: 'finance', aman: 'finance', rohil: 'finance', nida: 'finance',
+  vyom: 'fo', adya: 'fo',
+  ayush: 'consult', jahnvi: 'consult', 'ayush-shukla': 'consult',
+  suhani: 'marketing', mehul: 'marketing',
+  lakshay: 'ops', vani: 'ops', aagman: 'ops', tulsi: 'ops',
+}
+const trackOf = (r: StudentResult): TrackId =>
+  TRACK_OF[r.slug] || ({ finance: 'finance', consulting: 'consult', marketing: 'marketing' } as Record<string, TrackId>)[r.domain] || 'ops'
+
+const HERO_STACK = ['karnveer', 'suhani', 'nida']
+
+const PLAYBOOK = [
+  { n: '01', title: 'Resume rewritten', text: 'For the roles they wanted, reviewed line by line by a person until it worked.' },
+  { n: '02', title: 'A real target list', text: '30 to 50 companies that fit their background and city, with the right people at each.' },
+  { n: '03', title: 'Cold outreach, daily', text: 'Emails and LinkedIn DMs to HRs, founders and team leads, checked before they went out.' },
+  { n: '04', title: 'Mocks before the real thing', text: 'Practice interviews and case rounds for the exact calls they had landed.' },
 ]
 
 type FreshOffer = { id: string; name: string; company: string; role: string | null; quote: string | null; date: string }
 
+const initials = (n: string) => n.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
+
 export default function ResultsPage() {
-  // Offers students reported from their dashboard, approved by the founders.
+  const [popupOpen, setPopupOpen] = useState(false)
+  const [filter, setFilter] = useState<TrackId | 'all'>('all')
   const [fresh, setFresh] = useState<FreshOffer[]>([])
+  useReveal()
+
   useEffect(() => {
     let alive = true
     fetch('/api/placements/public').then(r => (r.ok ? r.json() : null)).then(j => { if (alive && j?.placements) setFresh(j.placements) }).catch(() => {})
     return () => { alive = false }
   }, [])
 
+  const talk = (where: string) => { track('lead_popup_open', { source: `results_${where}`, filter }); setPopupOpen(true) }
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {}
+    RESULTS.forEach(r => { const t = trackOf(r); c[t] = (c[t] || 0) + 1 })
+    return c
+  }, [])
+  const shown = filter === 'all' ? RESULTS : RESULTS.filter(r => trackOf(r) === filter)
+  const active = TRACKS.find(t => t.id === filter)
+  const stack = HERO_STACK.map(s => RESULTS.find(r => r.slug === s)).filter((r): r is StudentResult => !!r)
+  const pick = (id: TrackId | 'all') => { setFilter(id); track('cta_click', { cta: 'results_filter', location: id }) }
+
   return (
-    <PageShell>
-      <style>{`
-        .rw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
-        .rw-card { background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)); border: 1px solid rgba(255,255,255,0.09); border-radius: 24px; padding: 30px 28px; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s; }
-        .rw-card:hover { border-color: rgba(79,124,255,0.4); transform: translateY(-5px); box-shadow: 0 24px 64px rgba(79,124,255,0.13); }
-        .rw-card::before { content: ''; position: absolute; top: 0; left: 24px; right: 24px; height: 1px; background: linear-gradient(90deg, transparent, rgba(79,124,255,0.5), transparent); }
-        .rw-placed { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: 100px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #4ade80; font-size: 10.5px; font-weight: 800; letter-spacing: 1.5px; }
-        .rw-logo { filter: brightness(0) invert(1); opacity: 0.92; display: inline-flex; align-items: center; }
-        .rw-quote { font-size: 14.5px; color: rgba(255,255,255,0.68); line-height: 1.8; font-style: italic; }
-      `}</style>
+    <main className="bc">
+      <BrandStyles />
+      <style>{CSS}</style>
+      <LeadCapturePopup isOpen={popupOpen} onClose={() => setPopupOpen(false)} />
 
-      <SiteNav cta={{ label: 'Join them →', href: '/cohort' }} links={[{ label: 'Cohorts', href: '/cohort' }, { label: 'Free roast', href: '/resources/resume-roast' }]} />
+      <BrandNav
+        links={[{ label: 'Placement Cohort', href: '/cohort' }, { label: 'Free resume review', href: '/resources/resume-roast' }]}
+        cta={<button className="bc-btn bc-btn-primary bc-btn-sm" onClick={() => talk('nav')}>Book a free call</button>}
+      />
 
-      {/* header */}
-      <section style={{ maxWidth: 1080, margin: '0 auto', padding: '120px 24px 50px', position: 'relative', overflow: 'hidden' }}>
-        <HeroGlow />
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <span className="mono-label" data-reveal style={{ display: 'block', marginBottom: 18, color: '#4F7CFF' }}>The results wall</span>
-          <h1 data-reveal style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(38px, 5.5vw, 64px)', lineHeight: 1.05, letterSpacing: -1.5, fontWeight: 400, marginBottom: 18, maxWidth: 720 }}>
-            Students who made it.<br /><em style={{ fontStyle: 'italic', color: '#93BBFF' }}>Receipts attached.</em>
-          </h1>
-          <p data-reveal style={{ fontSize: 16.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, maxWidth: 540, marginBottom: 40 }}>
-            Real students, real companies, real offers. From Big 4 and bulge-bracket banks to
-            unicorn Founder&apos;s Offices, every one of them landed off-campus, without a
-            placement cell making introductions.
-          </p>
-          <div data-reveal style={{ display: 'flex', gap: 40, flexWrap: 'wrap' }}>
-            {STATS.map(s => (
-              <div key={s.label}>
-                <div style={{ fontFamily: 'var(--serif)', fontSize: 38, color: '#4F7CFF', lineHeight: 1 }}>{s.num}</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', fontWeight: 600, marginTop: 6 }}>{s.label}</div>
+      {/* HERO */}
+      <header className="bc-hero" style={{ padding: '64px 0 40px' }}>
+        <div className="bc-wrap rs-hero">
+          <div>
+            <Label live>The results wall</Label>
+            <h1 className="bc-h1">Hired off‑campus. <span className="bc-mark">Every one of them.</span></h1>
+            <p className="bc-lead">
+              Students from BBA, BCom and economics courses who got offers at banks, consulting firms and fast-growing
+              startups, without their college placement cell. Real names, real photos, their own words.
+            </p>
+            <div className="rs-stats">
+              <div><strong>{FASTEST_DAYS} days</strong><span>fastest offer on this wall</span></div>
+              <div><strong>3 offers</strong><span>for one student: Plum, Snabbit and Nykaa</span></div>
+            </div>
+            <div className="bc-cta-row">
+              <button className="bc-btn bc-btn-primary bc-btn-lg" onClick={() => talk('hero')}>Book a free call →</button>
+              <a href="#wall" className="bc-btn bc-btn-outline bc-btn-lg">See all students</a>
+            </div>
+          </div>
+
+          <div className="rs-stack" aria-hidden>
+            {stack.map((r, n) => (
+              <div key={r.slug} className={`rs-offer rs-offer-${n}`}>
+                {r.photo && <Image src={r.photo} alt="" width={52} height={52} className="rs-offer-av" />}
+                <div style={{ minWidth: 0 }}>
+                  <div className="rs-offer-name">{r.name}</div>
+                  <div className="bc-muted" style={{ fontSize: 14 }}>{r.role}, {r.company}</div>
+                </div>
+                <span className="bc-chip bc-chip-green rs-offer-chip">
+                  {r.daysToOffer ? `${r.daysToOffer} days` : r.badge ? r.badge.toLowerCase().replace(/^\w/, c => c.toUpperCase()) : 'Offer'}
+                </span>
               </div>
             ))}
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* the wall */}
-      <section style={{ maxWidth: 1080, margin: '0 auto', padding: '10px 24px 80px' }}>
-        <div className="rw-grid">
-          {RESULTS.map((r, i) => (
-            <div key={r.slug} className="rw-card" data-reveal style={{ transitionDelay: `${(i % 3) * 0.08}s` }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
-                {r.photo ? (
-                  <Image src={r.photo} alt={r.name} width={76} height={76} quality={85}
-                    style={{ width: 76, height: 76, borderRadius: '50%', objectFit: 'cover', boxShadow: '0 0 0 3px rgba(79,124,255,0.25), 0 8px 28px rgba(0,0,0,0.4)' }} />
-                ) : (
-                  <div aria-label={r.name} style={{ width: 76, height: 76, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', fontFamily: 'var(--serif)', fontSize: 30, lineHeight: 1, color: 'white', boxShadow: '0 0 0 3px rgba(79,124,255,0.25), 0 8px 28px rgba(0,0,0,0.4)' }}>
-                    {r.name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}
-                  </div>
-                )}
-                <span className="rw-placed">✓ {r.badge || `PLACED${r.daysToOffer ? ` IN ${r.daysToOffer} DAYS` : ''}`}</span>
-              </div>
+      {/* FILTER + WALL */}
+      <section id="wall" className="bc-section" style={{ paddingTop: 32 }}>
+        <div className="bc-wrap">
+          <div className="rs-filter-head">
+            <h2 className="bc-h3">Which role do you want?</h2>
+            <p className="bc-muted" style={{ fontSize: 15.5 }}>Pick one to see students who got there.</p>
+          </div>
+          <div className="rs-chips" role="tablist" aria-label="Filter by role">
+            <button role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'on' : ''} onClick={() => pick('all')}>
+              All <span>{RESULTS.length}</span>
+            </button>
+            {TRACKS.filter(t => counts[t.id]).map(t => (
+              <button key={t.id} role="tab" aria-selected={filter === t.id} className={filter === t.id ? 'on' : ''} onClick={() => pick(t.id)}>
+                {t.label} <span>{counts[t.id]}</span>
+              </button>
+            ))}
+          </div>
 
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 25, marginBottom: 4 }}>{r.name}</div>
-              {r.college && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 2 }}>{r.college}</div>}
-
-              <div style={{ height: 1, background: 'linear-gradient(90deg, rgba(79,124,255,0.35), transparent)', margin: '16px 0' }} />
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
-                {r.companyLogo ? (
-                  <span className="rw-logo">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.companyLogo} alt={r.company} style={{ height: r.logoH || 20 }} />
-                  </span>
-                ) : (
-                  <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: 0.3, color: 'white' }}>{r.company}</span>
-                )}
-                {r.role && <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{r.role}</span>}
-              </div>
-              {r.alsoOffers && (
-                <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.45)', marginTop: 6 }}>
-                  Also offered: <span style={{ color: 'rgba(255,255,255,0.7)' }}>{r.alsoOffers}</span>
-                </div>
-              )}
-              {r.location && (
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 1.5, color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>
-                  {r.location.toUpperCase()}
-                </div>
-              )}
-
-              {r.quote && <p className="rw-quote" style={{ margin: '16px 0 18px' }}>&ldquo;{r.quote}&rdquo;</p>}
-
-              {r.linkedin && (
-                <a href={r.linkedin} target="_blank" rel="noopener noreferrer"
-                  style={{ marginTop: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 10, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', fontSize: 12.5, color: '#93BBFF', fontWeight: 600, alignSelf: 'flex-start' }}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-                  Verify on LinkedIn
-                </a>
-              )}
+          {active && (
+            <div className="rs-match">
+              <p>
+                <strong>Want {active.want}?</strong>{' '}On a free 15-minute call we&apos;ll look at where you are and tell you
+                what the students below did first.
+              </p>
+              <button className="bc-btn bc-btn-primary" onClick={() => talk(`match_${active.id}`)}>Book a free call</button>
             </div>
-          ))}
+          )}
 
-          {/* you're next card */}
-          <a href="/cohort" className="rw-card" data-reveal style={{ transitionDelay: '0.16s', border: '1px dashed rgba(79,124,255,0.35)', background: 'rgba(79,124,255,0.04)', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: 280 }}>
-            <div style={{ width: 76, height: 76, borderRadius: '50%', border: '2px dashed rgba(79,124,255,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, color: '#4F7CFF', marginBottom: 18 }}>+</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 24, marginBottom: 8 }}>You&apos;re next.</div>
-            <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, maxWidth: 240, marginBottom: 16 }}>
-              Every student on this wall started with zero replies. The system is the difference.
-            </p>
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: '#93BBFF' }}>See the cohorts →</span>
-          </a>
+          <div className="rs-wall">
+            {shown.map(r => <ResultCard key={r.slug} r={r} />)}
+
+            <button className="rs-card rs-next" onClick={() => talk('next_card')}>
+              <span className="rs-next-plus" aria-hidden>+</span>
+              <span className="bc-h3">You, next.</span>
+              <span className="bc-muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 260 }}>
+                Every student here started with a resume that wasn&apos;t getting replies.
+              </span>
+              <span style={{ fontWeight: 700, color: 'var(--brand)' }}>Book a free call →</span>
+            </button>
+          </div>
         </div>
       </section>
 
-      {fresh.length > 0 && (
-        <section style={{ maxWidth: 1080, margin: '0 auto', padding: '0 24px 80px' }}>
-          <span className="mono-label" style={{ display: 'block', marginBottom: 12, color: '#4ade80' }}>Fresh off the press</span>
-          <h2 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 4vw, 40px)', fontWeight: 400, lineHeight: 1.15, margin: '0 0 24px' }}>
-            Latest offers from the cohort
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
-            {fresh.map(f => (
-              <div key={f.id} className="rw-card" style={{ padding: '20px 22px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-                  <span className="rw-placed">● PLACED</span>
-                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
-                    {new Date(f.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
-                  </span>
-                </div>
-                <div style={{ fontFamily: 'var(--serif)', fontSize: 24, lineHeight: 1.15 }}>{f.company}</div>
-                {f.role && <div style={{ fontSize: 14, color: '#93BBFF', fontWeight: 600, marginTop: 4 }}>{f.role}</div>}
-                <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', marginTop: 10 }}>{f.name}</div>
-                {f.quote && <p className="rw-quote" style={{ margin: '12px 0 0', fontSize: 13.5 }}>&ldquo;{f.quote}&rdquo;</p>}
+      {/* WHAT THEY DID */}
+      <section className="bc-section bc-section-tint">
+        <div className="bc-wrap">
+          <Label>What everyone on this wall did</Label>
+          <h2 className="bc-h2" style={{ maxWidth: 820 }}>Different colleges. <span className="bc-mark">Same four steps.</span></h2>
+          <p className="bc-body" style={{ marginTop: 18 }}>
+            None of these offers came from luck or a placement drive. Each student worked through the same steps with a
+            mentor, every week, until the interview calls started.
+          </p>
+          <div className="rs-play">
+            {PLAYBOOK.map(p => (
+              <div key={p.n} className="bc-card rs-play-item" data-reveal>
+                <span className="rs-play-n">{p.n}</span>
+                <h3 style={{ fontFamily: 'var(--display)', fontSize: 22, letterSpacing: '-0.02em', margin: '14px 0 8px' }}>{p.title}</h3>
+                <p className="bc-muted" style={{ fontSize: 15.5, lineHeight: 1.55 }}>{p.text}</p>
               </div>
             ))}
+          </div>
+          <p className="bc-fine" style={{ marginTop: 22 }}>
+            This is the <Link href="/cohort" style={{ color: 'var(--brand)', fontWeight: 700 }}>Placement Cohort</Link>: 8 weeks, a mentor of your own, and help until you&apos;re placed.
+          </p>
+        </div>
+      </section>
+
+      {/* FRESH OFFERS */}
+      {fresh.length > 0 && (
+        <section className="bc-section">
+          <div className="bc-wrap">
+            <Label live>Just reported</Label>
+            <h2 className="bc-h2">Latest offers <span className="bc-mark">from the cohort.</span></h2>
+            <p className="bc-body" style={{ marginTop: 14 }}>Students report offers from their dashboard. We check each one before it shows here.</p>
+            <div className="rs-fresh">
+              {fresh.map(f => (
+                <div key={f.id} className="bc-card rs-fresh-item">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <span className="bc-chip bc-chip-green">Offer</span>
+                    <span className="bc-muted" style={{ fontSize: 13 }}>
+                      {new Date(f.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
+                    </span>
+                  </div>
+                  <div style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.02em', marginTop: 14, lineHeight: 1.1 }}>{f.company}</div>
+                  {f.role && <div style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 15, marginTop: 4 }}>{f.role}</div>}
+                  <div className="bc-muted" style={{ fontSize: 14, marginTop: 10 }}>{f.name}</div>
+                  {f.quote && <p style={{ fontSize: 15, lineHeight: 1.6, marginTop: 12 }}>&ldquo;{f.quote}&rdquo;</p>}
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}
 
-      {/* footer cta */}
-      <section style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: '60px 24px 80px', textAlign: 'center' }}>
-        <p style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(22px, 3vw, 30px)', lineHeight: 1.4, maxWidth: 560, margin: '0 auto 28px', color: 'rgba(255,255,255,0.85)' }}>
-          Your name belongs up there.<br />
-          <em style={{ color: '#93BBFF' }}>Start this week.</em>
-        </p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a href="/cohort" className="btn-primary" style={{ padding: '15px 34px', fontSize: 15 }}>
-            <span>Explore Placement Cohort →</span>
-          </a>
-          <a href="/resources/resume-roast" className="btn-secondary" style={{ padding: '14px 34px', fontSize: 15 }}>
-            Not ready? Get the free roast 🔥
-          </a>
+      {/* FINAL */}
+      <section className="bc-final">
+        <div className="bc-wrap">
+          <h2 className="bc-final-h">Your name goes <span>up here next.</span></h2>
+          <p style={{ fontSize: 18, lineHeight: 1.6, opacity: 0.85, maxWidth: 560, marginTop: 20 }}>
+            Tell us where you are and the role you want. On a free 15-minute call, we&apos;ll give you a plan you can start
+            this week, whether or not you join a cohort.
+          </p>
+          <div className="bc-cta-row">
+            <button className="bc-btn bc-btn-white bc-btn-lg" onClick={() => talk('final')}>Book a free call →</button>
+            <Link href="/cohort" className="bc-btn bc-btn-ghost bc-btn-lg">See the Placement Cohort</Link>
+          </div>
+          <p style={{ fontSize: 14, opacity: 0.75, marginTop: 18 }}>
+            Not ready to talk? <Link href="/resources/resume-roast" style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Get a free resume review</Link> first.
+          </p>
         </div>
       </section>
-    </PageShell>
+
+      <BrandFooter />
+
+      <div className="bc-mbar">
+        <button className="bc-btn bc-btn-primary" style={{ flex: 1 }} onClick={() => talk('mobile_bar')}>Book a free call</button>
+        <Link href="/cohort" className="bc-btn bc-btn-outline">Cohort</Link>
+      </div>
+    </main>
   )
 }
+
+function ResultCard({ r }: { r: StudentResult }) {
+  const badge = r.badge
+    ? r.badge.toLowerCase().replace(/^\w/, c => c.toUpperCase())
+    : r.daysToOffer ? `Offer in ${r.daysToOffer} days` : 'Placed'
+  return (
+    <article className="rs-card">
+      <div className="rs-card-top">
+        {r.photo
+          ? <Image src={r.photo} alt={r.name} width={64} height={64} className="rs-av" />
+          : <span className="rs-av rs-av-i">{initials(r.name)}</span>}
+        <span className="bc-chip bc-chip-green">✓ {badge}</span>
+      </div>
+      <h3 className="rs-name">{r.name}</h3>
+      {(r.college || r.location) && (
+        <div className="bc-muted" style={{ fontSize: 14 }}>{[r.college, r.location].filter(Boolean).join(' · ')}</div>
+      )}
+      <div className="rs-co">
+        <div className="rs-company">{r.company}</div>
+        {r.role && <div className="rs-role">{r.role}</div>}
+        {r.alsoOffers && <div className="bc-muted" style={{ fontSize: 13.5, marginTop: 4 }}>Also offered: {r.alsoOffers}</div>}
+      </div>
+      {r.quote && <blockquote className="rs-quote">&ldquo;{r.quote}&rdquo;</blockquote>}
+      {r.linkedin && (
+        <a href={r.linkedin} target="_blank" rel="noopener noreferrer" className="rs-verify">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13zm1.78 13.02H3.56V9h3.56v11.45z" /></svg>
+          Verify on LinkedIn
+        </a>
+      )}
+    </article>
+  )
+}
+
+const CSS = `
+  .rs-hero .bc-h1 { font-size:clamp(46px, 6vw, 84px); }
+  .rs-hero { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 0.8fr); gap:56px; align-items:center; }
+  @media (max-width:940px) { .rs-hero { grid-template-columns:1fr; gap:36px; } }
+  .rs-stats { display:flex; gap:36px; flex-wrap:wrap; margin-top:28px; }
+  .rs-stats strong { display:block; font-family:var(--display); font-weight:800; font-size:40px; letter-spacing:-0.04em; line-height:1; color:var(--brand); }
+  .rs-stats span { display:block; font-size:14px; color:var(--ink2); margin-top:6px; max-width:180px; line-height:1.4; }
+
+  .rs-stack { display:flex; flex-direction:column; gap:12px; }
+  .rs-offer { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px 16px; box-shadow:0 20px 44px -28px rgba(18,18,18,0.35); }
+  .rs-offer-0 { transform:rotate(-1.2deg); }
+  .rs-offer-1 { transform:translateX(22px) rotate(0.8deg); }
+  .rs-offer-2 { transform:rotate(-0.4deg); }
+  @media (max-width:940px) { .rs-offer { transform:none !important; } .rs-stack { max-width:480px; } }
+  .rs-offer-av { width:52px; height:52px; border-radius:50%; object-fit:cover; object-position:center 22%; flex-shrink:0; }
+  .rs-offer-name { font-family:var(--display); font-weight:800; font-size:18px; letter-spacing:-0.02em; }
+  .rs-offer-chip { margin-left:auto; flex-shrink:0; }
+
+  .rs-filter-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .rs-chips { display:flex; gap:8px; overflow-x:auto; padding:18px 0 6px; scrollbar-width:none; }
+  .rs-chips::-webkit-scrollbar { display:none; }
+  .rs-chips button { flex-shrink:0; display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:100px; border:1.5px solid var(--line); background:var(--card);
+    font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; transition:border-color .15s, background .15s; }
+  .rs-chips button:hover { border-color:var(--ink); }
+  .rs-chips button span { font-size:12.5px; padding:1px 8px; border-radius:100px; background:var(--tint); color:var(--ink2); }
+  .rs-chips button.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .rs-chips button.on span { background:rgba(255,255,255,0.18); color:#fff; }
+
+  .rs-match { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:14px; padding:16px 18px; border-radius:18px; background:var(--brand-soft); animation:rs-in .3s ease; }
+  .rs-match p { font-size:15.5px; line-height:1.5; max-width:640px; color:var(--brand-dark); }
+  @keyframes rs-in { from { opacity:0; transform:translateY(-4px) } to { opacity:1; transform:none } }
+
+  .rs-wall { columns:3 300px; column-gap:16px; margin-top:24px; }
+  .rs-card { break-inside:avoid; display:flex; flex-direction:column; width:100%; margin-bottom:16px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:22px;
+    text-align:left; transition:border-color .2s, box-shadow .2s, transform .2s; animation:rs-in .35s ease; }
+  .rs-card:hover { border-color:#CFC7B6; box-shadow:0 18px 40px -26px rgba(18,18,18,0.35); transform:translateY(-2px); }
+  .rs-card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .rs-av { width:64px; height:64px; border-radius:50%; object-fit:cover; object-position:center 22%; background:var(--tint); }
+  .rs-av-i { display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:800; font-size:22px; color:var(--brand-dark); background:var(--brand-soft); }
+  .rs-name { font-family:var(--display); font-weight:800; font-size:24px; letter-spacing:-0.03em; margin-top:14px; line-height:1.1; }
+  .rs-co { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+  .rs-company { font-family:var(--display); font-weight:800; font-size:19px; letter-spacing:-0.02em; line-height:1.15; }
+  .rs-role { font-weight:600; font-size:15px; color:var(--brand-dark); margin-top:3px; }
+  .rs-quote { font-size:15.5px; line-height:1.6; margin-top:14px; padding-left:14px; border-left:3px solid var(--mark); color:var(--ink); }
+  .rs-verify { display:inline-flex; align-items:center; gap:7px; margin-top:16px; font-size:13.5px; font-weight:700; color:#0A66C2 !important; }
+  .rs-verify:hover { text-decoration:underline; text-underline-offset:3px; }
+  .rs-next { align-items:center; justify-content:center; text-align:center; gap:10px; min-height:260px; border:2px dashed #C9D4FF; background:#F6F8FF; cursor:pointer; font:inherit; color:inherit; }
+  .rs-next-plus { width:60px; height:60px; border-radius:50%; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:700; margin-bottom:4px; }
+  @media (prefers-reduced-motion:reduce) { .rs-card, .rs-match { animation:none; } }
+
+  .rs-play { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-top:36px; }
+  @media (max-width:940px) { .rs-play { grid-template-columns:1fr 1fr; } }
+  @media (max-width:520px) { .rs-play { grid-template-columns:1fr; } }
+  .rs-play-item { padding:22px; }
+  .rs-play-n { font-family:var(--mono); font-size:13px; font-weight:600; color:var(--brand); background:var(--brand-soft); padding:4px 9px; border-radius:8px; }
+
+  .rs-fresh { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; margin-top:32px; }
+  .rs-fresh-item { padding:20px; }
+`

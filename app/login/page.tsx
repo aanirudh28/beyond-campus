@@ -4,100 +4,151 @@ import { useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import OAuthButtons from '@/app/components/tracker/OAuthButtons'
+import { AuthShell, Field, OrDivider, useLastAuth } from '@/app/components/AuthShell'
+import { Label } from '@/app/components/brand'
+
+/*
+  Login. The person already decided to come back, so the job is: get them in fast and never
+  lose them to a dead end. Google/LinkedIn first (one tap), "last used" tag so they pick the
+  method they signed up with, plain-English errors that say what to do next, and a working
+  "forgot password" path. The side panel reminds them what is waiting inside.
+*/
+
+// Supabase error text -> what the student should do about it.
+function friendly(msg: string) {
+  const m = msg.toLowerCase()
+  if (m.includes('invalid login')) return "That email and password don't match. If you signed up with Google or LinkedIn, use that button above. Otherwise, reset your password."
+  if (m.includes('email not confirmed')) return 'Please confirm your email first. Open the link we sent when you signed up (check spam too).'
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries in a short time. Wait a minute and try again.'
+  return msg
+}
 
 function LoginForm() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
   const searchParams = useSearchParams()
   const next = searchParams.get('next') || '/dashboard'
+  const safeNext = next.startsWith('/') ? next : '/dashboard'
+  const forTracker = safeNext.startsWith('/tracker')
+
+  const [mode, setMode] = useState<'login' | 'forgot' | 'sent'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPw, setShowPw] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(searchParams.get('error') || '')
+  const lastUsed = useLastAuth()
   const router = useRouter()
   const supabase = createClient()
 
-  const handleLogin = async () => {
-    if (!email || !password) { setError('Please enter your email and password.'); return }
+  const handleLogin = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!email || !password) { setError('Enter your email and password.'); return }
     setLoading(true)
     setError('')
-
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) {
-      setError(error.message)
+      setError(friendly(error.message))
       setLoading(false)
-    } else {
-      if (next.startsWith('/tracker') && data.user) {
-        await supabase.from('tracker_profiles').upsert(
-          { user_id: data.user.id, email: data.user.email, name: data.user.user_metadata?.name || null },
-          { onConflict: 'user_id', ignoreDuplicates: true }
-        )
-      }
-      router.push(next.startsWith('/') ? next : '/dashboard')
+      return
     }
+    try { localStorage.setItem('bc_last_auth', 'email') } catch {}
+    if (forTracker && data.user) {
+      await supabase.from('tracker_profiles').upsert(
+        { user_id: data.user.id, email: data.user.email, name: data.user.user_metadata?.name || null },
+        { onConflict: 'user_id', ignoreDuplicates: true }
+      )
+    }
+    router.push(safeNext)
   }
 
+  const handleReset = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!email.includes('@')) { setError('Enter the email you signed up with.'); return }
+    setLoading(true)
+    setError('')
+    // The callback signs them in, then sends them to the page where they pick a new password.
+    document.cookie = `oauth_next=${encodeURIComponent('/reset-password')}; path=/; max-age=3600; SameSite=Lax`
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/callback` })
+    setLoading(false)
+    if (error) { setError(friendly(error.message)); return }
+    setMode('sent')
+  }
+
+  const signupHref = `/signup${safeNext !== '/dashboard' ? `?next=${encodeURIComponent(safeNext)}` : ''}`
+
   return (
-    <main style={{ minHeight: '100vh', background: '#0B0B0F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Sans', sans-serif", padding: 24 }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap'); * { box-sizing: border-box; } input::placeholder { color: rgba(255,255,255,0.3); }`}</style>
-      <div style={{ width: '100%', maxWidth: 400 }}>
-
-        {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <div style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', borderRadius: 100, fontSize: 13, fontWeight: 700, color: 'white', letterSpacing: 1 }}>
-            BEYOND CAMPUS
-          </div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: 'white', margin: '16px 0 6px', letterSpacing: -0.5 }}>Welcome back 👋</h1>
-          <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, margin: 0 }}>
-            {next.startsWith('/tracker') ? 'Login to your job tracker' : 'Login to your student dashboard'}
+    <AuthShell
+      topRight={<>New here? <a href={signupHref}>Create an account</a></>}
+      panelTitle="Waiting inside your account"
+      panelItems={forTracker ? [
+        { title: 'Your applications', text: 'Every company, stage and note, exactly where you left them.' },
+        { title: 'Follow-ups due', text: 'Reminders for the people who have gone quiet, so no lead goes cold.' },
+        { title: 'Fresh jobs', text: 'New fresher roles from company career pages, checked by us.' },
+      ] : [
+        { title: 'Your sessions', text: 'Book your 1:1s and see how many you have done so far.' },
+        { title: 'This week’s action items', text: 'What your mentor asked you to do, ready to tick off.' },
+        { title: 'Interview prep kits', text: 'Got a call? Get a prep kit for that exact company and role.' },
+      ]}
+    >
+      {mode === 'sent' ? (
+        <div>
+          <Label>Check your inbox</Label>
+          <h1 className="au-h">Reset link sent.</h1>
+          <p className="au-sub">
+            We sent a link to <strong style={{ color: 'var(--ink)' }}>{email}</strong>. Open it on this device and
+            you can set a new password. It can take a minute, and it sometimes lands in spam.
           </p>
+          <button className="bc-btn bc-btn-outline" onClick={() => { setMode('login'); setError('') }}>Back to login</button>
         </div>
-
-        {/* Form */}
-        <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: 32 }}>
-          <OAuthButtons next={next} />
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-            <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
-            <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>or</span>
-            <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-            <input
-              type="email"
-              placeholder="Your email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleLogin()}
-              style={{ padding: '14px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 15, outline: 'none', width: '100%' }}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleLogin()}
-              style={{ padding: '14px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 15, outline: 'none', width: '100%' }}
-            />
-          </div>
-
-          {error && <p style={{ color: '#f87171', fontSize: 13, marginBottom: 14 }}>{error}</p>}
-
-          <button
-            onClick={handleLogin}
-            disabled={loading}
-            style={{ width: '100%', padding: 14, borderRadius: 12, background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, border: 'none', cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}
-          >
-            {loading ? '⏳ Logging in...' : 'Login →'}
+      ) : mode === 'forgot' ? (
+        <form onSubmit={handleReset} noValidate>
+          <Label>Forgot password</Label>
+          <h1 className="au-h">Let&apos;s get you back in.</h1>
+          <p className="au-sub">Enter the email you signed up with. We&apos;ll send a link to set a new password.</p>
+          <Field label="Email" type="email" autoComplete="email" placeholder="you@gmail.com" value={email} onChange={e => setEmail(e.target.value)} autoFocus />
+          {error && <div className="au-err" role="alert">{error}</div>}
+          <button type="submit" className="bc-btn bc-btn-primary bc-btn-lg au-submit" disabled={loading}>
+            {loading ? 'Sending…' : 'Send reset link'}
           </button>
-        </div>
+          <p className="bc-fine">
+            Remembered it? <button type="button" className="bc-textlink" onClick={() => { setMode('login'); setError('') }}>Back to login</button>
+          </p>
+        </form>
+      ) : (
+        <form onSubmit={handleLogin} noValidate>
+          <Label>{forTracker ? 'Job tracker' : 'Student dashboard'}</Label>
+          <h1 className="au-h">Welcome back.</h1>
+          <p className="au-sub">
+            {forTracker
+              ? 'Log in to pick up your job hunt where you left it.'
+              : 'Log in to see your sessions, action items and prep kits.'}
+          </p>
 
-        <p style={{ textAlign: 'center', color: 'rgba(255,255,255,0.25)', fontSize: 13, marginTop: 24 }}>
-          New here? <a href="/signup" style={{ color: '#93BBFF', textDecoration: 'none' }}>Create a free account →</a>
-        </p>
+          <OAuthButtons next={safeNext} variant="light" lastUsed={lastUsed} />
+          <OrDivider />
 
-      </div>
-    </main>
+          <Field label="Email" type="email" autoComplete="email" placeholder="you@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
+          <Field
+            label="Password"
+            aside={<button type="button" className="bc-textlink" style={{ fontSize: 13.5 }} onClick={() => { setMode('forgot'); setError('') }}>Forgot password?</button>}
+            type={showPw ? 'text' : 'password'}
+            autoComplete="current-password"
+            placeholder="Your password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+          />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ink2)', margin: '-4px 0 16px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} /> Show password
+          </label>
+
+          {error && <div className="au-err" role="alert">{error}</div>}
+
+          <button type="submit" className="bc-btn bc-btn-primary bc-btn-lg au-submit" disabled={loading}>
+            {loading ? 'Logging in…' : 'Log in'}
+          </button>
+          {lastUsed === 'email' && <p className="bc-fine">You last logged in with email and password.</p>}
+        </form>
+      )}
+    </AuthShell>
   )
 }
 
