@@ -74,7 +74,9 @@ create policy "own attribution select" on public.signup_attribution
 -- ---------- 4. Convenience view: one row per channel ----------
 -- Unions the two acquisition surfaces so the admin dashboard can answer
 -- "what did each channel actually produce" in a single read.
-create or replace view public.attribution_rollup as
+-- security_invoker: the view obeys the RLS of leads/signup_attribution, so the public
+-- anon key can't read lead counts through it. Admin reads it with the service role.
+create or replace view public.attribution_rollup with (security_invoker = true) as
   select
     coalesce(nullif(utm_source, ''), 'direct') as source,
     coalesce(nullif(utm_medium, ''), '—')      as medium,

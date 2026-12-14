@@ -484,8 +484,15 @@ export default function AdminPage() {
 
   const fetchConsultationLeads = async () => {
     setConsultationLeadsLoading(true)
-    const { data } = await supabase.from('consultation_leads').select('*').order('created_at', { ascending: false })
-    if (data) setConsultationLeads(data)
+    // via the server: RLS hides this table from the browser unless signed in to Supabase
+    try {
+      const res = await fetch('/api/admin/consultation-leads', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: ADMIN_PASSWORD }),
+      })
+      const j = await res.json()
+      if (j.leads) setConsultationLeads(j.leads)
+    } catch {}
     setConsultationLeadsLoading(false)
   }
 
