@@ -135,6 +135,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/snp-global.png',
     logoH: 20,
     role: 'FinOps',
+    story: 'Rohil and Aman both landed FinOps roles at S&P Global, in two separate searches.',
     domain: 'finance',
   },
   {
@@ -145,6 +146,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/pocket-fm.png',
     logoH: 34,
     role: 'Program Manager',
+    story: 'Program Manager at Pocket FM, the audio series app with millions of listeners.',
     domain: 'other',
   },
   {
@@ -155,6 +157,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/snabbit.png',
     logoH: 18,
     role: 'Program Management',
+    story: 'Joined the program team at Snabbit, the on-demand home services startup.',
     domain: 'operations',
   },
   {
@@ -165,6 +168,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/mygate.png',
     logoH: 24,
     role: 'Account Manager',
+    story: 'Account Manager at MyGate, the app that runs security and visitor entry for housing societies.',
     domain: 'other',
   },
   {
@@ -175,6 +179,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/district.png',
     logoH: 30,
     role: 'Central Ad Ops Analyst',
+    story: "Ad ops analyst at District, Zomato's app for movies, events and dining out.",
     domain: 'other',
   },
   {
@@ -185,6 +190,7 @@ export const RESULTS: StudentResult[] = [
     companyLogo: '/logos/aon.svg',
     logoH: 22,
     role: 'Analyst',
+    story: 'Analyst at Aon, the global risk, insurance and consulting firm.',
     domain: 'other',
   },
   {
