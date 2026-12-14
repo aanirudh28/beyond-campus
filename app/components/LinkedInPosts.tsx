@@ -29,6 +29,7 @@ export default function LinkedInPosts({ where }: { where: string }) {
             </div>
             <svg className="lip-in" width="22" height="22" viewBox="0 0 24 24" aria-label="LinkedIn"><rect width="24" height="24" rx="4" fill="#0A66C2" /><path fill="#fff" d="M7.1 9.6h2.4V18H7.1zM8.3 5.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM11 9.6h2.3v1.2h.03c.32-.6 1.1-1.24 2.27-1.24 2.43 0 2.88 1.6 2.88 3.68V18h-2.4v-4.2c0-1-.02-2.3-1.4-2.3-1.4 0-1.6 1.1-1.6 2.2V18H11z" /></svg>
           </div>
+          <p className="lip-hook">{p.hook}</p>
           <p className="lip-text">{p.excerpt}</p>
           <span className="lip-more">Read the full post on LinkedIn →</span>
         </a>
@@ -38,7 +39,7 @@ export default function LinkedInPosts({ where }: { where: string }) {
 }
 
 const CSS = `
-  .lip { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  .lip { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; }
   .lip-card { display:flex; flex-direction:column; background:#fff; border:1px solid #E6E0D3; border-radius:20px; padding:20px 22px;
     color:#121212 !important; text-decoration:none; transition:border-color .2s, box-shadow .2s, transform .2s; }
   .lip-card:hover { border-color:#0A66C2; box-shadow:0 18px 40px -26px rgba(10,102,194,0.45); transform:translateY(-2px); }
@@ -48,6 +49,7 @@ const CSS = `
   .lip-name { font-weight:800; font-size:16px; }
   .lip-ctx { font-size:13.5px; color:#57534B; margin-top:1px; }
   .lip-in { margin-left:auto; flex-shrink:0; align-self:flex-start; }
-  .lip-text { font-size:15.5px; line-height:1.6; margin:14px 0 0; white-space:pre-line; }
+  .lip-hook { font-family:var(--display, system-ui); font-weight:800; font-size:21px; line-height:1.2; letter-spacing:-0.02em; margin:18px 0 0; }
+  .lip-text { font-size:15.5px; line-height:1.6; margin:10px 0 0; color:#3D3A35; }
   .lip-more { margin-top:auto; padding-top:14px; font-size:13.5px; font-weight:700; color:#0A66C2; }
 `
