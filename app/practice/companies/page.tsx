@@ -63,7 +63,7 @@ export default function CompaniesPage() {
     if (busy) return
     setBusy(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
       if (!user) { router.push('/login?next=/practice/companies'); return }
       await supabase.from('apti_profiles')
         .update({ target_companies: [...pickSet] })

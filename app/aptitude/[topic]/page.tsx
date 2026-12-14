@@ -10,7 +10,7 @@ import { AptiStyles } from '@/app/components/apti/ui'
 // Public topic hub (doc 11 §1): what it is, the skills inside, real sample
 // questions with layered explanations, and which companies test it.
 // ISR: rendered on demand, refreshed hourly as the founder curates questions.
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 const SITE = 'https://www.beyond-campus.in'
 

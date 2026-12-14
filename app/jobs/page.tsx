@@ -3,7 +3,7 @@ import { getPublishedJobs } from '@/lib/jobsPublic'
 import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
 import { DomainChips, JobCard, JobsCta } from './ui'
 
-export const revalidate = 1800
+export const revalidate = 7200 // 2h: new jobs are approved a few times a day
 
 export const metadata: Metadata = {
   title: 'Curated Fresher Jobs & Internships in India (Non-Tech Roles) | Beyond Campus',

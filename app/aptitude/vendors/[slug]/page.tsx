@@ -8,7 +8,7 @@ import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteC
 // Public vendor decoder (doc 14 #29): the test platform explained and made
 // practiceable. Highest fresher search intent of the whole SEO surface
 // ("AMCAT syllabus", "eLitmus preparation", "SHL practice test").
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 const SITE = 'https://www.beyond-campus.in'
 const YEAR = new Date().getFullYear()

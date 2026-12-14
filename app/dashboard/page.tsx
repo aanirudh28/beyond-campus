@@ -124,7 +124,7 @@ export default function DashboardPage() {
   useEffect(() => {
     let alive = true
     ;(async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
       if (!user) { router.push('/login'); return }
       const since = new Date(Date.now() - 120 * 86400000).toISOString()
       const [profileRes, checkinRes, appsRes, prog, access, placed, debriefRes, tpRes, evRes, aptiRes] = await Promise.all([

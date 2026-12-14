@@ -8,7 +8,7 @@ import { AptiStyles } from '@/app/components/apti/ui'
 
 // One public page per founder-curated question (doc 11 §4): the LeetCode-
 // discuss long-tail play. Full layered explanation is public by design.
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 const SITE = 'https://www.beyond-campus.in'
 const strip = (s: string) => s.replace(/\*\*/g, '')

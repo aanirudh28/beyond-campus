@@ -73,7 +73,7 @@ export default function Tool() {
   const [copiedText, setCopiedText] = useState('')
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
     if (!user) { setPhase('anon'); return }
     const res = await fetch('/api/rr/messages')
     const data = await res.json()

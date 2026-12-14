@@ -35,7 +35,7 @@ export default function TrackerPage() {
   useEffect(() => {
     let cancelled = false
     const loadAll = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
       if (!user) { router.push('/login?next=/tracker'); return }
 
       // bootstrap profile (covers email signups & pre-existing students)
@@ -84,7 +84,7 @@ export default function TrackerPage() {
   }, [])
 
   const handleAdd = async (newApp: NewApplication): Promise<string | null> => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
     if (!user) return 'You are signed out. Refresh and log in again.'
     const { data, error } = await supabase.from('applications').insert({ ...newApp, user_id: user.id }).select().single()
     if (error) {

@@ -4,7 +4,7 @@ import ConsultingClient from './ConsultingClient'
 
 // Regenerate hourly. The counts don't need to be live to the second, and this
 // keeps the page static for crawlers and fast for students (no DB hit per view).
-export const revalidate = 3600
+export const revalidate = 21600 // 6h: download counts do not need to be live
 
 // Real counts out of `resource_downloads` (populated by /api/track-download
 // since Apr 2026). Uses head-only exact counts so Postgres does the counting

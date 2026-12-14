@@ -63,7 +63,7 @@ export default function PanicPage() {
     if (!dateInput || saving) return
     setSaving(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
       if (!user) { router.push('/login?next=/practice/panic'); return }
       await supabase.from('apti_profiles').update({ timeline: dateInput }).eq('user_id', user.id)
       await load()

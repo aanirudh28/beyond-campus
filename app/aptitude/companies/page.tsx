@@ -7,7 +7,7 @@ import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteC
 // Index for the company prep cluster (doc 11). The per-company pages carry the
 // commercial intent; this page exists so they are reachable in one click from
 // /aptitude instead of only via topic and vendor pages.
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 const SITE = 'https://www.beyond-campus.in'
 const YEAR = new Date().getFullYear()

@@ -4,7 +4,7 @@ import { JOB_DOMAINS, domainBySlug, getPublishedJobs } from '@/lib/jobsPublic'
 import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
 import { DomainChips, JobCard, JobsCta } from '../ui'
 
-export const revalidate = 1800
+export const revalidate = 7200 // 2h: new jobs are approved a few times a day
 
 export function generateStaticParams() {
   return JOB_DOMAINS.map(d => ({ domain: d.slug }))

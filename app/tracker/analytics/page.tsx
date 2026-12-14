@@ -20,7 +20,7 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
       if (!user) { router.push('/login?next=/tracker/analytics'); return }
       const [{ data: prof }, { data: apps }] = await Promise.all([
         supabase.from('tracker_profiles').select('*').eq('user_id', user.id).single(),

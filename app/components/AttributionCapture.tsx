@@ -37,11 +37,13 @@ export default function AttributionCapture() {
       const attr = getAttribution()
       // Nothing known about this visitor — no row is better than a junk row.
       if (!attr.utm_source && !attr.referrer) return
+      // Once per browser: this used to run on every page view for every logged-in visitor
+      // (an auth-server call + a mostly-duplicate insert each time), which adds real load.
+      try { if (localStorage.getItem('bc_attr_saved')) return } catch { /* storage blocked */ }
 
       try {
         const supabase = createClient()
-        const { data } = await supabase.auth.getUser()
-        const user = data.user
+        const user = (await supabase.auth.getSession()).data.session?.user
         if (!user || cancelled) return
 
         // Written once. The primary key makes a repeat visit a no-op, so we do
@@ -58,6 +60,7 @@ export default function AttributionCapture() {
           landing_path: attr.landing_path ?? null,
           first_seen_at: attr.first_seen_at ?? null,
         })
+        try { localStorage.setItem('bc_attr_saved', '1') } catch { /* storage blocked */ }
       } catch {
         /* duplicate key, offline, RLS — never surface attribution failures */
       }

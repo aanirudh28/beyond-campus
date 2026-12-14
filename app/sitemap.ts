@@ -6,7 +6,7 @@ import { COMPANIES } from '@/lib/apti-companies'
 import { VENDORS } from '@/lib/apti-vendors'
 import { CASEBOOKS, casebookPath } from '@/lib/casebooks'
 
-export const revalidate = 3600 // refresh hourly so newly published jobs appear without a redeploy
+export const revalidate = 21600 // every 6h so newly published jobs appear without a redeploy
 
 const BASE = 'https://www.beyond-campus.in'
 

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { VENDORS, companiesUsingVendor } from '@/lib/apti-vendors'
 import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
 
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 const SITE = 'https://www.beyond-campus.in'
 

@@ -48,7 +48,7 @@ export default function JobsFeedPage() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
       if (!user) { router.push('/login?next=/tracker/jobs'); return }
       const [{ data: published }, { data: mine }] = await Promise.all([
         supabase.from('jobs').select('id, company, role, location, job_url, jd_summary, domain, published_at').order('published_at', { ascending: false }).limit(200),
@@ -64,7 +64,7 @@ export default function JobsFeedPage() {
 
   const handleSave = async (job: FeedJob) => {
     setSaving(job.id)
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = (await supabase.auth.getSession()).data.session?.user ?? null // local read: no auth-server/DB round trip; RLS still guards data
     if (!user) { router.push('/login?next=/tracker/jobs'); return }
     const { error } = await supabase.from('applications').insert({
       user_id: user.id,

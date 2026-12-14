@@ -9,7 +9,7 @@ import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteC
 // Public company prep page (doc 08/11): the test pattern, what to drill and
 // in what order, honesty labels on unverified patterns. Highest commercial
 // intent of the SEO surface ("deloitte aptitude test pattern 2026").
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 const SITE = 'https://www.beyond-campus.in'
 const YEAR = new Date().getFullYear()

@@ -5,7 +5,7 @@ import { domainInfo, getPublishedJob, getPublishedJobs, timeAgo } from '@/lib/jo
 import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
 import { JobCard, JobsCta } from '../../ui'
 
-export const revalidate = 1800
+export const revalidate = 7200 // 2h: new jobs are approved a few times a day
 
 export function generateStaticParams() {
   return []

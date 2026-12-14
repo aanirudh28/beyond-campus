@@ -6,7 +6,7 @@ import { VENDORS } from '@/lib/apti-vendors'
 import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
 
 // refreshed hourly so newly seeded topics appear without a redeploy
-export const revalidate = 3600
+export const revalidate = 86400 // daily: content rarely changes; each rebuild queries Supabase
 
 export const metadata: Metadata = {
   title: 'Free Aptitude Practice for Placements | Apti by Beyond Campus',
