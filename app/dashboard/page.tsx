@@ -139,6 +139,12 @@ export default function DashboardPage() {
         supabase.from('application_events').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(3000),
         supabase.from('apti_attempts').select('created_at').eq('user_id', user.id).gte('created_at', since).limit(5000),
       ])
+      // Google/LinkedIn sign-ins never got a profiles row: create it now instead of rendering nothing
+      let prof: Profile | null = profileRes.data
+      if (!prof) {
+        const made = await fetch('/api/dashboard/profile', { method: 'POST' }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+        prof = made?.profile ?? null
+      }
       if (!alive) return
       setUserId(user.id)
       setPrepAccess(!!access?.access)
@@ -148,7 +154,7 @@ export default function DashboardPage() {
       if (tpRes.data?.weekly_goal) setGoal(tpRes.data.weekly_goal)
       setEvents((evRes.data || []).map((e: { created_at: string }) => e.created_at))
       setAptiTimes((aptiRes.data || []).map((e: { created_at: string }) => e.created_at))
-      if (profileRes.data) setProfile(profileRes.data)
+      setProfile(prof)
       setHasCheckedIn(!!checkinRes.data)
       setApps((appsRes.data as App[]) || [])
       setProgress(prog)
@@ -281,7 +287,26 @@ export default function DashboardPage() {
     )
   }
 
-  if (!profile) return null
+  if (!profile) {
+    return (
+      <main className="db">
+        <style>{DB_CSS}</style>
+        <div className="db-wrap" style={{ paddingTop: 80 }}>
+          <div className="db-card" style={{ textAlign: 'center', padding: '40px 24px' }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>😕</div>
+            <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>We couldn&apos;t load your dashboard</div>
+            <div className="db-muted" style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>
+              Try again in a moment. Your job tracker still works in the meantime.
+            </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="db-btn db-btn-primary" onClick={() => { setLoading(true); setReload(n => n + 1) }}>Try again</button>
+              <Link href="/tracker" className="db-btn db-btn-ghost">Open job tracker</Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    )
+  }
 
   const daysSinceJoined = Math.max(0, Math.floor((Date.now() - new Date(profile.joined_at).getTime()) / 86400000))
   const firstName = profile.name.split(' ')[0]
