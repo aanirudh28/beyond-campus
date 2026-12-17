@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { actionProgress, avgScore, fmtWhen, gcalUrl, istDate, mondayOf, SESSION_TYPES, SLOT_MINUTES, typeInfo, type Scores } from '@/lib/sessions-shared'
+import { actionLines, actionProgress, avgScore, fmtWhen, gcalUrl, istDate, mondayOf, SESSION_TYPES, SLOT_MINUTES, typeInfo, type Scores } from '@/lib/sessions-shared'
 import { Avatar, CurriculumGrid } from '@/app/components/sessions/ui'
 import ActionChecklist from '@/app/components/sessions/ActionChecklist'
 import PrepKit, { type PrepCall } from './PrepKit'
-import Momentum, { type DayActivity } from './Momentum'
+import Momentum, { streaks, type DayActivity } from './Momentum'
+import TodayCard, { type Move } from './TodayCard'
 import ReportOffer, { type Placement } from './ReportOffer'
 import DebriefForm, { OUTCOMES, type Debrief } from './DebriefForm'
 import AlumniSection from './AlumniSection'
@@ -26,7 +27,7 @@ type Profile = {
   joined_at: string
 }
 
-type App = { company: string; role: string; status: string; status_changed_at: string; applied_at: string | null; job_url: string | null }
+type App = { company: string; role: string; status: string; status_changed_at: string; applied_at: string | null; job_url: string | null; follow_up_date: string | null; follow_up_count: number }
 
 type Progress = { member: false } | {
   member: true
@@ -130,7 +131,7 @@ export default function DashboardPage() {
       const [profileRes, checkinRes, appsRes, prog, access, placed, debriefRes, tpRes, evRes, aptiRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('checkins').select('id').eq('user_id', user.id).eq('week_start', getMonday()).maybeSingle(),
-        supabase.from('applications').select('company, role, status, status_changed_at, applied_at, job_url').eq('user_id', user.id),
+        supabase.from('applications').select('company, role, status, status_changed_at, applied_at, job_url, follow_up_date, follow_up_count').eq('user_id', user.id),
         fetch('/api/sessions/progress', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/dashboard/prep', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/placements', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
@@ -320,6 +321,45 @@ export default function DashboardPage() {
   const nextType = member?.next ? typeInfo(member.next.type) : null
   const shownResources = resCat === 'all' ? RESOURCES : RESOURCES.filter(r => r.cat === resCat)
 
+  // ── Today's moves: up to 3 priorities from the student's own data + 2 daily habits that tick off live ──
+  const todayIst = istDate()
+  const todayAct = activity.get(todayIst)
+  const { current: streak, activeToday } = streaks(activity)
+  const daysAgo = (d: string) => Math.max(0, Math.floor((Date.parse(`${todayIst}T12:00:00+05:30`) - Date.parse(d.length === 10 ? `${d}T12:00:00+05:30` : d)) / 86400000))
+  const moves: Move[] = []
+  const priority = (m: Move) => { if (moves.length < 3) moves.push(m) }
+
+  if (member?.next?.startsAt && nextType) {
+    const hrs = (Date.parse(member.next.startsAt) - Date.now()) / 3600000
+    if (hrs > -1 && hrs < 36) {
+      const live = hrs < 0.25 && !!member.next.meetLink
+      priority({ id: 'next', icon: nextType.icon, title: `${nextType.label}: ${fmtWhen(member.next.startsAt)}`, sub: 'Go through your action items before the call',
+        cta: live ? 'Join call' : 'See details', href: live ? member.next.meetLink! : undefined, onClick: () => jump('mentorship'), urgent: true })
+    }
+  }
+  const debriefed = new Set(debriefs.map(d => d.company.trim().toLowerCase()))
+  const toPrep = calls.find(c => !c.offer && c.sources.has('tracker') && (!c.date || daysAgo(c.date) <= 21) && !debriefed.has(c.company.toLowerCase()))
+  if (toPrep) priority({ id: 'prep', icon: '📞', title: `Prep for your ${toPrep.company} interview`, sub: 'Likely questions, what to research and a checklist', cta: 'Open prep kit', onClick: () => setPrepFor(toPrep), urgent: true })
+  const reported = new Set(placements.map(p => p.company.toLowerCase()))
+  const unreported = calls.find(c => c.offer && !reported.has(c.company.toLowerCase()))
+  if (unreported) priority({ id: 'offer', icon: '🎉', title: `Report your ${unreported.company} offer`, sub: 'Celebrate it, and inspire the next batch', cta: 'Report it', onClick: () => setOfferFor({ company: unreported.company, role: unreported.role }), urgent: true })
+  const nextAction = member?.actions.flatMap(a => actionLines(a.text).filter(l => !a.done.includes(l)))[0]
+  if (nextAction) priority({ id: 'action', icon: '✅', title: nextAction.length > 90 ? `${nextAction.slice(0, 88)}…` : nextAction, sub: 'From your mentor', cta: 'Tick it off', onClick: () => jump('mentorship') })
+  const due = apps.filter(a => a.status === 'applied' && (a.follow_up_date
+    ? a.follow_up_date <= todayIst
+    : a.follow_up_count === 0 && daysAgo(a.applied_at || a.status_changed_at) >= 7))
+  if (due.length) priority({ id: 'follow', icon: '🔁', title: due.length === 1 ? `Follow up with ${due[0].company}` : `Follow up with ${due[0].company} and ${due.length - 1} more`,
+    sub: `Applied ${daysAgo(due[0].applied_at || due[0].status_changed_at)} days ago, no reply yet. A short nudge often gets the reply.`, cta: 'Write follow-up', href: '/tracker' })
+  if (!apps.length) priority({ id: 'first', icon: '📝', title: 'Add your first application', sub: 'Pick a role from fresh jobs, or log one you already applied to', cta: 'Find a role', href: '/tracker/jobs' })
+  if (profile.stage === 1) priority({ id: 'roast', icon: '🔥', title: 'Get your resume roasted', sub: 'Line-by-line feedback in 60 seconds, then fix it', cta: 'Roast my resume', href: '/resources/resume-roast' })
+  if (member && !member.next) priority({ id: 'book', icon: '🤝', title: 'Book your next 1:1', sub: 'One session a week keeps you moving', cta: 'Book now', href: '/sessions' })
+  if (!hasCheckedIn) priority({ id: 'checkin', icon: '🗓️', title: 'Do your weekly check-in', sub: '30 seconds', cta: 'Check in', onClick: () => jump('checkin') })
+
+  const goalLeft = Math.max(0, goal - weekApplied)
+  moves.push({ id: 'apply', icon: '🎯', title: 'Apply to a role or update your tracker', done: !!todayAct?.apps,
+    sub: goalLeft ? `${weekApplied}/${goal} applications this week, ${goalLeft} to go` : `Weekly goal hit (${weekApplied}/${goal}). Anything more is a bonus.`, cta: 'Find a role', href: '/tracker/jobs' })
+  moves.push({ id: 'apti', icon: '🧮', title: 'Daily aptitude set', done: !!todayAct?.apti, sub: '12 minutes, adapts to your level', cta: 'Start', href: '/practice' })
+
   return (
     <main className="db">
       <style>{DB_CSS}</style>
@@ -358,6 +398,8 @@ export default function DashboardPage() {
             ? <Ring value={doneSet.size} max={SESSION_TYPES.length} label="Curriculum" />
             : <Ring value={profile.stage} max={STAGES.length} label="Journey" />}
         </div>
+
+        <TodayCard moves={moves} streak={streak} activeToday={activeToday} />
 
         {/* Sticky section nav */}
         <nav className="db-nav">

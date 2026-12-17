@@ -6,10 +6,10 @@ import { addDays, istDate, mondayOf } from '@/lib/sessions-shared'
 export type DayActivity = { apps: number; apti: number; oneOnOnes: number }
 const WEEKS = 16
 
-const score = (d?: DayActivity) => (d ? d.apps + Math.ceil(d.apti / 10) + d.oneOnOnes * 2 : 0)
+export const score = (d?: DayActivity) => (d ? d.apps + Math.ceil(d.apti / 10) + d.oneOnOnes * 2 : 0)
 
 /** Streak = consecutive active days ending today (or yesterday, if today isn't done yet). */
-function streaks(activity: Map<string, DayActivity>) {
+export function streaks(activity: Map<string, DayActivity>) {
   const today = istDate()
   let day = score(activity.get(today)) ? today : addDays(today, -1)
   let current = 0
