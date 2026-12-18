@@ -33,7 +33,7 @@ const CHECKLIST = [
 ]
 
 const CAT_COLORS: Record<string, string> = {
-  Role: '#7B9BFF', Company: '#22d3ee', Behavioural: '#f472b6', 'Case / Guesstimate': '#fbbf24',
+  Role: 'var(--brand)', Company: 'var(--brand)', Behavioural: '#C2410C', 'Case / Guesstimate': '#B45309',
 }
 
 function matchedResources(role: string) {
@@ -129,14 +129,14 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
             onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
         </label>
         {jdFile && (
-          <span style={{ fontSize: 13, color: '#86efac', display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <span style={{ fontSize: 13, color: 'var(--green)', display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             ✓ <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{jdFile.name}</span>
             <button type="button" onClick={() => setJdFile(null)} aria-label="Remove file"
-              style={{ font: 'inherit', background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 15, padding: 0 }}>×</button>
+              style={{ font: 'inherit', background: 'none', border: 'none', color: 'var(--ink2)', cursor: 'pointer', fontSize: 15, padding: 0 }}>×</button>
           </span>
         )}
       </div>
-      {fileErr && <div style={{ color: '#fca5a5', fontSize: 12.5, marginTop: 6 }}>{fileErr}</div>}
+      {fileErr && <div style={{ color: '#B42318', fontSize: 12.5, marginTop: 6 }}>{fileErr}</div>}
     </div>
   )
 
@@ -171,14 +171,14 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
       <style>{PK_CSS}</style>
       <div className="pk" onClick={e => e.stopPropagation()} role="dialog" aria-label={`Prep kit for ${call.company}`}>
         <button className="pk-x" onClick={onClose} aria-label="Close">×</button>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF' }}>Interview prep kit</div>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: 'var(--brand)' }}>Interview prep kit</div>
         <h2 className="db-serif" style={{ fontSize: 32, margin: '6px 0 4px', lineHeight: 1.1 }}>{call.company}</h2>
         <div className="db-muted" style={{ fontSize: 14 }}>
           {[call.role, call.date && new Date(call.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })].filter(Boolean).join(' · ')}
-          {call.offer && <span style={{ color: '#86efac', fontWeight: 700 }}> · Offer 🎉</span>}
+          {call.offer && <span style={{ color: 'var(--green)', fontWeight: 700 }}> · Offer 🎉</span>}
         </div>
         {(call.interviewer || call.recruiter) && (
-          <div style={{ fontSize: 13.5, marginTop: 8, color: 'rgba(255,255,255,0.75)' }}>
+          <div style={{ fontSize: 13.5, marginTop: 8, color: 'var(--ink)' }}>
             {call.interviewer && <>Interviewer: <b>{call.interviewer}</b></>}{call.interviewer && call.recruiter && ' · '}
             {call.recruiter && <>Recruiter: <b>{call.recruiter}</b></>}
           </div>
@@ -208,16 +208,16 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
             </div>
           ) : kit ? (
             <>
-              {kit.company_brief && <p style={{ fontSize: 14, lineHeight: 1.65, color: 'rgba(255,255,255,0.8)', margin: '0 0 14px' }}>{kit.company_brief}</p>}
+              {kit.company_brief && <p style={{ fontSize: 14, lineHeight: 1.65, color: 'var(--ink)', margin: '0 0 14px' }}>{kit.company_brief}</p>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {kit.questions.map((q, i) => (
                   <button key={i} type="button" className="pk-q" onClick={() => setOpenQ(openQ === i ? null : i)}>
-                    <span className="db-tag" style={{ background: 'rgba(255,255,255,0.05)', color: CAT_COLORS[q.category] || '#C7D2FE', flexShrink: 0 }}>{q.category}</span>
+                    <span className="db-tag" style={{ background: 'var(--tint)', color: CAT_COLORS[q.category] || 'var(--brand)', flexShrink: 0 }}>{q.category}</span>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: 'block', fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>{q.q}</span>
                       {openQ === i
                         ? <span style={{ display: 'block', fontSize: 13, color: '#A7F3D0', marginTop: 6, lineHeight: 1.55 }}>💡 {q.tip}</span>
-                        : <span style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>Tap for a hint</span>}
+                        : <span style={{ display: 'block', fontSize: 12, color: 'var(--ink2)', marginTop: 3 }}>Tap for a hint</span>}
                     </span>
                   </button>
                 ))}
@@ -240,11 +240,11 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
                   <button className="db-btn db-btn-primary" style={{ marginTop: 12 }} onClick={() => load({ refresh: true })} disabled={state === 'loading'}>
                     {state === 'loading' ? '⏳ Regenerating (10 sec)…' : hasJd ? '✨ Regenerate with this JD' : '✨ Generate a fresh set'}
                   </button>
-                  {state === 'error' && <div style={{ color: '#fca5a5', fontSize: 13, marginTop: 10 }}>{err}</div>}
+                  {state === 'error' && <div style={{ color: '#B42318', fontSize: 13, marginTop: 10 }}>{err}</div>}
                 </div>
               ) : (
                 <button type="button" onClick={() => setJdOpen(true)}
-                  style={{ font: 'inherit', background: 'none', border: 'none', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '12px 0 0' }}>
+                  style={{ font: 'inherit', background: 'none', border: 'none', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '12px 0 0' }}>
                   {kit.used_jd ? '📄 Used your JD · ↻ Regenerate or change the JD' : '📄 Add the job description and regenerate →'}
                 </button>
               )}
@@ -258,7 +258,7 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
               <button className="db-btn db-btn-primary" style={{ marginTop: 12 }} onClick={() => load()} disabled={state === 'loading'}>
                 {state === 'loading' ? '⏳ Preparing your kit (10 sec)…' : '✨ Generate my prep kit'}
               </button>
-              {state === 'error' && <div style={{ color: '#fca5a5', fontSize: 13, marginTop: 10 }}>{err}</div>}
+              {state === 'error' && <div style={{ color: '#B42318', fontSize: 13, marginTop: 10 }}>{err}</div>}
             </div>
           )}
         </div>
@@ -300,9 +300,9 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
             {CHECKLIST.map((c, i) => {
               const on = ticked.includes(i)
               return (
-                <button key={c} type="button" className="pk-q" onClick={() => tick(i)} style={on ? { background: 'rgba(16,185,129,0.07)', borderColor: 'rgba(16,185,129,0.25)' } : undefined}>
-                  <span className="pk-box" style={on ? { background: '#10b981', border: 'none' } : undefined}>{on ? '✓' : ''}</span>
-                  <span style={{ fontSize: 14, lineHeight: 1.5, color: on ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.88)', textDecoration: on ? 'line-through' : 'none' }}>{c}</span>
+                <button key={c} type="button" className="pk-q" onClick={() => tick(i)} style={on ? { background: 'var(--green-soft)', borderColor: '#9FD9BC' } : undefined}>
+                  <span className="pk-box" style={on ? { background: 'var(--green)', border: 'none' } : undefined}>{on ? '✓' : ''}</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: on ? 'var(--ink2)' : 'var(--ink)', textDecoration: on ? 'line-through' : 'none' }}>{c}</span>
                 </button>
               )
             })}
@@ -338,27 +338,27 @@ export default function PrepKit({ call, member, locked, onClose, onLog }: {
 }
 
 const PK_CSS = `
-  .pk-bg { position:fixed; inset:0; z-index:100; background:rgba(5,5,10,0.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  .pk-bg { position:fixed; inset:0; z-index:100; background:rgba(18,18,18,0.45); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
     display:flex; justify-content:center; align-items:flex-start; padding:40px 16px; overflow-y:auto; }
-  .pk { position:relative; width:100%; max-width:640px; background:#12131c; border:1px solid rgba(123,140,255,0.3); border-radius:24px; padding:28px;
-    box-shadow:0 30px 80px -20px rgba(79,124,255,0.35); color:white; font-family:var(--font-dm-sans), 'DM Sans', sans-serif; }
-  .pk-x { position:absolute; top:14px; right:16px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.1);
-    background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.7); font-size:20px; line-height:1; cursor:pointer; }
-  .pk-block { margin-top:22px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.07); }
+  .pk { position:relative; width:100%; max-width:640px; background:#FFFFFF; border:1px solid #A9BCFF; border-radius:24px; padding:28px;
+    box-shadow:0 30px 80px -20px rgba(18,18,18,0.1); color:var(--ink); font-family:var(--body); }
+  .pk-x { position:absolute; top:14px; right:16px; width:34px; height:34px; border-radius:50%; border:1px solid var(--line);
+    background:var(--tint); color:var(--ink); font-size:20px; line-height:1; cursor:pointer; }
+  .pk-block { margin-top:22px; padding-top:20px; border-top:1px solid var(--line); }
   .pk-h { font-size:15px; font-weight:800; margin-bottom:12px; }
-  .pk-sub { font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:rgba(255,255,255,0.45); margin:18px 0 8px; }
-  .pk-ul { margin:0; padding-left:20px; list-style:disc; font-size:14px; line-height:1.75; color:rgba(255,255,255,0.82); }
-  .pk-q { display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; padding:10px 12px; border-radius:12px; font:inherit; color:white; cursor:pointer;
-    background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); }
+  .pk-sub { font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--ink2); margin:18px 0 8px; }
+  .pk-ul { margin:0; padding-left:20px; list-style:disc; font-size:14px; line-height:1.75; color:var(--ink); }
+  .pk-q { display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; padding:10px 12px; border-radius:12px; font:inherit; color:var(--ink); cursor:pointer;
+    background:var(--tint); border:1px solid var(--line); }
   .pk-box { width:20px; height:20px; border-radius:6px; flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center;
-    font-size:12px; font-weight:900; color:#04120c; border:2px solid rgba(255,255,255,0.25); }
-  .pk-lock { text-align:center; padding:22px 16px; border-radius:16px; background:linear-gradient(135deg, rgba(79,124,255,0.12), rgba(123,97,255,0.08)); border:1px solid rgba(123,140,255,0.3); }
-  .pk-jd { padding:14px; border-radius:14px; background:rgba(255,255,255,0.025); border:1px dashed rgba(123,140,255,0.35); }
-  .pk-ta { width:100%; margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.12);
-    color:white; font:inherit; font-size:13.5px; line-height:1.5; resize:vertical; outline:none; box-sizing:border-box; }
-  .pk-ta:focus { border-color:rgba(123,140,255,0.7); }
-  .pk-ta::placeholder { color:rgba(255,255,255,0.3); }
+    font-size:12px; font-weight:900; color:#FFFFFF; border:2px solid var(--line); }
+  .pk-lock { text-align:center; padding:22px 16px; border-radius:16px; background:linear-gradient(135deg, var(--brand-soft), var(--lilac)); border:1px solid #A9BCFF; }
+  .pk-jd { padding:14px; border-radius:14px; background:var(--tint); border:1px dashed #A9BCFF; }
+  .pk-ta { width:100%; margin-top:8px; padding:10px 12px; border-radius:10px; background:#FFFFFF; border:1px solid var(--line);
+    color:var(--ink); font:inherit; font-size:13.5px; line-height:1.5; resize:vertical; outline:none; box-sizing:border-box; }
+  .pk-ta:focus { border-color:#A9BCFF; }
+  .pk-ta::placeholder { color:var(--ink2); }
   .pk-cta { margin-top:22px; padding:16px 18px; border-radius:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-    background:linear-gradient(135deg, rgba(79,124,255,0.14), rgba(123,97,255,0.08)); border:1px solid rgba(123,140,255,0.3); }
+    background:linear-gradient(135deg, var(--brand-soft), var(--lilac)); border:1px solid #A9BCFF; }
   @media (max-width:560px) { .pk { padding:22px 18px; } .pk-bg { padding:16px 10px; } }
 `

@@ -1,5 +1,9 @@
 'use client'
 
+// Not shown on the dashboard for now (no alumni registered yet, Dec 2026). Re-add <AlumniSection /> and an
+// { id: 'alumni' } NAV entry in app/dashboard/page.tsx once placed students opt in to helping juniors.
+// Its colours are still the old dark theme: run it through the light brand before re-enabling.
+
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { EmptyNote, SectionHead } from './parts'
@@ -53,7 +57,7 @@ export default function AlumniSection({ defaultResume }: { defaultResume?: strin
 
   return (
     <section id="alumni" className="db-section">
-      <SectionHead icon="🤝" title="Alumni network"
+      <SectionHead label="Alumni" title="Alumni" mark="network."
         sub={data.member ? 'Seniors placed through Beyond Campus who are happy to help with referrals and advice.' : 'Referrals and advice from students placed through Beyond Campus.'} />
 
       {data.incoming.length > 0 && (

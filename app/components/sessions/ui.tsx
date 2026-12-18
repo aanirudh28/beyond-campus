@@ -54,18 +54,18 @@ export function StatusPill({ status }: { status: string }) {
   return <span className="ss-pill" style={s.style}>{s.label}</span>
 }
 
-export function Avatar({ name, photo, size = 40 }: { name: string; photo?: string | null; size?: number }) {
+export function Avatar({ name, photo, size = 40, light }: { name: string; photo?: string | null; size?: number; light?: boolean }) {
   const ring: CSSProperties = {
     width: size, height: size, borderRadius: '50%', flexShrink: 0, padding: 2,
-    background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', boxSizing: 'border-box',
+    background: light ? '#2B50E8' : 'linear-gradient(135deg,#4F7CFF,#7B61FF)', boxSizing: 'border-box',
   }
   return (
     <span style={ring}>
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- admin-entered URLs can be any host
-        <img src={photo} alt={name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', border: '2px solid #101119', boxSizing: 'border-box' }} />
+        <img src={photo} alt={name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', border: `2px solid ${light ? '#FFFFFF' : '#101119'}`, boxSizing: 'border-box' }} />
       ) : (
-        <span style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#151726', fontSize: size * 0.34, fontWeight: 800, color: '#B9C8FF', border: '2px solid #101119', boxSizing: 'border-box' }}>
+        <span style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: light ? '#DCE4FF' : '#151726', fontSize: size * 0.34, fontWeight: 800, color: light ? '#1D3AB5' : '#B9C8FF', border: `2px solid ${light ? '#FFFFFF' : '#101119'}`, boxSizing: 'border-box' }}>
           {initials(name)}
         </span>
       )}

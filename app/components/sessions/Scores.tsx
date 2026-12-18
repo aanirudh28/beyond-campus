@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { avgScore, SCORE_KEYS, type Scores } from '@/lib/sessions-shared'
 
 const SCORE_WORDS = ['', 'Needs work', 'Below par', 'Okay', 'Good', 'Excellent']
-export const scoreColor = (n: number) => (n >= 4.5 ? '#4ade80' : n >= 3.5 ? '#93BBFF' : n >= 2.5 ? '#fbbf24' : '#f87171')
+export const scoreColor = (n: number, light?: boolean) => light
+  ? (n >= 4.5 ? '#0F7A55' : n >= 3.5 ? '#2B50E8' : n >= 2.5 ? '#B45309' : '#B42318')
+  : (n >= 4.5 ? '#4ade80' : n >= 3.5 ? '#93BBFF' : n >= 2.5 ? '#fbbf24' : '#f87171')
 
 /** Mentor: tap 1-5 per skill, then save. */
 export function ScoreInput({ initial, busy, onSave }: { initial: Scores | null | undefined; busy: boolean; onSave: (s: Scores) => void }) {
@@ -45,7 +47,7 @@ export function ScoreInput({ initial, busy, onSave }: { initial: Scores | null |
 }
 
 /** Compact read-only bars (student + admin views). */
-export function ScoreBars({ scores, prev }: { scores: Scores; prev?: Scores | null }) {
+export function ScoreBars({ scores, prev, light }: { scores: Scores; prev?: Scores | null; light?: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
       {SCORE_KEYS.map(k => {
@@ -54,12 +56,12 @@ export function ScoreBars({ scores, prev }: { scores: Scores; prev?: Scores | nu
         const d = prev?.[k.id] ? v - prev[k.id]! : 0
         return (
           <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 112, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' }}>{k.label}</div>
-            <div style={{ flex: 1, height: 8, borderRadius: 8, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
-              <div style={{ width: `${v * 20}%`, height: '100%', borderRadius: 8, background: scoreColor(v), transition: 'width .8s ease' }} />
+            <div style={{ width: 112, fontSize: 12.5, color: light ? '#57534B' : 'rgba(255,255,255,0.7)' }}>{k.label}</div>
+            <div style={{ flex: 1, height: 8, borderRadius: 8, background: light ? '#F4EFE4' : 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+              <div style={{ width: `${v * 20}%`, height: '100%', borderRadius: 8, background: scoreColor(v, light), transition: 'width .8s ease' }} />
             </div>
             <div style={{ width: 46, textAlign: 'right', fontSize: 13, fontWeight: 800 }}>
-              {v}/5{d !== 0 && <span style={{ fontSize: 11, marginLeft: 3, color: d > 0 ? '#4ade80' : '#f87171' }}>{d > 0 ? '▲' : '▼'}</span>}
+              {v}/5{d !== 0 && <span style={{ fontSize: 11, marginLeft: 3, color: d > 0 ? (light ? '#0F7A55' : '#4ade80') : (light ? '#B42318' : '#f87171') }}>{d > 0 ? '▲' : '▼'}</span>}
             </div>
           </div>
         )
