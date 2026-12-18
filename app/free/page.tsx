@@ -3,7 +3,8 @@
 import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { BrandStyles, BrandNav, BrandFooter, Label, useReveal } from '@/app/components/brand'
+import { BrandStyles, BrandNav, BrandFooter, BrandFaq, Label, useReveal } from '@/app/components/brand'
+import { LogoMarquee, FaceProof, StudentQuotes } from '@/app/components/ProofKit'
 
 /*
   /free: every free tool, ordered the way a job hunt actually runs (plan → resume → outreach →
@@ -61,6 +62,14 @@ const PACK = [
   'The full 7-chapter resume guide',
   'Personalised company target list',
   'Job Tracker Pro: unlimited AI writing and full analytics',
+]
+
+const FAQ = [
+  { q: 'Are these tools really free?', a: 'Yes. The resume roast, builder, email tracker, job tracker, aptitude practice, Excel prep, career toolkit, casebooks and playbook are free to use. The cold email pack, LinkedIn scripts, resume guide and templates each show a free sample, and the ₹299 pack unlocks all of them.' },
+  { q: 'Do I need to sign up?', a: 'Most tools work without signing up. The job tracker and email tracker ask you to sign in with Google, so your data is saved to your account.' },
+  { q: 'What exactly do I get for ₹299?', a: 'All 50 cold email templates, all 20 LinkedIn DM scripts, all 6 resume templates, the full 7-chapter resume guide, a personalised company target list, and Job Tracker Pro with unlimited AI writing and full analytics. One payment, no subscription.' },
+  { q: 'I bought the pack. How do I get it on another device?', a: 'Sign in with the same email you used to pay. Everything unlocks automatically, on any device.' },
+  { q: 'I want someone to guide me, not just tools.', a: 'Book a 1:1 strategy session for ₹549, or join the Placement Cohort for a mentor every week until you are placed. The session amount is credited if you join the cohort within 30 days.' },
 ]
 
 const OPENED_KEY = 'bc_free_opened'
@@ -171,6 +180,7 @@ export default function FreePage() {
             <a href={`#${nextStage?.id || 'plan'}`} className="bc-btn bc-btn-primary bc-btn-lg">{doneStages ? 'Continue where you left off ↓' : 'Start with step 1 ↓'}</a>
             {!paid && <a href="#pack" className="bc-btn bc-btn-outline bc-btn-lg">See the ₹299 pack</a>}
           </div>
+          <div style={{ marginTop: 30 }}><FaceProof /></div>
           <div className="fr-proof">
             <span><b>3,200+</b> resumes roasted</span>
             <span><b>50</b> cold email templates</span>
@@ -204,6 +214,9 @@ export default function FreePage() {
           <p className="fr-note">Open a tool and it ticks off here. Saved on this device.</p>
         </aside>
       </section>
+
+      {/* PROOF: real companies, same claim as the landing page */}
+      <div className="bc-wrap" style={{ paddingBottom: 72 }}><LogoMarquee /></div>
 
       {/* STAGES */}
       {STAGES.map((s, si) => (
@@ -243,6 +256,19 @@ export default function FreePage() {
         </section>
       ))}
 
+      {/* TRUST: real students, their own words */}
+      <section className="fr-stage bc-section-tint">
+        <div className="bc-wrap">
+          <div className="fr-stage-head" data-reveal>
+            <Label>Who built this</Label>
+            <h2 className="bc-h2 fr-h2">Made by the team <span className="bc-mark">behind these offers.</span></h2>
+            <p className="bc-body">Every tool here comes out of our 1:1 work with students from colleges like yours. This is what some of them told us.</p>
+          </div>
+          <StudentQuotes />
+          <div style={{ marginTop: 22 }}><Link href="/results" className="bc-textlink">See all our students&apos; results →</Link></div>
+        </div>
+      </section>
+
       {/* PACK */}
       <section id="pack" className="fr-pack-sec">
         <div className="bc-wrap">
@@ -250,7 +276,7 @@ export default function FreePage() {
             <div>
               <Label><span style={{ color: 'rgba(255,255,255,.75)' }}>The resource pack · one-time ₹299</span></Label>
               <h2 className="fr-pack-h">The free tools get you started. <span>The pack gets you everything.</span></h2>
-              <p className="fr-pack-p">One payment, no subscription. Unlocks every template, script and chapter above, plus Job Tracker Pro.</p>
+              <p className="fr-pack-p">One payment, no subscription. Unlocks every template, script and chapter above, plus Job Tracker Pro. All of it for less than a single 1:1 strategy session (₹549).</p>
               {paid ? (
                 <div className="fr-paid"><span>✓</span><div><b>You own the pack.</b><small>Everything above is unlocked. Sign in with the same email on any device.</small></div></div>
               ) : (
@@ -295,6 +321,17 @@ export default function FreePage() {
               <span className="fr-hc-cta">Book a session →</span>
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* FAQ: answer the objections before they stop someone */}
+      <section className="bc-section">
+        <div className="bc-wrap fr-faq">
+          <div data-reveal>
+            <Label>Questions</Label>
+            <h2 className="bc-h2">Before you <span className="bc-mark">start.</span></h2>
+          </div>
+          <BrandFaq items={FAQ} />
         </div>
       </section>
 
@@ -401,6 +438,9 @@ const FR_CSS = `
   .fr-pack-list li:first-child { border-top:none; }
   .fr-pack-list li span { width:24px; height:24px; border-radius:50%; background:#fff; color:var(--brand); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; }
 
+  .fr-faq { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:48px; align-items:start; }
+  .fr-faq > * { min-width:0; }
+  @media (max-width:900px) { .fr-faq { grid-template-columns:1fr; gap:24px; } }
   .fr-human { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:48px; align-items:center; }
   .fr-human > * { min-width:0; }
   @media (max-width:900px) { .fr-human { grid-template-columns:1fr; gap:28px; } }

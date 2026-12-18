@@ -1,5 +1,6 @@
 'use client'
 
+import { FaceProof } from '@/app/components/ProofKit'
 import { BrandStyles } from '@/app/components/brand'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -166,6 +167,7 @@ export default function ResumeRoastPage() {
           <p style={{ fontSize: 'clamp(15px,2vw,18px)', color: '#57534B', lineHeight: 1.7, maxWidth: 480, margin: '0 auto' }}>
             Upload your resume. Get brutally honest feedback. Fix it in an hour.
           </p>
+          <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center' }}><FaceProof compact /></div>
         </div>
 
         {/* TONE SELECTOR */}

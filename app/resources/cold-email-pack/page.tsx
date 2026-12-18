@@ -1,5 +1,6 @@
 'use client'
 
+import { FaceProof } from '@/app/components/ProofKit'
 import { UnlockMeter } from '@/app/components/UnlockMeter'
 import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
@@ -405,6 +406,7 @@ export default function ColdEmailPackPage() {
           onPack={() => setShowPopup(true)}
           paid={fullyUnlocked}
         />
+        <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center' }}><FaceProof compact /></div>
       </section>
 
       {/* STICKY FILTER BAR */}
@@ -597,6 +599,11 @@ export default function ColdEmailPackPage() {
           </div>
         </div>
       </section>
+      {!fullyUnlocked && (
+        <div className="bc-mbar">
+          <button className="bc-btn bc-btn-primary" style={{ flex: 1 }} onClick={() => setShowPopup(true)}>Unlock everything · ₹299</button>
+        </div>
+      )}
     </main>
   )
 }

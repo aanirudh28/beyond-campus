@@ -1,5 +1,6 @@
 'use client'
 
+import { FaceProof } from '@/app/components/ProofKit'
 import { UnlockMeter } from '@/app/components/UnlockMeter'
 import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
@@ -536,6 +537,7 @@ export default function ResumeGuidePage() {
           {['7 chapters', '10-minute checklist', 'Tips by domain'].map(l => <span key={l} className="bc-chip bc-chip-blue">{l}</span>)}
         </div>
         <UnlockMeter unlocked={fullyUnlocked ? 7 : 1} total={7} noun="chapters" onPack={() => setShowPopup(true)} paid={fullyUnlocked} />
+        <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center' }}><FaceProof compact /></div>
       </section>
 
       {/* ── MAIN LAYOUT ── */}
@@ -1180,6 +1182,11 @@ export default function ResumeGuidePage() {
           </div>
         </div>
       </section>
+      {!fullyUnlocked && (
+        <div className="bc-mbar">
+          <button className="bc-btn bc-btn-primary" style={{ flex: 1 }} onClick={() => setShowPopup(true)}>Unlock everything · ₹299</button>
+        </div>
+      )}
     </main>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { FaceProof } from '@/app/components/ProofKit'
 import { UnlockMeter } from '@/app/components/UnlockMeter'
 import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
@@ -680,6 +681,7 @@ export default function ResumeTemplatesPage() {
           <a href="/resources/resume-builder" className="bc-btn bc-btn-outline">Open the free resume builder →</a>
         </div>
         <UnlockMeter unlocked={fullyUnlocked ? TEMPLATES.length : TEMPLATES.filter(t => !isLocked(t)).length} total={TEMPLATES.length} noun="templates" onPack={() => setShowPopup(true)} paid={fullyUnlocked} />
+        <div style={{ marginTop: 22, display: 'flex', justifyContent: 'center' }}><FaceProof compact /></div>
       </section>
 
       {/* ── FILTER + COMPARE BAR ── */}
@@ -802,6 +804,11 @@ export default function ResumeTemplatesPage() {
           </div>
         </div>
       </section>
+      {!fullyUnlocked && (
+        <div className="bc-mbar">
+          <button className="bc-btn bc-btn-primary" style={{ flex: 1 }} onClick={() => setShowPopup(true)}>Unlock everything · ₹299</button>
+        </div>
+      )}
     </main>
   )
 }
