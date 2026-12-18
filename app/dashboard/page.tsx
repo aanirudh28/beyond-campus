@@ -326,7 +326,7 @@ export default function DashboardPage() {
   const nextType = member?.next ? typeInfo(member.next.type) : null
   const shownResources = resCat === 'all' ? RESOURCES : RESOURCES.filter(r => r.cat === resCat)
 
-  // ── Today's moves: up to 3 priorities from the student's own data + 2 daily habits that tick off live ──
+  // ── Today's moves: up to 3 priorities from the student's own data + the daily aptitude habit, which ticks off live ──
   const todayIst = istDate()
   const todayAct = activity.get(todayIst)
   const { current: streak, activeToday } = streaks(activity)
@@ -355,14 +355,11 @@ export default function DashboardPage() {
     : a.follow_up_count === 0 && daysAgo(a.applied_at || a.status_changed_at) >= 7))
   if (due.length) priority({ id: 'follow', icon: '🔁', title: due.length === 1 ? `Follow up with ${due[0].company}` : `Follow up with ${due[0].company} and ${due.length - 1} more`,
     sub: `Applied ${daysAgo(due[0].applied_at || due[0].status_changed_at)} days ago, no reply yet. A short nudge often gets the reply.`, cta: 'Write follow-up', href: '/tracker' })
-  if (!apps.length) priority({ id: 'first', icon: '📝', title: 'Add your first application', sub: 'Pick a role from fresh jobs, or log one you already applied to', cta: 'Find a role', href: '/tracker/jobs' })
+  if (!apps.length) priority({ id: 'first', icon: '📝', title: 'Add your first application', sub: 'Log a role you applied to and track every reply from one place', cta: 'Open tracker', href: '/tracker' })
   if (profile.stage === 1) priority({ id: 'roast', icon: '🔥', title: 'Get your resume roasted', sub: 'Line-by-line feedback in 60 seconds, then fix it', cta: 'Roast my resume', href: '/resources/resume-roast' })
   if (member && !member.next) priority({ id: 'book', icon: '🤝', title: 'Book your next 1:1', sub: 'One session a week keeps you moving', cta: 'Book now', href: '/sessions' })
   if (!hasCheckedIn) priority({ id: 'checkin', icon: '🗓️', title: 'Do your weekly check-in', sub: '30 seconds', cta: 'Check in', onClick: () => jump('checkin') })
 
-  const goalLeft = Math.max(0, goal - weekApplied)
-  moves.push({ id: 'apply', icon: '🎯', title: 'Apply to a role or update your tracker', done: !!todayAct?.apps,
-    sub: goalLeft ? `${weekApplied}/${goal} applications this week, ${goalLeft} to go` : `Weekly goal hit (${weekApplied}/${goal}). Anything more is a bonus.`, cta: 'Find a role', href: '/tracker/jobs' })
   moves.push({ id: 'apti', icon: '🧮', title: 'Daily aptitude set', done: !!todayAct?.apti, sub: '12 minutes, adapts to your level', cta: 'Start', href: '/practice' })
 
   const { best: bestStreak } = streaks(activity)
