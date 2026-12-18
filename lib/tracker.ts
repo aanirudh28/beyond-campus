@@ -17,6 +17,22 @@ export async function getAuthedUser() {
   return user
 }
 
+// Does this email have the ₹299 pack, via a purchase or founder-granted manual
+// access? Case-insensitive (people type "Name@Gmail.com", Google returns
+// lowercase) and tolerant of duplicate rows (a repeat purchase used to make
+// .single()/.maybeSingle() fail and silently deny access).
+export async function hasPackAccess(email: string | null | undefined): Promise<boolean> {
+  const e = (email || '').trim()
+  if (!e || e.length > 254) return false
+  const pattern = e.replace(/[\\%_]/g, m => `\\${m}`)
+  const svc = serviceClient()
+  const [{ data: manual }, { data: purchase }] = await Promise.all([
+    svc.from('manual_access').select('email').ilike('email', pattern).limit(1),
+    svc.from('resource_purchases').select('email').ilike('email', pattern).limit(1),
+  ])
+  return !!manual?.length || !!purchase?.length
+}
+
 // One-time pack buyers (resource_purchases / manual_access, email-keyed) get
 // Tracker Pro — this grandfathers old ₹199 buyers and links anonymous
 // purchases made on /free to accounts created later.
@@ -29,11 +45,7 @@ export async function syncProEntitlement(userId: string, email: string): Promise
     .single()
   if (profile?.is_pro) return true
 
-  const [{ data: manual }, { data: purchase }] = await Promise.all([
-    svc.from('manual_access').select('id').eq('email', email).maybeSingle(),
-    svc.from('resource_purchases').select('id').eq('email', email).maybeSingle(),
-  ])
-  if (manual || purchase) {
+  if (await hasPackAccess(email)) {
     await svc.from('tracker_profiles').update({ is_pro: true }).eq('user_id', userId)
     return true
   }

@@ -1,5 +1,6 @@
 'use client'
 
+import { refreshResourceAccess } from '@/lib/resourceAccess'
 import React, { useState, useEffect } from 'react'
 import UnlockPopup from '../../components/UnlockPopup'
 
@@ -408,6 +409,7 @@ export default function ResumeTemplatesPage() {
 
   useEffect(() => {
     setFullyUnlocked(localStorage.getItem('resourcePackUnlocked') === 'true')
+    refreshResourceAccess().then(r => { if (r) setFullyUnlocked(r.full) })
   }, [])
 
   // Keyboard nav for preview modal

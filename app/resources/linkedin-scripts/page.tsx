@@ -1,5 +1,6 @@
 'use client'
 
+import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect } from 'react'
 import UnlockPopup from '../../components/UnlockPopup'
 
@@ -197,29 +198,11 @@ export default function LinkedInScriptsPage() {
     setEmailUnlocked(emailUnlockedVal)
     setFullyUnlocked(fullyUnlockedVal)
 
-    const savedEmail = localStorage.getItem('userEmail')
-    if (savedEmail) {
-      fetch('/api/check-access', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: savedEmail }),
-      })
-        .then(r => r.json())
-        .then(data => {
-          if (data.hasAccess) {
-            localStorage.setItem('resourcePackUnlocked', 'true')
-            setFullyUnlocked(true)
-          } else {
-            localStorage.removeItem('resourcePackUnlocked')
-            localStorage.removeItem('coldEmailPackEmailUnlocked')
-            localStorage.removeItem('linkedinScriptsEmailUnlocked')
-            localStorage.removeItem('resumeGuideEmailUnlocked')
-            setFullyUnlocked(false)
-            setEmailUnlocked(false)
-          }
-        })
-        .catch(() => {})
-    }
+    refreshResourceAccess().then(r => {
+      if (!r) return
+      setFullyUnlocked(r.full)
+      if (r.signedIn) { localStorage.setItem('linkedinScriptsEmailUnlocked', 'true'); setEmailUnlocked(true) }
+    })
   }, [])
 
   // Email unlocks first 4 scripts; beyond that, paid only

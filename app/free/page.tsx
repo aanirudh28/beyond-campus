@@ -1,5 +1,6 @@
 'use client'
 
+import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { NoiseOverlay } from '@/app/components/SiteChrome'
@@ -19,28 +20,10 @@ export default function FreePage() {
       document.body.appendChild(script)
     }
 
-    const savedEmail = localStorage.getItem('userEmail')
-    if (savedEmail) {
-      fetch('/api/check-access', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: savedEmail }),
-      })
-        .then(r => r.json())
-        .then(data => {
-          if (data.hasAccess) {
-            localStorage.setItem('resourcePackUnlocked', 'true')
-            setPaid(true)
-          } else {
-            localStorage.removeItem('resourcePackUnlocked')
-            localStorage.removeItem('coldEmailPackEmailUnlocked')
-            localStorage.removeItem('linkedinScriptsEmailUnlocked')
-            localStorage.removeItem('resumeGuideEmailUnlocked')
-            setPaid(false)
-          }
-        })
-        .catch(() => {})
-    }
+    refreshResourceAccess().then(r => {
+      if (!r) return
+      setPaid(r.full)
+    })
   }, [])
 
   const handleUnlockPack = async () => {
