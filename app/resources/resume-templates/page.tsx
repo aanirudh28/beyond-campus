@@ -1,5 +1,7 @@
 'use client'
 
+import { UnlockMeter } from '@/app/components/UnlockMeter'
+import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
 import React, { useState, useEffect } from 'react'
 import UnlockPopup from '../../components/UnlockPopup'
@@ -235,12 +237,12 @@ function FinanceOpsResume() {
 
 function StartupResume() {
   return (
-    <div style={{ fontFamily: 'DM Sans, Inter, sans-serif', fontSize: 10.5, lineHeight: 1.6, color: '#1e293b', padding: '24px 28px', background: '#fff', width: 595 }}>
-      <div style={{ borderLeft: '4px solid #1e40af', paddingLeft: 12, marginBottom: 14 }}>
-        <div style={{ fontSize: 22, fontWeight: 800, color: '#0f172a' }}>{RESUME.name}</div>
+    <div style={{ fontFamily: 'DM Sans, Inter, sans-serif', fontSize: 10.5, lineHeight: 1.6, color: '#121212', padding: '24px 28px', background: '#fff', width: 595 }}>
+      <div style={{ borderLeft: '4px solid #A9BCFF', paddingLeft: 12, marginBottom: 14 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: '#121212' }}>{RESUME.name}</div>
         <div style={{ fontSize: 10, color: '#475569', marginTop: 2 }}>{RESUME.phone} · {RESUME.email} · {RESUME.linkedin}</div>
       </div>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1e40af', marginBottom: 6 }}>Education</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#2B50E8', marginBottom: 6 }}>Education</div>
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontWeight: 700 }}>{RESUME.college}</span>
@@ -248,7 +250,7 @@ function StartupResume() {
         </div>
         <div style={{ color: '#475569' }}>{RESUME.degree} · CGPA: {RESUME.cgpa}</div>
       </div>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1e40af', marginBottom: 6 }}>Experience</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#2B50E8', marginBottom: 6 }}>Experience</div>
       {RESUME.exp.map((e, i) => (
         <div key={i} style={{ marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -259,15 +261,15 @@ function StartupResume() {
           {e.bullets.map((b, j) => <div key={j} style={{ paddingLeft: 10 }}>· {b}</div>)}
         </div>
       ))}
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1e40af', marginBottom: 6 }}>Projects</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#2B50E8', marginBottom: 6 }}>Projects</div>
       <div style={{ marginBottom: 10 }}>
         <div style={{ fontWeight: 700 }}>{RESUME.project.name} <span style={{ fontWeight: 400, color: '#64748b' }}>| {RESUME.project.context}</span></div>
         {RESUME.project.bullets.map((b, i) => <div key={i} style={{ paddingLeft: 10 }}>· {b}</div>)}
       </div>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1e40af', marginBottom: 8 }}>Skills</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#2B50E8', marginBottom: 8 }}>Skills</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {RESUME.skills.split(',').map((s, i) => (
-          <span key={i} style={{ padding: '2px 8px', borderRadius: 100, background: 'rgba(30,64,175,0.08)', border: '1px solid rgba(30,64,175,0.2)', fontSize: 9.5, color: '#1e40af', fontWeight: 600 }}>{s.trim()}</span>
+          <span key={i} style={{ padding: '2px 8px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', fontSize: 9.5, color: '#2B50E8', fontWeight: 600 }}>{s.trim()}</span>
         ))}
       </div>
       <div style={{ marginTop: 8 }}><span style={{ fontWeight: 700 }}>Languages:</span> {RESUME.languages}</div>
@@ -279,15 +281,15 @@ function FinanceResume() {
   return (
     <div style={{ fontFamily: 'Georgia, serif', fontSize: 10.5, lineHeight: 1.5, color: '#000', padding: '24px 28px', background: '#fff', width: 595 }}>
       <div style={{ textAlign: 'center', marginBottom: 10 }}>
-        <div style={{ fontSize: 20, fontWeight: 'bold', color: '#1a1a2e' }}>{RESUME.name}</div>
+        <div style={{ fontSize: 20, fontWeight: 'bold', color: '#121212' }}>{RESUME.name}</div>
         <div style={{ fontSize: 10, color: '#444', marginTop: 4 }}>{RESUME.phone} · {RESUME.email} · {RESUME.linkedin}</div>
       </div>
-      <div style={{ background: 'rgba(26,26,46,0.06)', border: '1px solid rgba(26,26,46,0.15)', borderRadius: 4, padding: '6px 10px', marginBottom: 12, marginTop: 6 }}>
-        <div style={{ fontSize: 9.5, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1, color: '#1a1a2e', marginBottom: 4 }}>Key Tools &amp; Skills</div>
+      <div style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 4, padding: '6px 10px', marginBottom: 12, marginTop: 6 }}>
+        <div style={{ fontSize: 9.5, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1, color: '#121212', marginBottom: 4 }}>Key Tools &amp; Skills</div>
         <div style={{ fontSize: 10 }}>{RESUME.skills}</div>
       </div>
-      <div style={{ borderBottom: '2px solid #1a1a2e', marginBottom: 6 }}>
-        <div style={{ fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, color: '#1a1a2e' }}>Education</div>
+      <div style={{ borderBottom: '2px solid var(--line)', marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, color: '#121212' }}>Education</div>
       </div>
       <div style={{ marginBottom: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -296,8 +298,8 @@ function FinanceResume() {
         </div>
         <div>{RESUME.degree} · CGPA: {RESUME.cgpa}</div>
       </div>
-      <div style={{ borderBottom: '2px solid #1a1a2e', marginBottom: 6 }}>
-        <div style={{ fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, color: '#1a1a2e' }}>Experience</div>
+      <div style={{ borderBottom: '2px solid var(--line)', marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, color: '#121212' }}>Experience</div>
       </div>
       {RESUME.exp.map((e, i) => (
         <div key={i} style={{ marginBottom: 8 }}>
@@ -309,8 +311,8 @@ function FinanceResume() {
           {e.bullets.map((b, j) => <div key={j} style={{ paddingLeft: 10 }}>— {b}</div>)}
         </div>
       ))}
-      <div style={{ borderBottom: '2px solid #1a1a2e', marginBottom: 6 }}>
-        <div style={{ fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, color: '#1a1a2e' }}>Projects</div>
+      <div style={{ borderBottom: '2px solid var(--line)', marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1.5, color: '#121212' }}>Projects</div>
       </div>
       <div>
         <div style={{ fontWeight: 'bold' }}>{RESUME.project.name} <span style={{ fontWeight: 'normal' }}>| {RESUME.project.context}</span></div>
@@ -323,16 +325,16 @@ function FinanceResume() {
 
 function MarketingResume() {
   return (
-    <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10.5, lineHeight: 1.6, color: '#111827', padding: '24px 28px', background: '#fff', width: 595 }}>
+    <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10.5, lineHeight: 1.6, color: '#121212', padding: '24px 28px', background: '#fff', width: 595 }}>
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 22, fontWeight: 900, color: '#111827', letterSpacing: -0.5 }}>{RESUME.name}</div>
+        <div style={{ fontSize: 22, fontWeight: 900, color: '#121212', letterSpacing: -0.5 }}>{RESUME.name}</div>
         <div style={{ display: 'flex', gap: 16, fontSize: 10, color: '#6b7280', marginTop: 4, flexWrap: 'wrap' }}>
           <span>{RESUME.phone}</span>
           <span>{RESUME.email}</span>
           <span>{RESUME.linkedin}</span>
         </div>
       </div>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#7c3aed', marginBottom: 6 }}>Education</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1D3AB5', marginBottom: 6 }}>Education</div>
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontWeight: 700 }}>{RESUME.college}</span>
@@ -340,7 +342,7 @@ function MarketingResume() {
         </div>
         <div style={{ color: '#4b5563' }}>{RESUME.degree} · CGPA: {RESUME.cgpa}</div>
       </div>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#7c3aed', marginBottom: 6 }}>Experience</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1D3AB5', marginBottom: 6 }}>Experience</div>
       {RESUME.exp.map((e, i) => (
         <div key={i} style={{ marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -351,12 +353,12 @@ function MarketingResume() {
           {e.bullets.map((b, j) => <div key={j} style={{ paddingLeft: 10 }}>• {b}</div>)}
         </div>
       ))}
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#7c3aed', marginBottom: 6 }}>Projects</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1D3AB5', marginBottom: 6 }}>Projects</div>
       <div style={{ marginBottom: 10 }}>
         <div style={{ fontWeight: 700 }}>{RESUME.project.name} <span style={{ fontWeight: 400, color: '#6b7280' }}>| {RESUME.project.context}</span></div>
         {RESUME.project.bullets.map((b, i) => <div key={i} style={{ paddingLeft: 10 }}>• {b}</div>)}
       </div>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#7c3aed', marginBottom: 6 }}>Skills &amp; Tools</div>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#1D3AB5', marginBottom: 6 }}>Skills &amp; Tools</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 16px' }}>
         {RESUME.skills.split(',').map((s, i) => (
           <div key={i} style={{ fontSize: 10 }}>• {s.trim()}</div>
@@ -440,9 +442,6 @@ export default function ResumeTemplatesPage() {
     })
   }
 
-  const bannerText = fullyUnlocked
-    ? 'All 6 templates unlocked ✓'
-    : 'Template 1 free · Unlock all 6 with Resource Pack →'
 
   const previewT = previewIdx !== null ? TEMPLATES[previewIdx] : null
   const [cmpA, cmpB] = compareSelected.length === 2
@@ -450,22 +449,22 @@ export default function ResumeTemplatesPage() {
     : [null, null]
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         a{text-decoration:none;color:inherit}
 
         .template-card{
-          background:#111827;border:1px solid rgba(255,255,255,0.07);
+          background:#FFFFFF;border:1px solid var(--line);
           border-radius:20px;overflow:hidden;
           transition:border-color 0.2s,box-shadow 0.2s,transform 0.2s,opacity 0.2s;
           display:flex;flex-direction:column;
         }
-        .template-card:hover{border-color:rgba(79,124,255,0.3);box-shadow:0 8px 32px rgba(79,124,255,0.08)}
-        .template-card.locked-card{border-color:rgba(255,255,255,0.04)}
+        .template-card:hover{border-color:#A9BCFF;box-shadow:0 8px 32px rgba(18,18,18,0.1)}
+        .template-card.locked-card{border-color:var(--line)}
         .template-card.dimmed{opacity:0.35}
-        .template-card.compare-selected{border:2px solid #4F7CFF;box-shadow:0 0 0 3px rgba(79,124,255,0.18)}
+        .template-card.compare-selected{border:2px solid var(--brand);box-shadow:0 0 0 3px rgba(18,18,18,0.1)}
 
         .preview-thumbnail{
           width:100%;height:260px;overflow:hidden;background:#f0f0f0;
@@ -479,12 +478,12 @@ export default function ResumeTemplatesPage() {
         }
         .thumb-overlay{
           position:absolute;inset:0;
-          background:rgba(11,11,15,0);
+          background:transparent;
           display:flex;align-items:center;justify-content:center;
           transition:background 0.2s;
           pointer-events:none;
         }
-        .preview-thumbnail:hover .thumb-overlay{background:rgba(11,11,15,0.55);pointer-events:auto}
+        .preview-thumbnail:hover .thumb-overlay{background:rgba(18,18,18,0.45);pointer-events:auto}
         .thumb-overlay-text{
           color:#fff;font-size:14px;font-weight:700;
           opacity:0;transition:opacity 0.2s;letter-spacing:0.5px;
@@ -494,49 +493,49 @@ export default function ResumeTemplatesPage() {
         .badge-free{
           position:absolute;top:10px;right:10px;
           padding:3px 10px;border-radius:100px;
-          background:rgba(16,185,129,0.9);color:#fff;
+          background:var(--green);color:#fff;
           font-size:10px;font-weight:800;letter-spacing:0.5px;
         }
         .badge-premium{
           position:absolute;top:10px;right:10px;
           padding:3px 10px;border-radius:100px;
-          background:rgba(79,124,255,0.9);color:#fff;
+          background:var(--brand);color:#fff;
           font-size:10px;font-weight:800;letter-spacing:0.5px;
         }
 
         .tag-pill{
           padding:4px 10px;border-radius:100px;
-          background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);
-          color:rgba(255,255,255,0.5);font-size:11px;font-weight:600;white-space:nowrap;
+          background:var(--tint);border:1px solid var(--line);
+          color:var(--ink2);font-size:11px;font-weight:600;white-space:nowrap;
         }
 
         .filter-pill{
           padding:7px 16px;border-radius:100px;
           font-size:12px;font-weight:700;
-          cursor:pointer;border:1px solid rgba(255,255,255,0.1);
-          background:transparent;color:rgba(255,255,255,0.45);
-          font-family:"DM Sans",sans-serif;transition:all 0.15s;white-space:nowrap;
+          cursor:pointer;border:1px solid var(--line);
+          background:transparent;color:var(--ink2);
+          font-family:var(--body);transition:all 0.15s;white-space:nowrap;
         }
-        .filter-pill:hover{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7)}
-        .filter-pill.active{background:rgba(79,124,255,0.15);border-color:rgba(79,124,255,0.4);color:#93BBFF}
-        .filter-pill.compare-active{background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#fcd34d}
+        .filter-pill:hover{background:var(--tint);color:var(--ink)}
+        .filter-pill.active{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
+        .filter-pill.compare-active{background:#FEF3C7;border-color:#F5C66B;color:#B45309}
 
         .action-btn{
           display:inline-flex;align-items:center;justify-content:center;
           padding:9px 18px;border-radius:10px;
-          font-size:13px;font-weight:700;font-family:"DM Sans",sans-serif;
+          font-size:13px;font-weight:700;font-family:var(--body);
           cursor:pointer;transition:all 0.15s;border:none;flex:1;
         }
-        .action-btn-primary{background:linear-gradient(135deg,#4F7CFF,#7B61FF);color:#fff;box-shadow:0 2px 12px rgba(79,124,255,0.3)}
+        .action-btn-primary{background:var(--brand);color:#fff;box-shadow:0 2px 12px rgba(18,18,18,0.1)}
         .action-btn-primary:hover{opacity:0.9}
-        .action-btn-outline{background:transparent;border:1px solid rgba(255,255,255,0.15) !important;color:rgba(255,255,255,0.65)}
-        .action-btn-outline:hover{background:rgba(255,255,255,0.06);color:#fff}
-        .action-btn-lock{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1) !important;color:rgba(255,255,255,0.35);cursor:pointer}
-        .action-btn-lock:hover{background:rgba(79,124,255,0.1);border-color:rgba(79,124,255,0.3) !important;color:#93BBFF}
+        .action-btn-outline{background:transparent;border:1px solid var(--line) !important;color:var(--ink2)}
+        .action-btn-outline:hover{background:var(--tint);color:var(--ink)}
+        .action-btn-lock{background:var(--tint);border:1px solid var(--line) !important;color:#8A8478;cursor:pointer}
+        .action-btn-lock:hover{background:var(--brand-soft);border-color:#A9BCFF !important;color:var(--brand)}
 
         .modal-overlay{
           position:fixed;inset:0;z-index:1000;
-          background:rgba(0,0,0,0.92);backdrop-filter:blur(8px);
+          background:rgba(251,248,241,0.94);backdrop-filter:blur(8px);
           display:flex;align-items:center;justify-content:center;padding:20px;
         }
         .modal-card{
@@ -553,17 +552,17 @@ export default function ResumeTemplatesPage() {
         .modal-nav-btn{
           position:absolute;top:50%;transform:translateY(-50%);
           width:40px;height:40px;border-radius:50%;
-          background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.2);
-          color:#fff;font-size:18px;cursor:pointer;
+          background:rgba(18,18,18,0.45);border:1px solid var(--line);
+          color:var(--ink);font-size:18px;cursor:pointer;
           display:flex;align-items:center;justify-content:center;
           z-index:10;transition:background 0.15s;
         }
-        .modal-nav-btn:hover{background:rgba(0,0,0,0.75)}
+        .modal-nav-btn:hover{background:rgba(18,18,18,0.45)}
         .modal-nav-prev{left:-52px}
         .modal-nav-next{right:-52px}
 
         .compare-modal{
-          background:#111827;border-radius:20px;overflow:auto;
+          background:#FFFFFF;border-radius:20px;overflow:auto;
           max-width:1200px;width:100%;max-height:90vh;
           display:flex;flex-direction:column;
         }
@@ -571,16 +570,16 @@ export default function ResumeTemplatesPage() {
         .unlock-banner{
           display:flex;align-items:center;justify-content:space-between;
           flex-wrap:wrap;gap:10px;
-          background:rgba(79,124,255,0.06);border:1px solid rgba(79,124,255,0.18);
+          background:var(--brand-soft);border:1px solid #A9BCFF;
           border-radius:10px;padding:10px 16px;margin-bottom:24px;
         }
         .unlock-banner-btn{
           padding:5px 14px;border-radius:100px;
-          background:rgba(79,124,255,0.12);border:1px solid rgba(79,124,255,0.3);
-          color:#93BBFF;font-size:12px;font-weight:700;cursor:pointer;
-          font-family:"DM Sans",sans-serif;
+          background:var(--brand-soft);border:1px solid #A9BCFF;
+          color:var(--brand);font-size:12px;font-weight:700;cursor:pointer;
+          font-family:var(--body);
         }
-        .unlock-banner-btn:hover{background:rgba(79,124,255,0.2)}
+        .unlock-banner-btn:hover{background:var(--brand-soft)}
 
         .filter-scroll::-webkit-scrollbar{display:none}
 
@@ -607,13 +606,13 @@ export default function ResumeTemplatesPage() {
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) setPreviewIdx(null) }}>
           <button className="modal-nav-btn modal-nav-prev" onClick={() => setPreviewIdx(i => i !== null ? (i - 1 + TEMPLATES.length) % TEMPLATES.length : null)}>‹</button>
           <div className="modal-card">
-            <div style={{ background: '#111827', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <div style={{ background: '#FFFFFF', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 16, fontWeight: 800, color: '#fff' }}>{previewT.name}</span>
-                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 9px', borderRadius: 100, background: previewT.badge === 'FREE' ? 'rgba(16,185,129,0.2)' : 'rgba(79,124,255,0.2)', border: `1px solid ${previewT.badge === 'FREE' ? 'rgba(16,185,129,0.5)' : 'rgba(79,124,255,0.5)'}`, color: previewT.badge === 'FREE' ? '#6ee7b7' : '#93BBFF' }}>{previewT.badge}</span>
-                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{(previewIdx ?? 0) + 1} / {TEMPLATES.length}</span>
+                <span style={{ fontSize: 16, fontWeight: 800, color: '#121212' }}>{previewT.name}</span>
+                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 9px', borderRadius: 100, background: previewT.badge === 'FREE' ? '#DDF3E6' : '#DCE4FF', border: `1px solid ${previewT.badge === 'FREE' ? '#DDF3E6' : '#DCE4FF'}`, color: previewT.badge === 'FREE' ? '#0F7A55' : '#2B50E8' }}>{previewT.badge}</span>
+                <span style={{ fontSize: 11, color: '#8A8478' }}>{(previewIdx ?? 0) + 1} / {TEMPLATES.length}</span>
               </div>
-              <button onClick={() => setPreviewIdx(null)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
+              <button onClick={() => setPreviewIdx(null)} style={{ background: 'none', border: 'none', color: '#57534B', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
             </div>
             <div className="modal-body"><previewT.Render /></div>
             <div className="modal-footer">
@@ -623,11 +622,11 @@ export default function ResumeTemplatesPage() {
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {previewT.badge === 'FREE' ? (
-                  <a href="/resources/resume-builder" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', borderRadius: 10, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: '#fff', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
+                  <a href="/resources/resume-builder" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', borderRadius: 10, background: '#2B50E8', color: '#fff', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
                     Use This Template →
                   </a>
                 ) : (
-                  <button onClick={() => { setPreviewIdx(null); setShowPopup(true) }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', borderRadius: 10, background: 'linear-gradient(135deg,#f59e0b,#f97316)', color: '#fff', fontWeight: 700, fontSize: 14, border: 'none', cursor: 'pointer', fontFamily: "'DM Sans',sans-serif" }}>
+                  <button onClick={() => { setPreviewIdx(null); setShowPopup(true) }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', borderRadius: 10, background: '#121212', color: '#fff', fontWeight: 700, fontSize: 14, border: 'none', cursor: 'pointer', fontFamily: "var(--body)" }}>
                     Unlock All — ₹299 →
                   </button>
                 )}
@@ -642,17 +641,17 @@ export default function ResumeTemplatesPage() {
       {showCompareModal && cmpA && cmpB && (
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) setShowCompareModal(false) }}>
           <div className="compare-modal" style={{ padding: 0 }}>
-            <div style={{ background: '#0D1117', padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>Comparing: <span style={{ color: '#93BBFF' }}>{cmpA.name}</span> vs <span style={{ color: '#fcd34d' }}>{cmpB.name}</span></div>
-              <button onClick={() => setShowCompareModal(false)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
+            <div style={{ background: '#FBF8F1', padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--line)', flexShrink: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#121212' }}>Comparing: <span style={{ color: '#2B50E8' }}>{cmpA.name}</span> vs <span style={{ color: '#B45309' }}>{cmpB.name}</span></div>
+              <button onClick={() => setShowCompareModal(false)} style={{ background: 'none', border: 'none', color: '#57534B', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, overflow: 'auto', flex: 1 }}>
-              <div style={{ borderRight: '1px solid rgba(255,255,255,0.08)', padding: '12px 0' }}>
-                <div style={{ textAlign: 'center', padding: '8px 16px 12px', fontSize: 13, fontWeight: 700, color: '#93BBFF', background: 'rgba(79,124,255,0.06)' }}>{cmpA.name}</div>
+              <div style={{ borderRight: '1px solid var(--line)', padding: '12px 0' }}>
+                <div style={{ textAlign: 'center', padding: '8px 16px 12px', fontSize: 13, fontWeight: 700, color: '#2B50E8', background: '#DCE4FF' }}>{cmpA.name}</div>
                 <cmpA.Render />
               </div>
               <div style={{ padding: '12px 0' }}>
-                <div style={{ textAlign: 'center', padding: '8px 16px 12px', fontSize: 13, fontWeight: 700, color: '#fcd34d', background: 'rgba(245,158,11,0.06)' }}>{cmpB.name}</div>
+                <div style={{ textAlign: 'center', padding: '8px 16px 12px', fontSize: 13, fontWeight: 700, color: '#B45309', background: '#FEF3C7' }}>{cmpB.name}</div>
                 <cmpB.Render />
               </div>
             </div>
@@ -661,47 +660,34 @@ export default function ResumeTemplatesPage() {
       )}
 
       {/* ── TOP BAR ── */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 18, letterSpacing: -0.5, flexShrink: 0 }}>Beyond<span style={{ color: '#4F7CFF' }}>Campus</span></a>
-        <span className="top-bar-title" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.45)' }}>Resume Templates — 6 Formats</span>
-        <a href="/resources/resume-builder" style={{ flexShrink: 0, padding: '8px 16px', borderRadius: 8, border: '1px solid rgba(79,124,255,0.25)', background: 'rgba(79,124,255,0.06)', color: '#93BBFF', fontSize: 13, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>Try Builder →</a>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
+        <span className="top-bar-title" style={{ fontSize: 13, fontWeight: 600, color: '#57534B' }}>Resume Templates · 6 formats</span>
+        <a href="/resources/resume-builder" style={{ flexShrink: 0, padding: '8px 16px', borderRadius: 8, border: '1px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontSize: 13, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>Try Builder →</a>
       </div>
 
       {/* ── HERO ── */}
-      <section style={{ padding: '64px 24px 48px', textAlign: 'center', maxWidth: 720, margin: '0 auto' }}>
-        <div style={{ display: 'inline-flex', padding: '4px 14px', background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#93BBFF', textTransform: 'uppercase', marginBottom: 20 }}>
-          Resume Templates
-        </div>
-        <h1 style={{ fontFamily: "'DM Serif Display',serif", fontSize: 'clamp(28px,5vw,52px)', fontWeight: 400, letterSpacing: -1, lineHeight: 1.1, marginBottom: 16 }}>
-          6 formats. Pick yours. Build it.
-        </h1>
-        <p style={{ fontSize: 17, color: 'rgba(255,255,255,0.55)', lineHeight: 1.8, marginBottom: 32, maxWidth: 580, margin: '0 auto 32px' }}>
-          Real resume formats used by students who cracked consulting, finance, Founder&apos;s Office, and startup roles off campus.
+      <section style={{ padding: '64px 20px 48px', textAlign: 'center', maxWidth: 800, margin: '0 auto' }}>
+        <div className="bc-label" style={{ justifyContent: 'center' }}><span className="bc-live" aria-hidden />Free resource · Resume templates</div>
+        <h1 className="bc-h1" style={{ fontSize: 'clamp(42px,6.4vw,80px)' }}>6 formats. <span className="bc-mark">Pick yours.</span> Build it.</h1>
+        <p className="bc-lead" style={{ margin: '0 auto 22px' }}>
+          Real resume formats used by students who cracked consulting, finance, Founder&apos;s Office and startup roles off campus. ATS-safe, one page.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 28 }}>
-          {[
-            { label: '6 Templates', color: '#93BBFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-            { label: '1 Free', color: '#6ee7b7', bg: 'rgba(16,185,129,0.1)', border: 'rgba(16,185,129,0.25)' },
-            { label: 'ATS-Safe', color: '#fcd34d', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
-            { label: 'Recruiter Tested', color: '#f0abfc', bg: 'rgba(217,70,239,0.1)', border: 'rgba(217,70,239,0.25)' },
-          ].map(p => <span key={p.label} style={{ padding: '8px 18px', borderRadius: 100, background: p.bg, border: `1px solid ${p.border}`, color: p.color, fontSize: 13, fontWeight: 700 }}>{p.label}</span>)}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 26 }}>
+          {['6 templates', 'ATS-safe', 'Edit in the free builder'].map(l => <span key={l} className="bc-chip bc-chip-blue">{l}</span>)}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <a href="/resources/resume-builder" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderRadius: 100, background: 'rgba(79,124,255,0.12)', border: '1.5px solid rgba(79,124,255,0.35)', color: '#93BBFF', fontWeight: 700, fontSize: 14 }}>Try Free Builder →</a>
-          {!fullyUnlocked && <button onClick={() => setShowPopup(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderRadius: 100, background: 'rgba(245,158,11,0.12)', border: '1.5px solid rgba(245,158,11,0.35)', color: '#fcd34d', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: "'DM Sans',sans-serif" }}>Unlock All — ₹299</button>}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 30 }}>
+          <a href="/resources/resume-builder" className="bc-btn bc-btn-outline">Open the free resume builder →</a>
         </div>
+        <UnlockMeter unlocked={fullyUnlocked ? TEMPLATES.length : TEMPLATES.filter(t => !isLocked(t)).length} total={TEMPLATES.length} noun="templates" onPack={() => setShowPopup(true)} paid={fullyUnlocked} />
       </section>
 
       {/* ── FILTER + COMPARE BAR ── */}
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px 32px' }}>
-        <div className="unlock-banner">
-          <span style={{ fontSize: 13, color: '#93BBFF', fontWeight: 600 }}>{bannerText}</span>
-          {!fullyUnlocked && <button className="unlock-banner-btn" onClick={() => setShowPopup(true)}>Unlock All →</button>}
-        </div>
 
         {/* Domain filters */}
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 8 }}>Domain</div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: '#8A8478', marginBottom: 8 }}>Domain</div>
           <div className="filter-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
             {DOMAIN_FILTERS.map(d => (
               <button key={d} className={`filter-pill${domainFilter === d ? ' active' : ''}`} onClick={() => setDomainFilter(d)}>{d}</button>
@@ -712,7 +698,7 @@ export default function ResumeTemplatesPage() {
         {/* Style filters + Compare toggle */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 8 }}>Style</div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: '#8A8478', marginBottom: 8 }}>Style</div>
             <div className="filter-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
               {STYLE_FILTERS.map(s => (
                 <button key={s} className={`filter-pill${styleFilter === s ? ' active' : ''}`} onClick={() => setStyleFilter(s)}>{s}</button>
@@ -729,12 +715,12 @@ export default function ResumeTemplatesPage() {
             {compareMode && compareSelected.length === 2 && (
               <button
                 onClick={() => setShowCompareModal(true)}
-                style={{ padding: '7px 16px', borderRadius: 100, background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.4)', color: '#fcd34d', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Sans',sans-serif", whiteSpace: 'nowrap' }}
+                style={{ padding: '7px 16px', borderRadius: 100, background: '#2B50E8', border: '1px solid var(--brand)', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--body)", whiteSpace: 'nowrap' }}
               >
                 Compare Selected →
               </button>
             )}
-            {compareMode && <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>Select 2 templates</span>}
+            {compareMode && <span style={{ fontSize: 12, color: '#8A8478' }}>Select 2 templates</span>}
           </div>
         </div>
       </div>
@@ -768,9 +754,9 @@ export default function ResumeTemplatesPage() {
                   </div>
                   <span className={t.badge === 'FREE' ? 'badge-free' : 'badge-premium'}>{t.badge}</span>
                   {locked && !compareMode && (
-                    <div style={{ position: 'absolute', inset: 0, background: 'rgba(11,11,15,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={e => { e.stopPropagation(); setShowPopup(true) }}>
+                    <div style={{ position: 'absolute', inset: 0, background: 'rgba(251,248,241,0.72)', backdropFilter: 'blur(3px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }} onClick={e => { e.stopPropagation(); setShowPopup(true) }}>
                       <div style={{ fontSize: 22 }}>🔒</div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.7)' }}>Unlock to preview</div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#121212' }}>Unlock to preview</div>
                     </div>
                   )}
                 </div>
@@ -778,19 +764,19 @@ export default function ResumeTemplatesPage() {
                 {/* Card body */}
                 <div style={{ padding: '18px 20px', flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: '#fff', flex: 1, letterSpacing: -0.3 }}>{t.name}</span>
+                    <span style={{ fontSize: 15, fontWeight: 800, color: '#121212', flex: 1, letterSpacing: -0.3 }}>{t.name}</span>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {t.tags.map(tag => <span key={tag} className="tag-pill">{tag}</span>)}
                   </div>
-                  <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, margin: 0 }}>{t.description}</p>
+                  <p style={{ fontSize: 13, color: '#57534B', lineHeight: 1.7, margin: 0 }}>{t.description}</p>
                   {!compareMode && (
                     <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 4 }}>
                       <button className="action-btn action-btn-outline" onClick={() => setPreviewIdx(idx)}>Full Preview</button>
                       {t.badge === 'FREE' ? (
                         <a href="/resources/resume-builder" className="action-btn action-btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Use Template →</a>
                       ) : locked ? (
-                        <button className="action-btn action-btn-lock" onClick={() => setShowPopup(true)}>🔒 Unlock — ₹299</button>
+                        <button className="action-btn action-btn-lock" onClick={() => setShowPopup(true)}>🔒 Unlock · ₹299</button>
                       ) : (
                         <button className="action-btn action-btn-primary" onClick={() => setPreviewIdx(idx)}>Use Template →</button>
                       )}
@@ -804,15 +790,15 @@ export default function ResumeTemplatesPage() {
       </div>
 
       {/* ── BOTTOM CTA ── */}
-      <section style={{ borderTop: '1px solid rgba(255,255,255,0.07)', padding: '64px 24px 80px', textAlign: 'center' }}>
+      <section style={{ borderTop: '1px solid var(--line)', padding: '64px 24px 80px', textAlign: 'center' }}>
         <div style={{ maxWidth: 560, margin: '0 auto' }}>
-          <div style={{ fontFamily: "'DM Serif Display',serif", fontSize: 'clamp(22px,4vw,34px)', fontWeight: 400, letterSpacing: -0.8, lineHeight: 1.2, marginBottom: 14 }}>
-            The format is just the start.<br /><span style={{ color: 'rgba(255,255,255,0.4)' }}>Get the full strategy.</span>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 'clamp(22px,4vw,34px)', fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.2, marginBottom: 14 }}>
+            The format is just the start.<br /><span style={{ color: '#57534B' }}>Get the full strategy.</span>
           </div>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.5)', lineHeight: 1.8, marginBottom: 32 }}>Pair your template with the resume guide and a structured off-campus strategy.</p>
+          <p style={{ fontSize: 15, color: '#57534B', lineHeight: 1.8, marginBottom: 32 }}>Pair your template with the resume guide and a structured off-campus strategy.</p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="/resources/resume-guide" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, background: 'rgba(79,124,255,0.12)', border: '1.5px solid rgba(79,124,255,0.35)', color: '#93BBFF', fontWeight: 700, fontSize: 14 }}>Read the Resume Guide →</a>
-            <a href="/summer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, background: 'linear-gradient(135deg,#f59e0b,#f97316)', color: 'white', fontWeight: 700, fontSize: 14, boxShadow: '0 0 24px rgba(245,158,11,0.25)' }}>Join Summer Program →</a>
+            <a href="/resources/resume-guide" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, background: '#DCE4FF', border: '1.5px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 14 }}>Read the Resume Guide →</a>
+            <a href="/summer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, background: '#121212', color: 'white', fontWeight: 700, fontSize: 14, boxShadow: '0 0 24px rgba(18,18,18,0.1)' }}>Join Summer Program →</a>
           </div>
         </div>
       </section>

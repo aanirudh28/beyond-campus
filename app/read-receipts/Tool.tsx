@@ -143,13 +143,13 @@ export default function Tool() {
   }
 
   if (phase === 'loading') {
-    return <Card><p style={{ color: 'rgba(255,255,255,0.4)', margin: 0 }}>Loading…</p></Card>
+    return <Card><p style={{ color: '#57534B', margin: 0 }}>Loading…</p></Card>
   }
 
   if (phase === 'anon') {
     return (
       <Card>
-        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 15, lineHeight: 1.7, marginBottom: 20, marginTop: 0 }}>Sign in with Google to start tracking your emails. It&apos;s free.</p>
+        <p style={{ color: '#57534B', fontSize: 15, lineHeight: 1.7, marginBottom: 20, marginTop: 0 }}>Sign in with Google to start tracking your emails. It&apos;s free.</p>
         <Link href="/login?next=/read-receipts" style={btnPrimary}>Start tracking free →</Link>
       </Card>
     )
@@ -158,13 +158,13 @@ export default function Tool() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, position: 'relative' }}>
       {toast && (
-        <div style={{ position: 'fixed', top: 18, left: '50%', transform: 'translateX(-50%)', zIndex: 50, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', padding: '11px 20px', borderRadius: 100, fontSize: 13.5, fontWeight: 700, boxShadow: '0 8px 30px rgba(79,124,255,0.5)' }}>{toast}</div>
+        <div style={{ position: 'fixed', top: 18, left: '50%', transform: 'translateX(-50%)', zIndex: 50, background: '#2B50E8', color: 'white', padding: '11px 20px', borderRadius: 100, fontSize: 13.5, fontWeight: 700, boxShadow: '0 8px 30px rgba(18,18,18,0.1)' }}>{toast}</div>
       )}
 
       <Card>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#93BBFF', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 }}>New tracked email</div>
-        <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.5)', margin: '0 0 16px', lineHeight: 1.6 }}>
-          Only the <strong style={{ color: 'rgba(255,255,255,0.8)' }}>email body</strong> gets copied. The company and subject fields are labels for your own tracking only, they are never added to the email you send. You will type the real subject in Gmail yourself.
+        <div style={{ fontSize: 13, fontWeight: 700, color: '#2B50E8', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 }}>New tracked email</div>
+        <p style={{ fontSize: 12.5, color: '#57534B', margin: '0 0 16px', lineHeight: 1.6 }}>
+          Only the <strong style={{ color: '#121212' }}>email body</strong> gets copied. The company and subject fields are labels for your own tracking only, they are never added to the email you send. You will type the real subject in Gmail yourself.
         </p>
 
         <label style={fieldLabel}>Company / recipient <span style={muted}>· your tracking only, not sent</span></label>
@@ -179,15 +179,15 @@ export default function Tool() {
           {copyState === 'working' ? 'Preparing…' : copyState === 'copied' ? '✓ Copied. Now paste into Gmail' : '📋 Create & copy tracked email'}
         </button>
         {copyState === 'copied' && (
-          <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', fontSize: 13, color: '#6ee7b7', lineHeight: 1.6 }}>
+          <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: '#DDF3E6', border: '1px solid #9FD9BC', fontSize: 13, color: '#0F7A55', lineHeight: 1.6 }}>
             Your <strong>email body</strong> is copied (with the invisible tracker). In Gmail: click Compose, <strong>type your own subject line</strong>, paste the body with <strong>Ctrl+V</strong> (⌘+V on Mac), then send. The company and subject you entered here are not part of the email, they just label this row below.
           </div>
         )}
         {copyState === 'manual' && (
           <div style={{ marginTop: 12 }}>
-            <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', marginBottom: 8, lineHeight: 1.6 }}>Your tracked email is ready. Tap the button to copy it, then paste into Gmail:</p>
+            <p style={{ fontSize: 13, color: '#57534B', marginBottom: 8, lineHeight: 1.6 }}>Your tracked email is ready. Tap the button to copy it, then paste into Gmail:</p>
             <button onClick={copyNow} style={{ ...btnPrimary, width: '100%', border: 'none', cursor: 'pointer' }}>📋 Copy tracked email</button>
-            <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.35)', margin: '10px 0 6px' }}>If that still does not copy, tap the box below to select it, then copy manually:</p>
+            <p style={{ fontSize: 11.5, color: '#8A8478', margin: '10px 0 6px' }}>If that still does not copy, tap the box below to select it, then copy manually:</p>
             <div
               contentEditable
               suppressContentEditableWarning
@@ -197,17 +197,17 @@ export default function Tool() {
             />
           </div>
         )}
-        {err && copyState !== 'manual' && <p style={{ color: '#f87171', fontSize: 13, marginTop: 10 }}>{err}</p>}
+        {err && copyState !== 'manual' && <p style={{ color: '#B42318', fontSize: 13, marginTop: 10 }}>{err}</p>}
       </Card>
 
       <Card>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#93BBFF', letterSpacing: 1, textTransform: 'uppercase' }}>Your tracked emails</div>
-          <button onClick={load} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)', borderRadius: 100, padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>↻ Refresh</button>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#2B50E8', letterSpacing: 1, textTransform: 'uppercase' }}>Your tracked emails</div>
+          <button onClick={load} style={{ background: 'transparent', border: '1px solid var(--line)', color: '#57534B', borderRadius: 100, padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>↻ Refresh</button>
         </div>
 
         {messages.length === 0 ? (
-          <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13, margin: 0 }}>No tracked emails yet. Create one above.</p>
+          <p style={{ color: '#8A8478', fontSize: 13, margin: 0 }}>No tracked emails yet. Create one above.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {messages.map(m => <MessageRow key={m.id} m={m} />)}
@@ -217,7 +217,7 @@ export default function Tool() {
 
       {/* Preferences */}
       <Card>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#93BBFF', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12 }}>Notifications</div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: '#2B50E8', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12 }}>Notifications</div>
         <Toggle on={prefs.followups} onChange={v => setPref('followups', v)} title="Follow-up nudges" sub="Reminders when an opened email goes quiet, or an email stays unopened." />
       </Card>
     </div>
@@ -226,24 +226,24 @@ export default function Tool() {
 
 function MessageRow({ m }: { m: TrackedMsg }) {
   const badge =
-    m.status === 'follow_up' ? { text: 'Follow up?', bg: 'rgba(245,158,11,0.12)', color: '#fcd34d' }
-    : m.status === 'no_open' ? { text: 'Not opened · resend?', bg: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.5)' }
+    m.status === 'follow_up' ? { text: 'Follow up?', bg: '#FEF3C7', color: '#B45309' }
+    : m.status === 'no_open' ? { text: 'Not opened · resend?', bg: '#E6E0D3', color: '#57534B' }
     : null
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: '12px 14px', border: m.status === 'follow_up' ? '1px solid rgba(245,158,11,0.25)' : '1px solid transparent' }}>
+    <div style={{ background: '#F4EFE4', borderRadius: 12, padding: '12px 14px', border: m.status === 'follow_up' ? '1px solid #F5C66B' : '1px solid transparent' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 180 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: 'white' }}>{m.label || m.subject || 'Untitled'}</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{m.subject && m.label ? `${m.subject} · ` : ''}sent {timeAgo(m.created_at)}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#121212' }}>{m.label || m.subject || 'Untitled'}</div>
+          <div style={{ fontSize: 12, color: '#57534B', marginTop: 2 }}>{m.subject && m.label ? `${m.subject} · ` : ''}sent {timeAgo(m.created_at)}</div>
         </div>
         {m.opens > 0 ? (
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: '#6ee7b7' }}>● Opened {m.opens > 1 ? `${m.opens}×` : ''}</div>
-            <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.4)' }}>last {timeAgo(m.lastOpened!)}</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#0F7A55' }}>● Opened {m.opens > 1 ? `${m.opens}×` : ''}</div>
+            <div style={{ fontSize: 11.5, color: '#57534B' }}>last {timeAgo(m.lastOpened!)}</div>
           </div>
         ) : (
-          <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.35)' }}>Not opened yet</div>
+          <div style={{ fontSize: 12.5, color: '#8A8478' }}>Not opened yet</div>
         )}
       </div>
 
@@ -255,14 +255,14 @@ function MessageRow({ m }: { m: TrackedMsg }) {
 
       {m.timeline.length > 0 && (
         <details style={{ marginTop: 8 }}>
-          <summary style={{ fontSize: 12, color: '#93BBFF', cursor: 'pointer', fontWeight: 600 }}>View opens ({m.opens})</summary>
+          <summary style={{ fontSize: 12, color: '#2B50E8', cursor: 'pointer', fontWeight: 600 }}>View opens ({m.opens})</summary>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
             {m.timeline.map((o, i) => (
-              <div key={i} style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.6)', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span style={{ color: '#6ee7b7' }}>●</span> {openLine(o)}
+              <div key={i} style={{ fontSize: 12.5, color: '#57534B', display: 'flex', gap: 8, alignItems: 'center' }}>
+                <span style={{ color: '#0F7A55' }}>●</span> {openLine(o)}
               </div>
             ))}
-            {m.opens > m.timeline.length && <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.3)' }}>+ {m.opens - m.timeline.length} more</div>}
+            {m.opens > m.timeline.length && <div style={{ fontSize: 11.5, color: '#8A8478' }}>+ {m.opens - m.timeline.length} more</div>}
           </div>
         </details>
       )}
@@ -274,21 +274,21 @@ function Toggle({ on, onChange, title, sub }: { on: boolean; onChange: (v: boole
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'white' }}>{title}</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2, lineHeight: 1.5 }}>{sub}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#121212' }}>{title}</div>
+        <div style={{ fontSize: 12, color: '#57534B', marginTop: 2, lineHeight: 1.5 }}>{sub}</div>
       </div>
-      <button onClick={() => onChange(!on)} aria-pressed={on} style={{ flexShrink: 0, width: 44, height: 26, borderRadius: 100, border: 'none', cursor: 'pointer', position: 'relative', background: on ? 'linear-gradient(135deg,#4F7CFF,#7B61FF)' : 'rgba(255,255,255,0.12)', transition: 'background 0.2s' }}>
+      <button onClick={() => onChange(!on)} aria-pressed={on} style={{ flexShrink: 0, width: 44, height: 26, borderRadius: 100, border: 'none', cursor: 'pointer', position: 'relative', background: on ? '#2B50E8' : '#F4EFE4', transition: 'background 0.2s' }}>
         <span style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: '50%', background: 'white', transition: 'left 0.2s' }} />
       </button>
     </div>
   )
 }
 
-const inputStyle: CSSProperties = { width: '100%', padding: '11px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', color: 'white', fontSize: 14, outline: 'none' }
-const fieldLabel: CSSProperties = { display: 'block', fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.75)', marginBottom: 5 }
-const muted: CSSProperties = { fontWeight: 500, color: 'rgba(255,255,255,0.35)' }
-const btnPrimary: CSSProperties = { display: 'inline-block', textAlign: 'center', padding: '13px 26px', borderRadius: 100, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 14, textDecoration: 'none' }
+const inputStyle: CSSProperties = { width: '100%', padding: '11px 14px', borderRadius: 10, background: '#F4EFE4', border: '1px solid var(--line)', color: '#121212', fontSize: 14, outline: 'none' }
+const fieldLabel: CSSProperties = { display: 'block', fontSize: 12, fontWeight: 700, color: '#121212', marginBottom: 5 }
+const muted: CSSProperties = { fontWeight: 500, color: '#8A8478' }
+const btnPrimary: CSSProperties = { display: 'inline-block', textAlign: 'center', padding: '13px 26px', borderRadius: 100, background: '#2B50E8', color: 'white', fontWeight: 700, fontSize: 14, textDecoration: 'none' }
 
 function Card({ children }: { children: ReactNode }) {
-  return <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 18, padding: 24 }}>{children}</div>
+  return <div style={{ background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 18, padding: 24 }}>{children}</div>
 }

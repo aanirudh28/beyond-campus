@@ -1,5 +1,6 @@
 'use client'
 
+import { BrandStyles } from '@/app/components/brand'
 import { useState } from 'react'
 import Link from 'next/link'
 import { casebookPath, COUNT_FLOOR, type DownloadCounts } from '@/lib/casebooks'
@@ -9,9 +10,9 @@ import { getAttribution } from '@/lib/attribution'
 function DownloadStat({ total, week }: { total: number; week: number }) {
   if (total < COUNT_FLOOR) return null
   return (
-    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', fontWeight: 500 }}>
+    <div style={{ fontSize: 12, color: '#8A8478', fontWeight: 500 }}>
       ↓ {total.toLocaleString('en-IN')} downloads
-      {week >= 5 && <span style={{ color: 'rgba(147,187,255,0.5)' }}> · {week.toLocaleString('en-IN')} this week</span>}
+      {week >= 5 && <span style={{ color: '#2B50E8' }}> · {week.toLocaleString('en-IN')} this week</span>}
     </div>
   )
 }
@@ -73,8 +74,8 @@ const GUESTIMATE = {
 function LeadCapture({ resource, accent = 'blue' }: { resource: string; accent?: 'blue' | 'purple' }) {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
-  const color = accent === 'purple' ? '#c4b5fd' : '#93BBFF'
-  const border = accent === 'purple' ? 'rgba(123,97,255,0.5)' : 'rgba(79,124,255,0.45)'
+  const color = accent === 'purple' ? '#1D3AB5' : '#2B50E8'
+  const border = accent === 'purple' ? '#E8E2FF' : '#DCE4FF'
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -92,9 +93,9 @@ function LeadCapture({ resource, accent = 'blue' }: { resource: string; accent?:
 
   if (state === 'done') {
     return (
-      <div style={{ marginTop: 10, padding: '11px 13px', borderRadius: 10, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', fontSize: 12.5, color: '#6ee7b7', fontWeight: 600, textAlign: 'center', lineHeight: 1.5 }}>
+      <div style={{ marginTop: 10, padding: '11px 13px', borderRadius: 10, background: '#DDF3E6', border: '1px solid #9FD9BC', fontSize: 12.5, color: '#0F7A55', fontWeight: 600, textAlign: 'center', lineHeight: 1.5 }}>
         ✓ On its way. Check your inbox for the full pack.
-        <span style={{ display: 'block', marginTop: 4, color: 'rgba(255,255,255,0.5)', fontWeight: 500 }}>
+        <span style={{ display: 'block', marginTop: 4, color: '#57534B', fontWeight: 500 }}>
           Not there in a minute? Check spam or promotions, and mark it &ldquo;not spam&rdquo; so the weekly cases land too.
         </span>
       </div>
@@ -103,7 +104,7 @@ function LeadCapture({ resource, accent = 'blue' }: { resource: string; accent?:
 
   return (
     <form onSubmit={submit} style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.4 }}>
+      <div style={{ fontSize: 12, color: '#57534B', lineHeight: 1.4 }}>
         Want all 8 casebooks + a fresh case emailed weekly?
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -112,17 +113,17 @@ function LeadCapture({ resource, accent = 'blue' }: { resource: string; accent?:
           value={email}
           onChange={e => { setEmail(e.target.value); if (state === 'error') setState('idle') }}
           placeholder="you@email.com"
-          style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 100, background: 'rgba(255,255,255,0.04)', border: `1px solid ${state === 'error' ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.12)'}`, color: 'white', fontSize: 13, fontFamily: "'DM Sans', sans-serif", outline: 'none' }}
+          style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 100, background: '#F4EFE4', border: `1px solid ${state === 'error' ? '#FDECEC' : '#E6E0D3'}`, color: '#121212', fontSize: 13, fontFamily: 'var(--body)', outline: 'none' }}
         />
         <button
           type="submit"
           disabled={state === 'sending'}
-          style={{ flexShrink: 0, padding: '9px 16px', borderRadius: 100, background: 'transparent', border: `1.5px solid ${border}`, color, fontWeight: 700, fontSize: 13, cursor: state === 'sending' ? 'wait' : 'pointer', fontFamily: "'DM Sans', sans-serif" }}
+          style={{ flexShrink: 0, padding: '9px 16px', borderRadius: 100, background: 'transparent', border: `1.5px solid ${border}`, color, fontWeight: 700, fontSize: 13, cursor: state === 'sending' ? 'wait' : 'pointer', fontFamily: 'var(--body)' }}
         >
           {state === 'sending' ? '…' : 'Send →'}
         </button>
       </div>
-      {state === 'error' && <div style={{ fontSize: 11, color: '#fca5a5' }}>Enter a valid email address.</div>}
+      {state === 'error' && <div style={{ fontSize: 11, color: '#B42318' }}>Enter a valid email address.</div>}
     </form>
   )
 }
@@ -150,26 +151,26 @@ function CasebookCard({ resource, total, week }: { resource: typeof CASEBOOKS[0]
   return (
     <div
       className="resource-card"
-      style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: 24, borderLeft: '4px solid #4F7CFF', display: 'flex', flexDirection: 'column', gap: 14 }}
+      style={{ background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 16, padding: 24, borderLeft: '4px solid var(--brand)', display: 'flex', flexDirection: 'column', gap: 14 }}
     >
       {/* Top row */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: 1 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>📄</div>
+          <div style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0, background: '#2B50E8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>📄</div>
           <div style={{ flex: 1 }}>
             <div style={{ marginBottom: 6 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', padding: '3px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.12)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', padding: '3px 10px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8' }}>
                 Casebook
               </span>
             </div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, color: 'white', lineHeight: 1.35, margin: 0 }}>{resource.title}</h3>
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: '#121212', lineHeight: 1.35, margin: 0 }}>{resource.title}</h3>
           </div>
         </div>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', fontWeight: 500, flexShrink: 0, paddingTop: 2 }}>PDF · {resource.size}</span>
+        <span style={{ fontSize: 11, color: '#8A8478', fontWeight: 500, flexShrink: 0, paddingTop: 2 }}>PDF · {resource.size}</span>
       </div>
 
       {/* Description */}
-      <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', lineHeight: 1.65, margin: 0 }}>{resource.description}</p>
+      <p style={{ fontSize: 13, color: '#57534B', lineHeight: 1.65, margin: 0 }}>{resource.description}</p>
 
       {/* Downloads */}
       <DownloadStat total={total} week={week} />
@@ -180,13 +181,13 @@ function CasebookCard({ resource, total, week }: { resource: typeof CASEBOOKS[0]
           onClick={handleDownload}
          
           className="download-btn"
-          style={{ width: '100%', padding: '11px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(79,124,255,0.45)', color: '#93BBFF', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
+          style={{ width: '100%', padding: '11px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'var(--body)' }}
         >
           Download Free →
         </button>
         {showCapture
           ? <LeadCapture resource={resource.title} accent="blue" />
-          : <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', textAlign: 'center', marginTop: 7 }}>No sign-up required · Opens in new tab</div>}
+          : <div style={{ fontSize: 11, color: '#8A8478', textAlign: 'center', marginTop: 7 }}>No sign-up required · Opens in new tab</div>}
       </div>
     </div>
   )
@@ -204,60 +205,60 @@ function GuestimateFeaturedCard({ total, week }: { total: number; week: number }
   }
 
   return (
-    <div style={{ background: 'linear-gradient(135deg,rgba(123,97,255,0.1),rgba(79,124,255,0.06))', border: '1px solid rgba(123,97,255,0.25)', borderRadius: 20, padding: 28, borderLeft: '4px solid #7B61FF', position: 'relative' }}>
+    <div style={{ background: 'linear-gradient(135deg,var(--lilac),var(--brand-soft))', border: '1px solid #C9BDFF', borderRadius: 20, padding: 28, borderLeft: '4px solid var(--brand-dark)', position: 'relative' }}>
       {/* Most downloaded badge */}
-      <div style={{ position: 'absolute', top: 20, right: 20, background: 'rgba(123,97,255,0.2)', border: '1px solid rgba(123,97,255,0.4)', borderRadius: 100, padding: '4px 12px', fontSize: 11, fontWeight: 700, color: '#c4b5fd', letterSpacing: 0.5 }}>
+      <div style={{ position: 'absolute', top: 20, right: 20, background: '#E8E2FF', border: '1px solid #C9BDFF', borderRadius: 100, padding: '4px 12px', fontSize: 11, fontWeight: 700, color: '#1D3AB5', letterSpacing: 0.5 }}>
         ⭐ Most Downloaded
       </div>
 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginBottom: 16 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, background: 'linear-gradient(135deg,#7B61FF,#9d4edd)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>📄</div>
+        <div style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, background: 'linear-gradient(135deg,var(--brand-dark),var(--brand-dark))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>📄</div>
         <div>
           <div style={{ marginBottom: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', padding: '3px 10px', borderRadius: 100, background: 'rgba(123,97,255,0.15)', border: '1px solid rgba(123,97,255,0.35)', color: '#c4b5fd' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', padding: '3px 10px', borderRadius: 100, background: '#E8E2FF', border: '1px solid #C9BDFF', color: '#1D3AB5' }}>
               Guestimate
             </span>
           </div>
-          <h3 style={{ fontSize: 19, fontWeight: 800, color: 'white', lineHeight: 1.3, margin: 0, paddingRight: 100 }}>{GUESTIMATE.title}</h3>
+          <h3 style={{ fontSize: 19, fontWeight: 800, color: '#121212', lineHeight: 1.3, margin: 0, paddingRight: 100 }}>{GUESTIMATE.title}</h3>
         </div>
       </div>
 
-      <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', lineHeight: 1.7, marginBottom: 16 }}>{GUESTIMATE.description}</p>
+      <p style={{ fontSize: 14, color: '#57534B', lineHeight: 1.7, marginBottom: 16 }}>{GUESTIMATE.description}</p>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', fontWeight: 500 }}>PDF · {GUESTIMATE.size}</span>
+        <span style={{ fontSize: 12, color: '#8A8478', fontWeight: 500 }}>PDF · {GUESTIMATE.size}</span>
         <DownloadStat total={total} week={week} />
       </div>
 
       <button
         onClick={handleDownload}
        
-        style={{ width: '100%', padding: '13px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(123,97,255,0.5)', color: '#c4b5fd', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", transition: 'background 0.2s' }}
-        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(123,97,255,0.12)' }}
+        style={{ width: '100%', padding: '13px 0', borderRadius: 100, background: 'transparent', border: '1.5px solid #C9BDFF', color: '#1D3AB5', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'var(--body)', transition: 'background 0.2s' }}
+        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#E8E2FF' }}
         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent' }}
       >
         Download Free →
       </button>
       {showCapture
         ? <LeadCapture resource={GUESTIMATE.title} accent="purple" />
-        : <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', textAlign: 'center', marginTop: 8 }}>No sign-up required · Opens in new tab</div>}
+        : <div style={{ fontSize: 11, color: '#8A8478', textAlign: 'center', marginTop: 8 }}>No sign-up required · Opens in new tab</div>}
     </div>
   )
 }
 
 export default function ConsultingClient({ counts }: { counts: DownloadCounts }) {
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap');
         *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
         a { text-decoration: none; color: inherit; }
         .resource-card { transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
-        .resource-card:hover { border-color: rgba(79,124,255,0.3) !important; box-shadow: 0 8px 32px rgba(79,124,255,0.1); transform: translateY(-2px); }
+        .resource-card:hover { border-color: #A9BCFF !important; box-shadow: 0 8px 32px rgba(18,18,18,0.1); transform: translateY(-2px); }
         .download-btn { transition: background 0.2s, border-color 0.2s; }
-        .download-btn:hover { background: rgba(79,124,255,0.1) !important; border-color: rgba(79,124,255,0.7) !important; }
+        .download-btn:hover { background: var(--brand-soft) !important; border-color: #A9BCFF !important; }
         .section-divider { display: flex; align-items: center; gap: 16px; margin: 48px 0 28px; }
-        .section-divider-line { flex: 1; height: 1px; background: rgba(255,255,255,0.07); }
+        .section-divider-line { flex: 1; height: 1px; background: var(--tint); }
         @media (max-width: 640px) {
           .resource-grid { grid-template-columns: 1fr !important; }
           .stat-pills { flex-wrap: wrap; }
@@ -265,32 +266,30 @@ export default function ConsultingClient({ counts }: { counts: DownloadCounts })
       `}</style>
 
       {/* STICKY TOP BAR */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 18, letterSpacing: -0.5, flexShrink: 0 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>Consulting Resources</span>
-        <a href="/free" style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
+        <span style={{ fontSize: 13, fontWeight: 600, color: '#57534B', textAlign: 'center' }}>Consulting Resources</span>
+        <a href="/free" style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: '#57534B', display: 'flex', alignItems: 'center', gap: 6 }}>
           ← All Resources
         </a>
       </div>
 
       {/* HERO */}
       <section style={{ padding: '64px 24px 48px', textAlign: 'center', maxWidth: 720, margin: '0 auto' }}>
-        <div style={{ display: 'inline-flex', padding: '4px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#6ee7b7', textTransform: 'uppercase', marginBottom: 20 }}>
+        <div style={{ display: 'inline-flex', padding: '4px 14px', background: '#DDF3E6', border: '1px solid #9FD9BC', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#0F7A55', textTransform: 'uppercase', marginBottom: 20 }}>
           Free Resource
         </div>
         <h1 style={{ fontSize: 'clamp(32px,5vw,52px)', fontWeight: 800, letterSpacing: -1.5, lineHeight: 1.05, marginBottom: 16 }}>
           Consulting Resources
         </h1>
-        <p style={{ fontSize: 17, color: 'rgba(255,255,255,0.55)', lineHeight: 1.8, maxWidth: 560, margin: '0 auto 32px' }}>
+        <p style={{ fontSize: 17, color: '#57534B', lineHeight: 1.8, maxWidth: 560, margin: '0 auto 32px' }}>
           Casebooks, guestimate frameworks, and prep guides from India&apos;s top business schools — free to download.
         </p>
         <div className="stat-pills" style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
           {[
-            { label: '8 Casebooks', color: '#93BBFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-            { label: '1 Guestimate Book', color: '#c4b5fd', bg: 'rgba(123,97,255,0.1)', border: 'rgba(123,97,255,0.25)' },
-            { label: '100% Free', color: '#6ee7b7', bg: 'rgba(16,185,129,0.1)', border: 'rgba(16,185,129,0.25)' },
+            { label: '8 Casebooks', color: '#2B50E8', bg: '#DCE4FF', border: '#A9BCFF' },
+            { label: '1 Guestimate Book', color: '#1D3AB5', bg: '#E8E2FF', border: '#C9BDFF' },
+            { label: '100% Free', color: '#0F7A55', bg: '#DDF3E6', border: '#9FD9BC' },
           ].map(p => (
             <span key={p.label} style={{ padding: '8px 18px', borderRadius: 100, background: p.bg, border: `1px solid ${p.border}`, color: p.color, fontSize: 13, fontWeight: 700 }}>{p.label}</span>
           ))}
@@ -302,7 +301,7 @@ export default function ConsultingClient({ counts }: { counts: DownloadCounts })
         {/* CASEBOOKS SECTION */}
         <div className="section-divider" style={{ marginTop: 0 }}>
           <div className="section-divider-line" />
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#93BBFF', whiteSpace: 'nowrap' }}>CASEBOOKS</span>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#2B50E8', whiteSpace: 'nowrap' }}>CASEBOOKS</span>
           <div className="section-divider-line" />
         </div>
 
@@ -324,7 +323,7 @@ export default function ConsultingClient({ counts }: { counts: DownloadCounts })
         {/* GUESTIMATES SECTION */}
         <div className="section-divider">
           <div className="section-divider-line" />
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#c4b5fd', whiteSpace: 'nowrap' }}>GUESTIMATES</span>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: '#1D3AB5', whiteSpace: 'nowrap' }}>GUESTIMATES</span>
           <div className="section-divider-line" />
         </div>
 
@@ -340,27 +339,27 @@ export default function ConsultingClient({ counts }: { counts: DownloadCounts })
         </div>
 
         {/* BOTTOM CTA */}
-        <div style={{ background: 'linear-gradient(135deg,rgba(79,124,255,0.08),rgba(123,97,255,0.05))', border: '1px solid rgba(79,124,255,0.2)', borderRadius: 24, padding: '40px 36px', textAlign: 'center' }}>
+        <div style={{ background: 'linear-gradient(135deg,var(--brand-soft),var(--lilac))', border: '1px solid #A9BCFF', borderRadius: 24, padding: '40px 36px', textAlign: 'center' }}>
           <h3 style={{ fontSize: 'clamp(20px,3vw,26px)', fontWeight: 800, letterSpacing: -0.5, marginBottom: 12 }}>
             Casebooks are step one.
           </h3>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, maxWidth: 540, margin: '0 auto 28px' }}>
+          <p style={{ fontSize: 15, color: '#57534B', lineHeight: 1.75, maxWidth: 540, margin: '0 auto 28px' }}>
             You&apos;ve got the frameworks. Now sharpen the rest — roast your resume in 30 seconds, drill company-style aptitude, and when you&apos;re ready to actually get placed, our 8-week Placement Cohort takes you there with personalized targeting and direct introductions.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="/cohort" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 14, boxShadow: '0 0 24px rgba(123,97,255,0.3)' }}>
+            <a href="/cohort" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, background: '#2B50E8', color: 'white', fontWeight: 700, fontSize: 14, boxShadow: '0 0 24px rgba(18,18,18,0.1)' }}>
               Join the Placement Cohort →
             </a>
-            <a href="/resources/resume-roast" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, border: '1.5px solid rgba(79,124,255,0.4)', color: '#93BBFF', fontWeight: 700, fontSize: 14 }}>
+            <a href="/resources/resume-roast" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, border: '1.5px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 14 }}>
               🔥 Roast my resume — free
             </a>
-            <a href="/aptitude" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, border: '1.5px solid rgba(79,124,255,0.4)', color: '#93BBFF', fontWeight: 700, fontSize: 14 }}>
+            <a href="/aptitude" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 26px', borderRadius: 100, border: '1.5px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 14 }}>
               🧮 Practice aptitude — free
             </a>
           </div>
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', marginTop: 22 }}>
+          <p style={{ fontSize: 14, color: '#57534B', marginTop: 22 }}>
             Not sure where you fit?{' '}
-            <Link href="/guides/consulting-internship-without-an-iim" style={{ color: '#93BBFF' }}>
+            <Link href="/guides/consulting-internship-without-an-iim" style={{ color: '#2B50E8' }}>
               Read the free guide: breaking into consulting without an IIM tag →
             </Link>
           </p>

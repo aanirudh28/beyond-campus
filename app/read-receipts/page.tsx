@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { BrandStyles } from '@/app/components/brand'
 import Link from 'next/link'
 import Tool from './Tool'
 
@@ -87,21 +88,22 @@ export default function ReadReceiptsPage() {
     ],
   }
 
-  const label = { fontSize: 13, fontWeight: 700, color: '#93BBFF', letterSpacing: 1, textTransform: 'uppercase' as const }
+  const label = { fontSize: 13, fontWeight: 700, color: '#2B50E8', letterSpacing: 1, textTransform: 'uppercase' as const }
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif", padding: '32px 20px 90px' }}>
-      <style>{`*,*::before,*::after{box-sizing:border-box} a{text-decoration:none} input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.3)}`}</style>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)', padding: '32px 20px 90px' }}>
+      <BrandStyles />
+      <style>{`*,*::before,*::after{box-sizing:border-box} a{text-decoration:none} input::placeholder,textarea::placeholder{color:#8A8478}`}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <div style={{ maxWidth: 620, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 22 }}>
-        <Link href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 20 }}>Beyond<span style={{ color: '#4F7CFF' }}>Campus</span></Link>
+        <Link href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</Link>
 
         {/* SEO hero (server-rendered, crawlable) */}
         <header>
-          <div style={{ display: 'inline-flex', padding: '4px 14px', background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#93BBFF', textTransform: 'uppercase', marginBottom: 14 }}>Free · No extension</div>
+          <div style={{ display: 'inline-flex', padding: '4px 14px', background: '#DCE4FF', border: '1px solid #A9BCFF', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#2B50E8', textTransform: 'uppercase', marginBottom: 14 }}>Free · No extension</div>
           <h1 style={{ fontSize: 'clamp(30px,6vw,46px)', fontWeight: 800, letterSpacing: -1.2, lineHeight: 1.08, marginBottom: 12 }}>Free email tracker for Gmail: know when your email is opened</h1>
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontSize: 16, color: '#57534B', lineHeight: 1.7, margin: 0 }}>
             See the exact moment someone opens your email, and how many times they come back to it. No Chrome extension, no credit card, and it works on a personal Gmail account, so the recipient never has to approve anything. Built for cold emails and job applications.
           </p>
         </header>
@@ -114,11 +116,11 @@ export default function ReadReceiptsPage() {
           <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, marginBottom: 4 }}>How it works</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
             {STEPS.map(([t, d], i) => (
-              <div key={t} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '16px 18px' }}>
-                <div style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14 }}>{i + 1}</div>
+              <div key={t} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 14, padding: '16px 18px' }}>
+                <div style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 8, background: '#2B50E8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14 }}>{i + 1}</div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 3 }}>{t}</div>
-                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>{d}</div>
+                  <div style={{ fontSize: 14, color: '#57534B', lineHeight: 1.6 }}>{d}</div>
                 </div>
               </div>
             ))}
@@ -130,9 +132,9 @@ export default function ReadReceiptsPage() {
           <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, marginBottom: 14 }}>Why students use it</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
             {FEATURES.map(([t, d]) => (
-              <div key={t} style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '16px 18px' }}>
-                <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4, color: '#93BBFF' }}>{t}</div>
-                <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>{d}</div>
+              <div key={t} style={{ background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 14, padding: '16px 18px' }}>
+                <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4, color: '#2B50E8' }}>{t}</div>
+                <div style={{ fontSize: 13.5, color: '#57534B', lineHeight: 1.6 }}>{d}</div>
               </div>
             ))}
           </div>
@@ -143,9 +145,9 @@ export default function ReadReceiptsPage() {
           <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, marginBottom: 14 }}>Frequently asked questions</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {FAQ.map(([q, a]) => (
-              <details key={q} style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '14px 18px' }}>
+              <details key={q} style={{ background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 14, padding: '14px 18px' }}>
                 <summary style={{ fontWeight: 700, fontSize: 15, cursor: 'pointer', listStyle: 'none' }}>{q}</summary>
-                <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', lineHeight: 1.7, margin: '10px 0 0' }}>{a}</p>
+                <p style={{ fontSize: 14, color: '#57534B', lineHeight: 1.7, margin: '10px 0 0' }}>{a}</p>
               </details>
             ))}
           </div>
@@ -153,14 +155,14 @@ export default function ReadReceiptsPage() {
 
         {/* Related guide (internal SEO) */}
         <section>
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontSize: 14, color: '#57534B', lineHeight: 1.7, margin: 0 }}>
             New to this? Read the full guide:{' '}
-            <Link href="/guides/how-to-know-if-someone-read-your-email" style={{ color: '#93BBFF', fontWeight: 600 }}>How to know if someone read your email in Gmail →</Link>
+            <Link href="/guides/how-to-know-if-someone-read-your-email" style={{ color: '#2B50E8', fontWeight: 600 }}>How to know if someone read your email in Gmail →</Link>
           </p>
         </section>
 
         {/* Cross-links (internal SEO) */}
-        <section style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 22 }}>
+        <section style={{ borderTop: '1px solid var(--line)', paddingTop: 22 }}>
           <div style={{ ...label, marginBottom: 12 }}>More free tools for your job hunt</div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {[
@@ -169,7 +171,7 @@ export default function ReadReceiptsPage() {
               ['/aptitude', '🧮 Aptitude Practice'],
               ['/resources/resume-roast', '🔥 Resume Roast'],
             ].map(([href, text]) => (
-              <Link key={href} href={href} style={{ padding: '8px 16px', borderRadius: 100, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: 600 }}>{text}</Link>
+              <Link key={href} href={href} style={{ padding: '8px 16px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', color: '#121212', fontSize: 13, fontWeight: 600 }}>{text}</Link>
             ))}
           </div>
         </section>

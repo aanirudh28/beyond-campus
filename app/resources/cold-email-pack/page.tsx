@@ -1,5 +1,7 @@
 'use client'
 
+import { UnlockMeter } from '@/app/components/UnlockMeter'
+import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
@@ -272,15 +274,16 @@ const TEMPLATES: Template[] = [
   },
 ]
 
+const CATEGORY_ORDER = ['HR & Talent Acquisition', 'Founders & Leadership', 'Alumni & Network', 'Domain Specific', 'Follow-Ups', 'Subject Lines']
 const FILTERS = ['All', 'HR & Talent Acquisition', 'Founders & Leadership', 'Alumni & Network', 'Domain Specific', 'Follow-Ups', 'Subject Lines']
 
 const CATEGORY_COLORS: Record<string, { bg: string; border: string; color: string }> = {
-  'HR & Talent Acquisition': { bg: 'rgba(79,124,255,0.12)', border: 'rgba(79,124,255,0.28)', color: '#93BBFF' },
-  'Founders & Leadership':   { bg: 'rgba(168,85,247,0.12)', border: 'rgba(168,85,247,0.28)', color: '#d8b4fe' },
-  'Alumni & Network':        { bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.28)', color: '#6ee7b7' },
-  'Domain Specific':         { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.28)', color: '#fcd34d' },
-  'Follow-Ups':              { bg: 'rgba(236,72,153,0.12)', border: 'rgba(236,72,153,0.28)', color: '#f9a8d4' },
-  'Subject Lines':           { bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.28)', color: '#c7d2fe' },
+  'HR & Talent Acquisition': { bg: '#DCE4FF', border: '#A9BCFF', color: '#2B50E8' },
+  'Founders & Leadership':   { bg: '#E8E2FF', border: '#C9BDFF', color: '#1D3AB5' },
+  'Alumni & Network':        { bg: '#DDF3E6', border: '#9FD9BC', color: '#0F7A55' },
+  'Domain Specific':         { bg: '#FEF3C7', border: '#F5C66B', color: '#B45309' },
+  'Follow-Ups':              { bg: '#FFE2D1', border: '#F5B48F', color: '#C2410C' },
+  'Subject Lines':           { bg: '#DCE4FF', border: '#A9BCFF', color: '#2B50E8' },
 }
 
 function buildCopyText(t: Template) {
@@ -333,28 +336,28 @@ export default function ColdEmailPackPage() {
     : TEMPLATES.filter(t => t.category === activeFilter)
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         a{text-decoration:none;color:inherit}
         .filter-scroll::-webkit-scrollbar{display:none}
-        .template-card{background:#111827;border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:24px;transition:border-color 0.2s,box-shadow 0.2s}
-        .template-card:hover{border-color:rgba(79,124,255,0.3);box-shadow:0 8px 32px rgba(79,124,255,0.08)}
-        .copy-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:"DM Sans",sans-serif}
-        .copy-btn:hover{background:rgba(79,124,255,0.15);border-color:rgba(79,124,255,0.35);color:#93BBFF}
-        .copy-btn.copied{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.35);color:#6ee7b7}
-        .filter-pill{padding:8px 16px;border-radius:100px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:rgba(255,255,255,0.45);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s;font-family:"DM Sans",sans-serif}
-        .filter-pill:hover{border-color:rgba(255,255,255,0.25);color:rgba(255,255,255,0.75)}
-        .filter-pill.active{background:rgba(79,124,255,0.15);border-color:rgba(79,124,255,0.4);color:#93BBFF}
-        .code-block{background:rgba(255,255,255,0.04);border-radius:10px;padding:16px 18px;font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.75;color:rgba(255,255,255,0.85);white-space:pre-wrap;word-break:break-word;margin-top:14px;border:1px solid rgba(255,255,255,0.06);transition:filter 0.5s ease}
+        .template-card{background:#FFFFFF;border:1px solid var(--line);border-radius:16px;padding:24px;transition:border-color 0.2s,box-shadow 0.2s}
+        .template-card:hover{border-color:#A9BCFF;box-shadow:0 8px 32px rgba(18,18,18,0.1)}
+        .copy-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--tint);color:var(--ink2);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:var(--body)}
+        .copy-btn:hover{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
+        .copy-btn.copied{background:var(--green-soft);border-color:#9FD9BC;color:var(--green)}
+        .filter-pill{padding:8px 16px;border-radius:100px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s;font-family:var(--body)}
+        .filter-pill:hover{border-color:var(--line);color:var(--ink)}
+        .filter-pill.active{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
+        .code-block{background:var(--tint);border-radius:10px;padding:16px 18px;font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:break-word;margin-top:14px;border:1px solid var(--line);transition:filter 0.5s ease}
         .code-block.blurred{filter:blur(4px);user-select:none;pointer-events:none}
         .section-divider{display:flex;align-items:center;gap:16px;margin:40px 0 28px}
-        .section-divider-line{flex:1;height:1px;background:rgba(255,255,255,0.07)}
+        .section-divider-line{flex:1;height:1px;background:var(--tint)}
         .lock-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;border-radius:10px}
-        .unlock-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:rgba(79,124,255,0.06);border:1px solid rgba(79,124,255,0.18);border-radius:10px;padding:10px 16px;margin-bottom:16px}
-        .unlock-banner-btn{padding:5px 14px;border-radius:100px;background:rgba(79,124,255,0.12);border:1px solid rgba(79,124,255,0.3);color:#93BBFF;font-size:12px;font-weight:700;cursor:pointer;font-family:"DM Sans",sans-serif;flex-shrink:0}
-        .unlock-banner-btn:hover{background:rgba(79,124,255,0.2)}
+        .unlock-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--brand-soft);border:1px solid #A9BCFF;border-radius:10px;padding:10px 16px;margin-bottom:16px}
+        .unlock-banner-btn{padding:5px 14px;border-radius:100px;background:var(--brand-soft);border:1px solid #A9BCFF;color:var(--brand);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--body);flex-shrink:0}
+        .unlock-banner-btn:hover{background:var(--brand-soft)}
         @media(max-width:640px){
           .top-bar-title{display:none}
           .stat-pills{flex-wrap:wrap}
@@ -372,62 +375,40 @@ export default function ColdEmailPackPage() {
       />
 
       {/* STICKY TOP BAR */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 18, letterSpacing: -0.5, flexShrink: 0 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
-        <span className="top-bar-title" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>Cold Email Pack — 50 Templates</span>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
+        <span className="top-bar-title" style={{ fontSize: 13, fontWeight: 600, color: '#57534B', textAlign: 'center' }}>Cold Email Pack · 50 templates</span>
         <button
           onClick={copyAll}
-          style={{ flexShrink: 0, padding: '8px 16px', borderRadius: 8, border: `1px solid ${copiedAll ? 'rgba(16,185,129,0.35)' : 'rgba(79,124,255,0.25)'}`, background: copiedAll ? 'rgba(16,185,129,0.15)' : 'rgba(79,124,255,0.06)', color: copiedAll ? '#6ee7b7' : '#93BBFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s', fontFamily: "'DM Sans',sans-serif", whiteSpace: 'nowrap' }}
+          style={{ flexShrink: 0, padding: '8px 16px', borderRadius: 8, border: `1px solid ${copiedAll ? '#DDF3E6' : '#DCE4FF'}`, background: copiedAll ? '#DDF3E6' : '#DCE4FF', color: copiedAll ? '#0F7A55' : '#2B50E8', fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s', fontFamily: "var(--body)", whiteSpace: 'nowrap' }}
         >
           {copiedAll ? 'Copied ✓' : fullyUnlocked ? 'Copy All 50' : 'Unlock to Copy All'}
         </button>
       </div>
 
       {/* HERO */}
-      <section style={{ padding: '64px 24px 48px', textAlign: 'center', maxWidth: 720, margin: '0 auto' }}>
-        <div style={{ display: 'inline-flex', padding: '4px 14px', background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#93BBFF', textTransform: 'uppercase', marginBottom: 20 }}>
-          Free Resource
-        </div>
-        <h1 style={{ fontSize: 'clamp(32px,5vw,52px)', fontWeight: 800, letterSpacing: -1.5, lineHeight: 1.05, marginBottom: 16 }}>
-          The Cold Email Pack
-        </h1>
-        <p style={{ fontSize: 17, color: 'rgba(255,255,255,0.55)', lineHeight: 1.8, marginBottom: 32, maxWidth: 560, margin: '0 auto 32px' }}>
-          50 proven templates used by students to get replies from HRs, founders, and hiring managers at top companies — off campus.
+      <section style={{ padding: '64px 20px 48px', textAlign: 'center', maxWidth: 780, margin: '0 auto' }}>
+        <div className="bc-label" style={{ justifyContent: 'center' }}><span className="bc-live" aria-hidden />Free resource · Cold emails</div>
+        <h1 className="bc-h1" style={{ fontSize: 'clamp(42px,6.4vw,80px)' }}>Cold emails that <span className="bc-mark">get opened.</span></h1>
+        <p className="bc-lead" style={{ margin: '0 auto 22px' }}>
+          50 templates students use to get replies from HRs, founders and hiring managers, off campus. Copy, fill the brackets, send.
         </p>
-        <div className="stat-pills" style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
-          {[
-            { label: '50 Email Templates', color: '#4F7CFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-            { label: '7 Categories', color: '#fcd34d', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
-            { label: 'Copy-paste ready', color: '#6ee7b7', bg: 'rgba(16,185,129,0.1)', border: 'rgba(16,185,129,0.25)' },
-          ].map(p => (
-            <span key={p.label} style={{ padding: '8px 18px', borderRadius: 100, background: p.bg, border: `1px solid ${p.border}`, color: p.color, fontSize: 13, fontWeight: 700 }}>{p.label}</span>
-          ))}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 30 }}>
+          {['50 templates', '6 categories', 'Copy-paste ready'].map(l => <span key={l} className="bc-chip bc-chip-blue">{l}</span>)}
         </div>
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>
-          {fullyUnlocked ? (
-            <span style={{ color: '#10b981', fontWeight: 600 }}>All 50 templates unlocked ✓</span>
-          ) : emailUnlocked ? (
-            <span>
-              Showing 4 per category ·{' '}
-              <button onClick={() => setShowPopup(true)} style={{ background: 'none', border: 'none', color: '#4F7CFF', cursor: 'pointer', fontWeight: 600, fontSize: 14, fontFamily: "'DM Sans',sans-serif", textDecoration: 'underline', padding: 0 }}>
-                Get all 50 for ₹299 →
-              </button>
-            </span>
-          ) : (
-            <span>
-              Showing 2 per category ·{' '}
-              <button onClick={() => setShowPopup(true)} style={{ background: 'none', border: 'none', color: '#4F7CFF', cursor: 'pointer', fontWeight: 600, fontSize: 14, fontFamily: "'DM Sans',sans-serif", textDecoration: 'underline', padding: 0 }}>
-                Unlock more free →
-              </button>
-            </span>
-          )}
-        </div>
+        <UnlockMeter
+          unlocked={fullyUnlocked ? TEMPLATES.length : CATEGORY_ORDER.reduce((n, c) => n + Math.min(visibleCount, TEMPLATES.filter(t => t.category === c).length), 0)}
+          total={TEMPLATES.length}
+          noun="templates"
+          emailStep={emailUnlocked ? undefined : CATEGORY_ORDER.reduce((n, c) => n + Math.max(0, Math.min(4, TEMPLATES.filter(t => t.category === c).length) - 2), 0)}
+          onEmail={() => setShowPopup(true)}
+          onPack={() => setShowPopup(true)}
+          paid={fullyUnlocked}
+        />
       </section>
 
       {/* STICKY FILTER BAR */}
-      <div style={{ position: 'sticky', top: 52, zIndex: 90, background: 'rgba(11,11,15,0.96)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '0 24px' }}>
+      <div style={{ position: 'sticky', top: 52, zIndex: 90, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 24px' }}>
         <div className="filter-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 0', WebkitOverflowScrolling: 'touch' }}>
           {FILTERS.map(f => (
             <button key={f} className={`filter-pill${activeFilter === f ? ' active' : ''}`} onClick={() => setActiveFilter(f)}>
@@ -464,14 +445,14 @@ export default function ColdEmailPackPage() {
                   <div className="unlock-banner">
                     {emailUnlocked ? (
                       <>
-                        <span style={{ fontSize: 13, color: '#93BBFF', fontWeight: 600 }}>
+                        <span style={{ fontSize: 13, color: '#2B50E8', fontWeight: 600 }}>
                           Showing {shown} of {items.length} · Unlock all 50 for ₹299
                         </span>
                         <button className="unlock-banner-btn" onClick={() => setShowPopup(true)}>Unlock All →</button>
                       </>
                     ) : (
                       <>
-                        <span style={{ fontSize: 13, color: '#93BBFF', fontWeight: 600 }}>
+                        <span style={{ fontSize: 13, color: '#2B50E8', fontWeight: 600 }}>
                           🔒 Showing {shown} of {items.length} · Enter email to unlock {Math.min(4, items.length) - shown} more free
                         </span>
                         <button className="unlock-banner-btn" onClick={() => setShowPopup(true)}>Unlock Free →</button>
@@ -489,7 +470,7 @@ export default function ColdEmailPackPage() {
                     return (
                       <div key={t.id} className="template-card">
                         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.2)', fontVariantNumeric: 'tabular-nums', flexShrink: 0, marginTop: 2 }}>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: '#8A8478', fontVariantNumeric: 'tabular-nums', flexShrink: 0, marginTop: 2 }}>
                             {String(t.id).padStart(2, '0')}
                           </span>
                           <div style={{ flex: 1 }}>
@@ -514,7 +495,7 @@ export default function ColdEmailPackPage() {
                         </div>
 
                         {t.subject && (
-                          <div style={{ fontSize: 13, fontWeight: 600, color: '#f59e0b', marginTop: 12, marginLeft: 28, lineHeight: 1.5 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: '#B45309', marginTop: 12, marginLeft: 28, lineHeight: 1.5 }}>
                             Subject: {t.subject}
                           </div>
                         )}
@@ -534,11 +515,11 @@ export default function ColdEmailPackPage() {
                           {isLocked && (
                             <div className="lock-overlay" onClick={() => setShowPopup(true)}>
                               <span style={{ fontSize: 22 }}>🔒</span>
-                              <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)', textAlign: 'center' }}>
+                              <span style={{ fontSize: 13, fontWeight: 600, color: '#121212', textAlign: 'center' }}>
                                 {emailUnlocked ? 'Unlock all 50 for ₹299' : 'Enter email to unlock 2 more free'}
                               </span>
                               <button
-                                style={{ padding: '6px 18px', borderRadius: 100, background: 'rgba(79,124,255,0.15)', border: '1px solid rgba(79,124,255,0.35)', color: '#93BBFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Sans',sans-serif" }}
+                                style={{ padding: '6px 18px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--body)" }}
                                 onClick={e => { e.stopPropagation(); setShowPopup(true) }}
                               >
                                 {emailUnlocked ? 'Unlock All →' : 'Get Access →'}
@@ -556,25 +537,25 @@ export default function ColdEmailPackPage() {
         })()}
 
         {/* LinkedIn Scripts crosslink */}
-        <div style={{ marginTop: 56, padding: 24, background: 'linear-gradient(135deg,rgba(14,165,233,0.08),rgba(99,102,241,0.05))', border: '1px solid rgba(14,165,233,0.2)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ marginTop: 56, padding: 24, background: 'linear-gradient(135deg,var(--brand-soft),var(--brand-soft))', border: '1px solid #A9BCFF', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#7dd3fc', textTransform: 'uppercase', marginBottom: 8 }}>Also Available</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'white', marginBottom: 4 }}>20 LinkedIn DM Scripts</div>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)' }}>Message templates for HRs, founders, alumni, and more.</div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#2B50E8', textTransform: 'uppercase', marginBottom: 8 }}>Also Available</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: '#121212', marginBottom: 4 }}>20 LinkedIn DM Scripts</div>
+            <div style={{ fontSize: 14, color: '#57534B' }}>Message templates for HRs, founders, alumni, and more.</div>
           </div>
-          <a href="/resources/linkedin-scripts" style={{ padding: '12px 22px', borderRadius: 12, background: 'rgba(14,165,233,0.12)', border: '1px solid rgba(14,165,233,0.3)', color: '#7dd3fc', fontWeight: 700, fontSize: 14, textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}>
+          <a href="/resources/linkedin-scripts" style={{ padding: '12px 22px', borderRadius: 12, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 14, textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}>
             View Scripts →
           </a>
         </div>
 
         {/* Cold email guide crosslink */}
-        <div style={{ marginTop: 20, padding: 24, background: 'linear-gradient(135deg,rgba(167,139,250,0.08),rgba(123,97,255,0.05))', border: '1px solid rgba(167,139,250,0.2)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ marginTop: 20, padding: 24, background: 'linear-gradient(135deg,var(--lilac),var(--lilac))', border: '1px solid #C9BDFF', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#c4b5fd', textTransform: 'uppercase', marginBottom: 8 }}>Free Guide</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'white', marginBottom: 4 }}>The Full Cold Email Method</div>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)' }}>Subject lines, timing, follow-ups, and how to find any HR&apos;s email with Apollo.io.</div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#1D3AB5', textTransform: 'uppercase', marginBottom: 8 }}>Free Guide</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: '#121212', marginBottom: 4 }}>The Full Cold Email Method</div>
+            <div style={{ fontSize: 14, color: '#57534B' }}>Subject lines, timing, follow-ups, and how to find any HR&apos;s email with Apollo.io.</div>
           </div>
-          <Link href="/guides/cold-email-to-hr-for-internship" style={{ padding: '12px 22px', borderRadius: 12, background: 'rgba(167,139,250,0.12)', border: '1px solid rgba(167,139,250,0.3)', color: '#c4b5fd', fontWeight: 700, fontSize: 14, textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}>
+          <Link href="/guides/cold-email-to-hr-for-internship" style={{ padding: '12px 22px', borderRadius: 12, background: '#E8E2FF', border: '1px solid #C9BDFF', color: '#1D3AB5', fontWeight: 700, fontSize: 14, textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}>
             Read the Guide →
           </Link>
         </div>
@@ -582,35 +563,35 @@ export default function ColdEmailPackPage() {
 
       {/* Next step — the tool that pairs with these templates. Also the strongest
           internal link into /read-receipts: same topic, same moment in the job hunt. */}
-      <section style={{ borderTop: '1px solid rgba(255,255,255,0.07)', padding: '48px 24px 0' }}>
-        <div style={{ maxWidth: 600, margin: '0 auto', background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.2)', borderRadius: 18, padding: '26px 28px' }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 8 }}>📬 Sent it. Now did they read it?</div>
-          <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.75, marginBottom: 18 }}>
-            Our free <strong style={{ color: 'white' }}>email tracker</strong> shows the exact moment a recruiter opens your cold email, and how many times they came back to it. No Chrome extension, works with your own Gmail. Knowing they opened it three times changes how you follow up.
+      <section style={{ borderTop: '1px solid var(--line)', padding: '48px 24px 0' }}>
+        <div style={{ maxWidth: 600, margin: '0 auto', background: '#DCE4FF', border: '1px solid #A9BCFF', borderRadius: 18, padding: '26px 28px' }}>
+          <div style={{ fontSize: 18, fontWeight: 800, color: '#121212', marginBottom: 8 }}>📬 Sent it. Now did they read it?</div>
+          <p style={{ fontSize: 14.5, color: '#57534B', lineHeight: 1.75, marginBottom: 18 }}>
+            Our free <strong style={{ color: '#121212' }}>email tracker</strong> shows the exact moment a recruiter opens your cold email, and how many times they came back to it. No Chrome extension, works with your own Gmail. Knowing they opened it three times changes how you follow up.
           </p>
-          <a href="/read-receipts" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 22px', borderRadius: 100, border: '1.5px solid rgba(79,124,255,0.45)', color: '#93BBFF', fontWeight: 700, fontSize: 14 }}>
+          <a href="/read-receipts" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 22px', borderRadius: 100, border: '1.5px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 14 }}>
             Track my emails free →
           </a>
         </div>
       </section>
 
       {/* BOTTOM CTA */}
-      <section style={{ borderTop: '1px solid rgba(255,255,255,0.07)', padding: '64px 24px 80px', textAlign: 'center' }}>
+      <section style={{ borderTop: '1px solid var(--line)', padding: '64px 24px 80px', textAlign: 'center' }}>
         <div style={{ maxWidth: 600, margin: '0 auto' }}>
-          <div style={{ display: 'inline-flex', padding: '4px 14px', background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.25)', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#93BBFF', textTransform: 'uppercase', marginBottom: 20 }}>
+          <div style={{ display: 'inline-flex', padding: '4px 14px', background: '#DCE4FF', border: '1px solid #A9BCFF', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#2B50E8', textTransform: 'uppercase', marginBottom: 20 }}>
             Go Further
           </div>
           <h2 style={{ fontSize: 'clamp(24px,4vw,38px)', fontWeight: 800, letterSpacing: -1, lineHeight: 1.1, marginBottom: 16 }}>
             Templates get you started.<br />Strategy gets you placed.
           </h2>
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)', lineHeight: 1.8, marginBottom: 36 }}>
+          <p style={{ fontSize: 16, color: '#57534B', lineHeight: 1.8, marginBottom: 36 }}>
             The Cold Email Pack is the tool. The Beyond Campus cohort is the system — personalized strategy, mentor support, and warm introductions.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="/cohort" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 28px', borderRadius: 100, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, boxShadow: '0 0 32px rgba(79,124,255,0.3)', transition: 'all 0.2s' }}>
+            <a href="/cohort" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 28px', borderRadius: 100, background: '#2B50E8', color: 'white', fontWeight: 700, fontSize: 15, boxShadow: '0 0 32px rgba(18,18,18,0.1)', transition: 'all 0.2s' }}>
               Join the Cohort →
             </a>
-            <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 28px', borderRadius: 100, background: 'transparent', border: '1.5px solid rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.75)', fontWeight: 600, fontSize: 15, transition: 'all 0.2s' }}>
+            <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 28px', borderRadius: 100, background: 'transparent', border: '1.5px solid var(--line)', color: '#121212', fontWeight: 600, fontSize: 15, transition: 'all 0.2s' }}>
               Book a Session — ₹299
             </a>
           </div>

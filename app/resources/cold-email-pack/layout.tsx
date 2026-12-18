@@ -4,7 +4,7 @@ export const metadata = {
   alternates: { canonical: 'https://www.beyond-campus.in/resources/cold-email-pack' },
   openGraph: {
     title: '50 Cold Email Templates for Internships — Beyond Campus',
-    description: 'Free templates across 7 categories — HR outreach, founders, alumni, domain-specific, follow-ups, and subject lines.',
+    description: 'Free templates across 6 categories: HR outreach, founders, alumni, domain-specific, follow-ups and subject lines.',
     url: 'https://www.beyond-campus.in/resources/cold-email-pack',
   },
 }

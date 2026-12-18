@@ -1,5 +1,6 @@
 'use client'
 
+import { BrandStyles } from '@/app/components/brand'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import UnlockPopup from '../../components/UnlockPopup'
 import html2canvas from 'html2canvas'
@@ -230,9 +231,9 @@ function sectionStatus(section: string, f: FormData): SectionStatus {
 }
 
 function statusColor(st: SectionStatus): string {
-  if (st === 'complete') return '#10b981'
-  if (st === 'partial')  return '#f59e0b'
-  return 'rgba(255,255,255,0.08)'
+  if (st === 'complete') return '#0F7A55'
+  if (st === 'partial')  return '#F59E0B'
+  return '#E6E0D3'
 }
 
 /* ─────────────────────────────────────────────
@@ -256,7 +257,7 @@ function LivePreview({ f, zoom, recruiterView, elementId = 'resume-print-target'
   return (
     <div id={elementId} style={{ fontFamily: 'Times New Roman, serif', fontSize: 10.5, lineHeight: 1.5, color: '#000', padding: 40, background: '#fff', width: 680, minHeight: 960, position: 'relative', transform: `scale(${zoom / 100})`, transformOrigin: 'top left' }}>
       {/* Page break indicator — line only, no text */}
-      <div style={{ position: 'absolute', top: 1050, left: 0, right: 0, height: 1, background: 'rgba(239,68,68,0.5)', zIndex: 10, pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: 1050, left: 0, right: 0, height: 1, background: '#B42318', zIndex: 10, pointerEvents: 'none' }} />
 
       {isEmpty && (
         <div style={{ opacity: 1, transition: 'opacity 0.4s ease', padding: '40px 0 0' }}>
@@ -288,7 +289,7 @@ function LivePreview({ f, zoom, recruiterView, elementId = 'resume-print-target'
             <div className="skeleton-pulse" style={{ width: 320, height: 8, background: '#e5e7eb', borderRadius: 4, marginTop: 8 }} />
           </div>
           {/* Caption */}
-          <div style={{ marginTop: 32, textAlign: 'center', fontSize: 11, color: '#9ca3af', fontFamily: 'DM Sans, sans-serif' }}>
+          <div style={{ marginTop: 32, textAlign: 'center', fontSize: 11, color: '#9ca3af', fontFamily: 'var(--body)' }}>
             Start typing to see your resume appear here
           </div>
         </div>
@@ -442,14 +443,14 @@ function SectionCard({ id, icon, title, status, expanded, onToggle, children }: 
   id: string; icon: string; title: string; status: SectionStatus; expanded: boolean; onToggle: () => void; children: React.ReactNode
 }) {
   return (
-    <div style={{ background: '#161b22', border: '1px solid rgba(255,255,255,0.05)', borderLeft: `3px solid ${statusColor(status)}`, borderRadius: 12, marginBottom: 12, overflow: 'hidden', transition: 'border-color 0.3s' }}>
+    <div style={{ background: '#FFFFFF', border: '1px solid var(--line)', borderLeft: `3px solid ${statusColor(status)}`, borderRadius: 12, marginBottom: 12, overflow: 'hidden', transition: 'border-color 0.3s' }}>
       <button
         onClick={onToggle}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', background: 'transparent', border: 'none', cursor: 'pointer', color: '#fff', fontFamily: "'DM Sans',sans-serif", textAlign: 'left' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', background: 'transparent', border: 'none', cursor: 'pointer', color: '#121212', fontFamily: "var(--body)", textAlign: 'left' }}
       >
         <span style={{ fontSize: 15 }}>{icon}</span>
         <span style={{ flex: 1, fontSize: 13, fontWeight: 700 }}>{title}</span>
-        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.25)', transition: 'transform 0.2s', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }}>▼</span>
+        <span style={{ fontSize: 10, color: '#8A8478', transition: 'transform 0.2s', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }}>▼</span>
       </button>
       {expanded && <div style={{ padding: '0 18px 18px' }}>{children}</div>}
     </div>
@@ -474,24 +475,24 @@ function TagInput({ tags, onChange, inputValue, onInputChange, placeholder, max,
     <div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
         {tags.map((tag, i) => (
-          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.12)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF', fontSize: 12, fontWeight: 600 }}>
+          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontSize: 12, fontWeight: 600 }}>
             {tag}
-            <button onClick={() => removeTag(i)} style={{ background: 'none', border: 'none', color: '#93BBFF', cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1 }}>×</button>
+            <button onClick={() => removeTag(i)} style={{ background: 'none', border: 'none', color: '#2B50E8', cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1 }}>×</button>
           </span>
         ))}
       </div>
-      {tags.length >= max && <div style={{ fontSize: 11, color: '#f59e0b', marginBottom: 6 }}>Maximum {max} reached</div>}
+      {tags.length >= max && <div style={{ fontSize: 11, color: '#B45309', marginBottom: 6 }}>Maximum {max} reached</div>}
       <input
         value={inputValue}
         onChange={e => onInputChange(e.target.value)}
         onKeyDown={e => { if ((e.key === 'Enter' || e.key === ',') && inputValue.trim()) { e.preventDefault(); addTag(inputValue) } }}
         placeholder={placeholder}
-        style={{ background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.18)', color: '#fff', fontSize: 14, padding: '8px 0 6px', width: '100%', outline: 'none', fontFamily: 'inherit' }}
+        style={{ background: 'transparent', border: 'none', borderBottom: '1px solid var(--line)', color: '#121212', fontSize: 14, padding: '8px 0 6px', width: '100%', outline: 'none', fontFamily: 'inherit' }}
       />
       {suggestions && suggestions.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
           {suggestions.filter(s => !tags.includes(s)).map(s => (
-            <button key={s} onClick={() => addTag(s)} style={{ padding: '3px 10px', borderRadius: 100, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button key={s} onClick={() => addTag(s)} style={{ padding: '3px 10px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
               + {s}
             </button>
           ))}
@@ -508,10 +509,10 @@ function ATSCircle({ score }: { score: number }) {
   const r = 26
   const circ = 2 * Math.PI * r
   const dash = (score / 100) * circ
-  const color = score > 75 ? '#10b981' : score > 50 ? '#f59e0b' : '#ef4444'
+  const color = score > 75 ? '#0F7A55' : score > 50 ? '#F59E0B' : '#D92D20'
   return (
     <svg width={64} height={64} style={{ transform: 'rotate(-90deg)' }}>
-      <circle cx={32} cy={32} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={5} />
+      <circle cx={32} cy={32} r={r} fill="none" stroke="#E6E0D3" strokeWidth={5} />
       <circle cx={32} cy={32} r={r} fill="none" stroke={color} strokeWidth={5}
         strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
         style={{ transition: 'stroke-dasharray 0.5s ease' }} />
@@ -766,21 +767,21 @@ export default function ResumeBuilderPage() {
   const ats      = calcATS(formData)
 
   const inputStyle: React.CSSProperties = {
-    background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)',
-    color: 'white', fontSize: 13, padding: '8px 0 6px', width: '100%', outline: 'none', fontFamily: 'inherit',
+    background: 'transparent', border: 'none', borderBottom: '1px solid var(--line)',
+    color: '#121212', fontSize: 13, padding: '8px 0 6px', width: '100%', outline: 'none', fontFamily: 'inherit',
   }
   const labelStyle: React.CSSProperties = {
     display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: 1,
-    textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)', marginBottom: 3,
+    textTransform: 'uppercase', color: '#57534B', marginBottom: 3,
   }
 
   const renderInput = (label: string, value: string, onChange: (v: string) => void, placeholder?: string, note?: string) => (
     <div>
       <label style={labelStyle}>{label}</label>
       <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={inputStyle}
-        onFocus={e => { e.currentTarget.style.borderBottomColor = '#4F7CFF' }}
-        onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(255,255,255,0.15)' }} />
-      {note && <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', marginTop: 2 }}>{note}</div>}
+        onFocus={e => { e.currentTarget.style.borderBottomColor = '#2B50E8' }}
+        onBlur={e => { e.currentTarget.style.borderBottomColor = '#E6E0D3' }} />
+      {note && <div style={{ fontSize: 10, color: '#8A8478', marginTop: 2 }}>{note}</div>}
     </div>
   )
 
@@ -789,17 +790,17 @@ export default function ResumeBuilderPage() {
       <label style={labelStyle}>{label}</label>
       <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows} maxLength={maxLen}
         style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.65 }}
-        onFocus={e => { e.currentTarget.style.borderBottomColor = '#4F7CFF' }}
-        onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(255,255,255,0.15)' }} />
+        onFocus={e => { e.currentTarget.style.borderBottomColor = '#2B50E8' }}
+        onBlur={e => { e.currentTarget.style.borderBottomColor = '#E6E0D3' }} />
       {maxLen && (
-        <div style={{ fontSize: 10, textAlign: 'right', color: value.length > 300 ? '#ef4444' : value.length > 250 ? '#f59e0b' : 'rgba(255,255,255,0.3)' }}>{value.length}/{maxLen}</div>
+        <div style={{ fontSize: 10, textAlign: 'right', color: value.length > 300 ? '#B42318' : value.length > 250 ? '#B45309' : '#8A8478' }}>{value.length}/{maxLen}</div>
       )}
     </div>
   )
 
   const renderBulletField = (key: string, value: string, onSet: (v: string) => void, placeholder: string) => {
     const analysis = analyzeBullet(value)
-    const hintColor = analysis.status === 'weak' ? '#ef4444' : analysis.status === 'improve' ? '#f59e0b' : analysis.status === 'strong' ? '#10b981' : 'rgba(255,255,255,0.3)'
+    const hintColor = analysis.status === 'weak' ? '#D92D20' : analysis.status === 'improve' ? '#F59E0B' : analysis.status === 'strong' ? '#0F7A55' : '#E6E0D3'
     return (
       <div key={key}>
         <label style={{ ...labelStyle, marginBottom: 3 }}>Achievement</label>
@@ -808,8 +809,8 @@ export default function ResumeBuilderPage() {
           value={value} onChange={e => onSet(e.target.value)}
           placeholder={placeholder} rows={2}
           style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.65 }}
-          onFocus={e => { e.currentTarget.style.borderBottomColor = '#4F7CFF'; setActiveBulletKey(key) }}
-          onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(255,255,255,0.15)' }}
+          onFocus={e => { e.currentTarget.style.borderBottomColor = '#2B50E8'; setActiveBulletKey(key) }}
+          onBlur={e => { e.currentTarget.style.borderBottomColor = '#E6E0D3' }}
         />
         {analysis.status !== 'empty' && (
           <div style={{ fontSize: 11, marginTop: 3, color: hintColor }}>{analysis.message}</div>
@@ -819,33 +820,33 @@ export default function ResumeBuilderPage() {
   }
 
   /* ─── STRENGTH BAR COLOR ─── */
-  const strengthColor = strength >= 80 ? '#10b981' : strength >= 50 ? '#4F7CFF' : '#f59e0b'
+  const strengthColor = strength >= 80 ? '#0F7A55' : strength >= 50 ? '#2B50E8' : '#F59E0B'
   const strengthLabel = strength >= 80 ? 'Strong' : strength >= 50 ? 'Good' : strength >= 25 ? 'Building' : 'Just started'
 
   /* ─── FORM SECTIONS (shared desktop + mobile) ─── */
   const renderFormSections = (mobile = false) => (
     <>
       {/* Strength Bar */}
-      <div style={{ marginBottom: 20, padding: '14px 16px', background: '#161b22', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+      <div style={{ marginBottom: 20, padding: '14px 16px', background: '#FFFFFF', borderRadius: 12, border: '1px solid var(--line)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: 1, textTransform: 'uppercase' }}>Resume Strength</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#57534B', letterSpacing: 1, textTransform: 'uppercase' }}>Resume Strength</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: strengthColor }}>{strengthLabel}</span>
             <span style={{ fontSize: 16, fontWeight: 800, color: strengthColor }}>{strength}%</span>
           </div>
         </div>
-        <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+        <div style={{ height: 6, borderRadius: 3, background: '#F4EFE4', overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${strength}%`, borderRadius: 3, background: `linear-gradient(90deg, ${strengthColor}, ${strengthColor}cc)`, transition: 'width 0.4s ease' }} />
         </div>
-        {missing && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 6 }}>Next: add {missing}</div>}
+        {missing && <div style={{ fontSize: 11, color: '#8A8478', marginTop: 6 }}>Next: add {missing}</div>}
       </div>
 
       {/* Domain Pills */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 8 }}>Target Domain</div>
+        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: '#8A8478', marginBottom: 8 }}>Target Domain</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {DOMAINS.map(d => (
-            <button key={d} onClick={() => setTargetDomain(d)} style={{ padding: '5px 12px', borderRadius: 100, background: targetDomain === d ? 'rgba(79,124,255,0.18)' : 'rgba(255,255,255,0.04)', border: `1px solid ${targetDomain === d ? 'rgba(79,124,255,0.45)' : 'rgba(255,255,255,0.07)'}`, color: targetDomain === d ? '#93BBFF' : 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>
+            <button key={d} onClick={() => setTargetDomain(d)} style={{ padding: '5px 12px', borderRadius: 100, background: targetDomain === d ? '#DCE4FF' : '#F4EFE4', border: `1px solid ${targetDomain === d ? '#DCE4FF' : '#E6E0D3'}`, color: targetDomain === d ? '#2B50E8' : '#8A8478', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>
               {d}
             </button>
           ))}
@@ -853,35 +854,35 @@ export default function ResumeBuilderPage() {
       </div>
 
       {/* ATS Score — compact always-visible bar */}
-      <div style={{ marginBottom: 16, background: '#161b22', border: '1px solid rgba(255,255,255,0.05)', borderLeft: `3px solid ${ats.score > 75 ? '#10b981' : ats.score > 50 ? '#f59e0b' : '#ef4444'}`, borderRadius: 12, overflow: 'hidden' }}>
+      <div style={{ marginBottom: 16, background: '#FFFFFF', border: '1px solid var(--line)', borderLeft: `3px solid ${ats.score > 75 ? '#0F7A55' : ats.score > 50 ? '#F59E0B' : '#D92D20'}`, borderRadius: 12, overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px' }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: 1, flexShrink: 0 }}>ATS</span>
-          <div style={{ flex: 1, height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${ats.score}%`, borderRadius: 3, background: ats.score > 75 ? '#10b981' : ats.score > 50 ? '#f59e0b' : '#ef4444', transition: 'width 0.4s ease' }} />
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#57534B', letterSpacing: 1, flexShrink: 0 }}>ATS</span>
+          <div style={{ flex: 1, height: 5, borderRadius: 3, background: '#F4EFE4', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${ats.score}%`, borderRadius: 3, background: ats.score > 75 ? '#0F7A55' : ats.score > 50 ? '#F59E0B' : '#D92D20', transition: 'width 0.4s ease' }} />
           </div>
-          <span style={{ fontSize: 14, fontWeight: 800, color: ats.score > 75 ? '#10b981' : ats.score > 50 ? '#f59e0b' : '#ef4444', minWidth: 26, textAlign: 'right', flexShrink: 0 }}>{ats.score}</span>
-          {ats.missing[0] && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1.5 }}>{ats.missing[0].label}</span>}
-          <button onClick={() => setShowATS(!showATS)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit', padding: 0, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
+          <span style={{ fontSize: 14, fontWeight: 800, color: ats.score > 75 ? '#0F7A55' : ats.score > 50 ? '#B45309' : '#B42318', minWidth: 26, textAlign: 'right', flexShrink: 0 }}>{ats.score}</span>
+          {ats.missing[0] && <span style={{ fontSize: 11, color: '#8A8478', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1.5 }}>{ats.missing[0].label}</span>}
+          <button onClick={() => setShowATS(!showATS)} style={{ background: 'none', border: 'none', color: '#8A8478', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit', padding: 0, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
             {showATS ? 'hide ▲' : 'details ▼'}
           </button>
         </div>
         {showATS && (
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', padding: '14px 14px' }}>
+          <div style={{ borderTop: '1px solid var(--line)', padding: '14px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
               <ATSCircle score={ats.score} />
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>ATS Readiness</div>
-                <div style={{ fontSize: 12, color: ats.score > 75 ? '#10b981' : ats.score > 60 ? '#f59e0b' : '#ef4444', fontWeight: 600 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#121212' }}>ATS Readiness</div>
+                <div style={{ fontSize: 12, color: ats.score > 75 ? '#0F7A55' : ats.score > 60 ? '#B45309' : '#B42318', fontWeight: 600 }}>
                   {ats.score > 75 ? 'Excellent' : ats.score > 60 ? 'Good' : ats.score > 50 ? 'Fair' : 'Needs work'}
                 </div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{ats.missing.length} items to improve</div>
+                <div style={{ fontSize: 11, color: '#8A8478', marginTop: 2 }}>{ats.missing.length} items to improve</div>
               </div>
             </div>
             {ats.missing.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {ats.missing.map((m, i) => (
-                  <button key={i} onClick={() => scrollToSection(m.section)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.45)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
-                    <span style={{ color: '#f59e0b', fontSize: 10 }}>●</span>
+                  <button key={i} onClick={() => scrollToSection(m.section)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+                    <span style={{ color: '#B45309', fontSize: 10 }}>●</span>
                     {m.label}
                   </button>
                 ))}
@@ -893,7 +894,7 @@ export default function ResumeBuilderPage() {
 
       {/* Keyword Density Panel */}
       <div style={{ marginBottom: 16 }}>
-        <button onClick={() => setShowKeywords(!showKeywords)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
+        <button onClick={() => setShowKeywords(!showKeywords)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
           {showKeywords ? 'Hide keywords ▲' : 'Check keywords ▼'}
         </button>
         {showKeywords && (() => {
@@ -901,13 +902,13 @@ export default function ResumeBuilderPage() {
           const resumeText = [formData.summary, ...formData.experiences.flatMap(e => [e.company, e.role, ...e.bullets]), ...formData.projects.flatMap(p => [p.name, p.context, ...p.bullets]), formData.skills.join(' ')].join(' ').toLowerCase()
           const found = keywords.filter(k => resumeText.includes(k))
           return (
-            <div style={{ marginTop: 10, padding: '12px 14px', background: '#161b22', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10 }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 8 }}>{found.length} of {keywords.length} {targetDomain} keywords found</div>
+            <div style={{ marginTop: 10, padding: '12px 14px', background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 10 }}>
+              <div style={{ fontSize: 11, color: '#57534B', marginBottom: 8 }}>{found.length} of {keywords.length} {targetDomain} keywords found</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {keywords.map(k => {
                   const present = resumeText.includes(k)
                   return (
-                    <span key={k} style={{ padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600, background: present ? 'rgba(79,124,255,0.12)' : 'rgba(255,255,255,0.03)', border: `1px solid ${present ? 'rgba(79,124,255,0.3)' : 'rgba(255,255,255,0.07)'}`, color: present ? '#93BBFF' : 'rgba(255,255,255,0.25)' }}>
+                    <span key={k} style={{ padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600, background: present ? '#DCE4FF' : '#F4EFE4', border: `1px solid ${present ? '#DCE4FF' : '#E6E0D3'}`, color: present ? '#2B50E8' : '#8A8478' }}>
                       {present ? '✓ ' : ''}{k}
                     </span>
                   )
@@ -920,22 +921,22 @@ export default function ResumeBuilderPage() {
 
       {/* Score Share Card */}
       <div style={{ marginBottom: 16 }}>
-        <div id="resume-score-card" style={{ background: '#111827', borderRadius: 16, padding: '20px', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div id="resume-score-card" style={{ background: '#FFFFFF', borderRadius: 16, padding: '20px', border: '1px solid var(--line)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: 'white' }}>🔥 Resume Builder</div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>beyond-campus.in</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#121212' }}>🔥 Resume Builder</div>
+            <div style={{ fontSize: 10, color: '#8A8478' }}>beyond-campus.in</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-            <div style={{ width: 64, height: 64, borderRadius: '50%', background: `conic-gradient(${strengthColor} ${strength * 3.6}deg, rgba(255,255,255,0.06) 0deg)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#111827', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, color: strengthColor }}>{strength}%</div>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: `conic-gradient(${strengthColor} ${strength * 3.6}deg, var(--line) 0deg)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, color: strengthColor }}>{strength}%</div>
             </div>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: 'white' }}>{strengthLabel}</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>Domain: {targetDomain}</div>
-              {missing && <div style={{ fontSize: 11, color: '#f59e0b', marginTop: 4 }}>Next: {missing}</div>}
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#121212' }}>{strengthLabel}</div>
+              <div style={{ fontSize: 12, color: '#57534B', marginTop: 2 }}>Domain: {targetDomain}</div>
+              {missing && <div style={{ fontSize: 11, color: '#B45309', marginTop: 4 }}>Next: {missing}</div>}
             </div>
           </div>
-          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.25)', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 10 }}>
+          <div style={{ fontSize: 10, color: '#8A8478', textAlign: 'center', borderTop: '1px solid var(--line)', paddingTop: 10 }}>
             Built with Beyond Campus Resume Builder · beyond-campus.in/resources/resume-builder
           </div>
         </div>
@@ -945,7 +946,7 @@ export default function ResumeBuilderPage() {
             if (!el) return
             setIsScoreCardLoading(true)
             try {
-              const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#111827' })
+              const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#FFFFFF' })
               const link = document.createElement('a')
               link.download = 'my_resume_score.png'
               link.href = canvas.toDataURL('image/png')
@@ -953,7 +954,7 @@ export default function ResumeBuilderPage() {
             } catch { /* ignore */ }
             setIsScoreCardLoading(false)
           }}
-          style={{ marginTop: 8, width: '100%', padding: '9px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.45)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+          style={{ marginTop: 8, width: '100%', padding: '9px', borderRadius: 10, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
         >
           {isScoreCardLoading ? 'Generating…' : '📸 Share My Resume Score'}
         </button>
@@ -976,11 +977,11 @@ export default function ResumeBuilderPage() {
             <div style={{ gridColumn: mobile ? '1' : '1 / -1' }}>
               {renderInput('LinkedIn URL', formData.linkedin, v => setField('linkedin', v), 'linkedin.com/in/yourname')}
               <div style={{ marginTop: 8 }}>
-                <button onClick={() => setGeneratedHeadline(generateLinkedInHeadline(formData, targetDomain))} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Generate LinkedIn headline →</button>
+                <button onClick={() => setGeneratedHeadline(generateLinkedInHeadline(formData, targetDomain))} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Generate LinkedIn headline →</button>
                 {generatedHeadline && (
-                  <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 8, background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.15)', fontSize: 12, color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
+                  <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 8, background: '#DCE4FF', border: '1px solid #A9BCFF', fontSize: 12, color: '#121212', lineHeight: 1.6 }}>
                     {generatedHeadline}
-                    <button onClick={() => { navigator.clipboard.writeText(generatedHeadline); setHeadlineCopied(true); setTimeout(() => setHeadlineCopied(false), 2000) }} style={{ marginLeft: 8, background: 'none', border: 'none', color: headlineCopied ? '#10b981' : '#4F7CFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
+                    <button onClick={() => { navigator.clipboard.writeText(generatedHeadline); setHeadlineCopied(true); setTimeout(() => setHeadlineCopied(false), 2000) }} style={{ marginLeft: 8, background: 'none', border: 'none', color: headlineCopied ? '#0F7A55' : '#2B50E8', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
                       {headlineCopied ? 'Copied ✓' : 'Copy'}
                     </button>
                   </div>
@@ -994,24 +995,24 @@ export default function ResumeBuilderPage() {
       <div ref={el => { sectionRefs.current['summary'] = el }}>
         <SectionCard id={mobile ? 'summary-m' : 'summary'} icon="✍️" title="Summary" status={sectionStatus('summary', formData)} expanded={expandedSections.has('summary')} onToggle={() => toggleSection('summary')}>
           {renderTextarea('Professional Summary', formData.summary, v => setField('summary', v), 'Write 2\u20133 lines about your background, strengths, and goals.', 4, 300)}
-          <button onClick={() => setShowTips(!showTips)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', marginTop: 8, padding: 0 }}>
+          <button onClick={() => setShowTips(!showTips)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', marginTop: 8, padding: 0 }}>
             Tips {showTips ? '\u2191' : '\u2193'}
           </button>
           {showTips && (
-            <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 8, background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.12)', fontSize: 11, color: 'rgba(255,255,255,0.45)', lineHeight: 1.7 }}>
+            <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 8, background: '#DCE4FF', border: '1px solid #A9BCFF', fontSize: 11, color: '#57534B', lineHeight: 1.7 }}>
               Include: who you are, what you want, what makes you different. Avoid generic phrases like &quot;seeking a challenging role.&quot;
             </div>
           )}
           <div style={{ marginTop: 8 }}>
-            <button onClick={() => setGeneratedSummary(generateSummary(formData, targetDomain))} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Generate a starting point →</button>
+            <button onClick={() => setGeneratedSummary(generateSummary(formData, targetDomain))} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Generate a starting point →</button>
             {generatedSummary && (
-              <div style={{ marginTop: 8, padding: '12px 14px', borderRadius: 8, background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.15)' }}>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', lineHeight: 1.7, marginBottom: 10 }}>{generatedSummary}</div>
+              <div style={{ marginTop: 8, padding: '12px 14px', borderRadius: 8, background: '#DCE4FF', border: '1px solid #A9BCFF' }}>
+                <div style={{ fontSize: 12, color: '#121212', lineHeight: 1.7, marginBottom: 10 }}>{generatedSummary}</div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => { setField('summary', generatedSummary); setGeneratedSummary('') }} style={{ padding: '5px 12px', borderRadius: 8, background: 'rgba(79,124,255,0.15)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Use this →</button>
-                  <button onClick={() => setGeneratedSummary(generateSummary(formData, targetDomain))} style={{ padding: '5px 12px', borderRadius: 8, background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Regenerate</button>
+                  <button onClick={() => { setField('summary', generatedSummary); setGeneratedSummary('') }} style={{ padding: '5px 12px', borderRadius: 8, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Use this →</button>
+                  <button onClick={() => setGeneratedSummary(generateSummary(formData, targetDomain))} style={{ padding: '5px 12px', borderRadius: 8, background: 'transparent', border: '1px solid var(--line)', color: '#57534B', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Regenerate</button>
                 </div>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', marginTop: 8 }}>Edit this to make it specific to you — personalized summaries perform 3× better.</div>
+                <div style={{ fontSize: 10, color: '#8A8478', marginTop: 8 }}>Edit this to make it specific to you — personalized summaries perform 3× better.</div>
               </div>
             )}
           </div>
@@ -1021,11 +1022,11 @@ export default function ResumeBuilderPage() {
       <div ref={el => { sectionRefs.current['experience'] = el }}>
         <SectionCard id={mobile ? 'experience-m' : 'experience'} icon="💼" title="Experience" status={sectionStatus('experience', formData)} expanded={expandedSections.has('experience')} onToggle={() => toggleSection('experience')}>
           {formData.experiences.map((exp, i) => (
-            <div key={i} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
+            <div key={i} style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)' }}>{exp.company || `Experience ${i + 1}`}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#8A8478' }}>{exp.company || `Experience ${i + 1}`}</span>
                 {formData.experiences.length > 1 && (
-                  <button onClick={() => removeExperience(i)} style={{ background: 'none', border: 'none', color: 'rgba(239,68,68,0.45)', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
+                  <button onClick={() => removeExperience(i)} style={{ background: 'none', border: 'none', color: '#B42318', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
                 )}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20 }}>
@@ -1039,13 +1040,13 @@ export default function ResumeBuilderPage() {
               <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {exp.bullets.map((b, bIdx) => renderBulletField(`exp-${i}-${bIdx}`, b, v => setExpBullet(i, bIdx, v), 'What you did + result (e.g. Grew Instagram from 800 to 3,400 followers in 6 weeks)'))}
                 {exp.bullets.length < 6 && (
-                  <button onClick={() => addExpBullet(i)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', padding: 0 }}>+ Add Achievement</button>
+                  <button onClick={() => addExpBullet(i)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', padding: 0 }}>+ Add Achievement</button>
                 )}
               </div>
             </div>
           ))}
           {formData.experiences.length < 5 && (
-            <button onClick={addExperience} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(79,124,255,0.25)', background: 'rgba(79,124,255,0.06)', color: '#93BBFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Experience</button>
+            <button onClick={addExperience} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Experience</button>
           )}
         </SectionCard>
       </div>
@@ -1061,10 +1062,10 @@ export default function ResumeBuilderPage() {
             </div>
           </div>
           {!showEdu2 && (
-            <button onClick={() => setShowEdu2(true)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Class XII / School</button>
+            <button onClick={() => setShowEdu2(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Class XII / School</button>
           )}
           {showEdu2 && (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
               <div style={{ ...labelStyle, marginBottom: 10 }}>Class XII / School</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
                 {renderInput('College / School', formData.education2.college, v => setField('education2', { ...formData.education2, college: v }), 'School name')}
@@ -1075,12 +1076,12 @@ export default function ResumeBuilderPage() {
                 </div>
               </div>
               {!showEdu3 && (
-                <button onClick={() => setShowEdu3(true)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Class X / School</button>
+                <button onClick={() => setShowEdu3(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Class X / School</button>
               )}
             </div>
           )}
           {showEdu3 && (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
               <div style={{ ...labelStyle, marginBottom: 10 }}>Class X / School</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
                 {renderInput('School', formData.education3.college, v => setField('education3', { ...formData.education3, college: v }), 'School name')}
@@ -1093,13 +1094,13 @@ export default function ResumeBuilderPage() {
             </div>
           )}
           {!showEdu4 && (
-            <button onClick={() => setShowEdu4(true)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Professional Qualification (CFA / CA / CMA)</button>
+            <button onClick={() => setShowEdu4(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Professional Qualification (CFA / CA / CMA)</button>
           )}
           {showEdu4 && (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <div style={{ ...labelStyle, marginBottom: 0 }}>Professional Qualification</div>
-                <button onClick={() => { setShowEdu4(false); setField('education4', { college: '', degree: '', year: '', cgpa: '' }) }} style={{ background: 'none', border: 'none', color: 'rgba(239,68,68,0.45)', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
+                <button onClick={() => { setShowEdu4(false); setField('education4', { college: '', degree: '', year: '', cgpa: '' }) }} style={{ background: 'none', border: 'none', color: '#B42318', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
                 {renderInput('Qualification', formData.education4.degree, v => setField('education4', { ...formData.education4, degree: v }), 'CFA Level 2 Candidate / CA Foundation / CMA')}
@@ -1117,11 +1118,11 @@ export default function ResumeBuilderPage() {
       <div ref={el => { sectionRefs.current['projects'] = el }}>
         <SectionCard id={mobile ? 'projects-m' : 'projects'} icon="🔬" title="Projects" status={sectionStatus('projects', formData)} expanded={expandedSections.has('projects')} onToggle={() => toggleSection('projects')}>
           {formData.projects.map((proj, i) => (
-            <div key={i} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
+            <div key={i} style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)' }}>{proj.name || `Project ${i + 1}`}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#8A8478' }}>{proj.name || `Project ${i + 1}`}</span>
                 {formData.projects.length > 1 && (
-                  <button onClick={() => removeProject(i)} style={{ background: 'none', border: 'none', color: 'rgba(239,68,68,0.45)', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
+                  <button onClick={() => removeProject(i)} style={{ background: 'none', border: 'none', color: '#B42318', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
                 )}
               </div>
               {renderInput('Project Name', proj.name, v => setProjField(i, 'name', v), 'Competitive Analysis — EdTech Sector')}
@@ -1129,26 +1130,26 @@ export default function ResumeBuilderPage() {
               <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {proj.bullets.map((b, bIdx) => renderBulletField(`proj-${i}-${bIdx}`, b, v => setProjBullet(i, bIdx, v), 'What you built + outcome (e.g. Built a financial model tracking 10 KPIs for a mock e-commerce business)'))}
                 {proj.bullets.length < 4 && (
-                  <button onClick={() => addProjBullet(i)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', padding: 0 }}>+ Add Achievement</button>
+                  <button onClick={() => addProjBullet(i)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', padding: 0 }}>+ Add Achievement</button>
                 )}
               </div>
             </div>
           ))}
           {formData.projects.length < 4 && (
-            <button onClick={addProject} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(79,124,255,0.25)', background: 'rgba(79,124,255,0.06)', color: '#93BBFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Project</button>
+            <button onClick={addProject} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Project</button>
           )}
-          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'rgba(79,124,255,0.04)', border: '1px solid rgba(79,124,255,0.08)', fontSize: 11, color: 'rgba(255,255,255,0.35)', lineHeight: 1.6 }}>
+          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#DCE4FF', border: '1px solid #A9BCFF', fontSize: 11, color: '#8A8478', lineHeight: 1.6 }}>
             Include case competitions, academic research, freelance work.
           </div>
-          <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.15)', fontSize: 12, color: '#93BBFF', lineHeight: 1.6 }}>
+          <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, background: '#DCE4FF', border: '1px solid #A9BCFF', fontSize: 12, color: '#2B50E8', lineHeight: 1.6 }}>
             💡 Not sure what to build?{' '}
-            <a href="/resources/career-toolkit" style={{ color: '#93BBFF', fontWeight: 700, textDecoration: 'underline' }}>
+            <a href="/resources/career-toolkit" style={{ color: '#2B50E8', fontWeight: 700, textDecoration: 'underline' }}>
               See project playbooks by role →
             </a>
           </div>
-          <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)', fontSize: 12, color: '#f87171', lineHeight: 1.6 }}>
+          <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, background: '#FDECEC', border: '1px solid #F2A3A3', fontSize: 12, color: '#B42318', lineHeight: 1.6 }}>
             Already have a resume?{' '}
-            <a href="/resources/resume-roast" style={{ color: '#f87171', fontWeight: 700, textDecoration: 'underline' }}>
+            <a href="/resources/resume-roast" style={{ color: '#B42318', fontWeight: 700, textDecoration: 'underline' }}>
               🔥 Get it roasted first →
             </a>
           </div>
@@ -1159,10 +1160,10 @@ export default function ResumeBuilderPage() {
       <div ref={el => { sectionRefs.current['positions'] = el }}>
         <SectionCard id={mobile ? 'positions-m' : 'positions'} icon="🎖️" title="Positions of Responsibility" status={sectionStatus('positions', formData)} expanded={expandedSections.has('positions')} onToggle={() => toggleSection('positions')}>
           {formData.positions.map((pos, i) => (
-            <div key={i} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
+            <div key={i} style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)' }}>{pos.title || `Position ${i + 1}`}</span>
-                <button onClick={() => removePosition(i)} style={{ background: 'none', border: 'none', color: 'rgba(239,68,68,0.45)', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#8A8478' }}>{pos.title || `Position ${i + 1}`}</span>
+                <button onClick={() => removePosition(i)} style={{ background: 'none', border: 'none', color: '#B42318', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14 }}>
                 {renderInput('Position Title', pos.title, v => setPosField(i, 'title', v), 'Cultural Secretary')}
@@ -1171,16 +1172,16 @@ export default function ResumeBuilderPage() {
                 <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {(pos.bullets || ['']).map((b, bIdx) => renderBulletField(`pos-${i}-${bIdx}`, b, v => setPosBullet(i, bIdx, v), 'Managed logistics for 2,000-person event with ₹8L budget'))}
                   {(pos.bullets?.length || 0) < 4 && (
-                    <button onClick={() => addPosBullet(i)} style={{ background: 'none', border: 'none', color: '#4F7CFF', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', padding: 0 }}>+ Add Achievement</button>
+                    <button onClick={() => addPosBullet(i)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', padding: 0 }}>+ Add Achievement</button>
                   )}
                 </div>
               </div>
             </div>
           ))}
           {formData.positions.length < 4 && (
-            <button onClick={addPosition} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(79,124,255,0.25)', background: 'rgba(79,124,255,0.06)', color: '#93BBFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Position</button>
+            <button onClick={addPosition} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Position</button>
           )}
-          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6 }}>
+          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#F4EFE4', border: '1px solid var(--line)', fontSize: 11, color: '#8A8478', lineHeight: 1.6 }}>
             Include committee roles, club leadership, event management, college council positions.
           </div>
         </SectionCard>
@@ -1196,24 +1197,24 @@ export default function ResumeBuilderPage() {
       <div ref={el => { sectionRefs.current['certifications'] = el }}>
         <SectionCard id={mobile ? 'certifications-m' : 'certifications'} icon="🏆" title="Certifications" status={sectionStatus('certifications', formData)} expanded={expandedSections.has('certifications')} onToggle={() => toggleSection('certifications')}>
           {formData.certifications.map((cert, i) => (
-            <div key={i} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
+            <div key={i} style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 10, padding: '14px 14px 12px', marginBottom: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)' }}>{cert.name || `Certification ${i + 1}`}</span>
-                <button onClick={() => removeCert(i)} style={{ background: 'none', border: 'none', color: 'rgba(239,68,68,0.45)', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#8A8478' }}>{cert.name || `Certification ${i + 1}`}</span>
+                <button onClick={() => removeCert(i)} style={{ background: 'none', border: 'none', color: '#B42318', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14 }}>
                 {renderInput('Certification Name', cert.name, v => setCertField(i, 'name', v), 'Google Analytics Individual Qualification')}
                 {renderInput('Issuing Organisation', cert.org, v => setCertField(i, 'org', v), 'Google')}
                 {!cert.inProgress && renderInput('Year', cert.year, v => setCertField(i, 'year', v), '2024')}
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
-                  <input type="checkbox" checked={cert.inProgress} onChange={e => setCertField(i, 'inProgress', e.target.checked)} style={{ width: 14, height: 14, accentColor: '#4F7CFF' }} />
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: '#57534B' }}>
+                  <input type="checkbox" checked={cert.inProgress} onChange={e => setCertField(i, 'inProgress', e.target.checked)} style={{ width: 14, height: 14, accentColor: '#2B50E8' }} />
                   In Progress
                 </label>
               </div>
             </div>
           ))}
           {formData.certifications.length < 4 && (
-            <button onClick={addCert} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(79,124,255,0.25)', background: 'rgba(79,124,255,0.06)', color: '#93BBFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Certification</button>
+            <button onClick={addCert} style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>+ Add Certification</button>
           )}
         </SectionCard>
       </div>
@@ -1229,12 +1230,12 @@ export default function ResumeBuilderPage() {
 
   /* ─── RENDER ─── */
   return (
-    <main style={{ background: '#0D1117', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         a{text-decoration:none;color:inherit}
-        input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.25)}
+        input::placeholder,textarea::placeholder{color:#8A8478}
         @keyframes slideInRight { from { transform:translateX(60px);opacity:0; } to { transform:translateX(0);opacity:1; } }
         @keyframes skeletonPulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
         .skeleton-pulse { animation: skeletonPulse 1.5s ease-in-out infinite; }
@@ -1249,17 +1250,18 @@ export default function ResumeBuilderPage() {
           .builder-desktop{display:flex !important}
           .builder-mobile{display:none !important}
         }
-        .verb-chip:hover { background:rgba(79,124,255,0.15) !important; border-color:rgba(79,124,255,0.4) !important; color:#93BBFF !important; }
-        @keyframes recruiterPulse { 0%,100% { box-shadow:0 0 0 0 rgba(245,158,11,0.4); } 50% { box-shadow:0 0 0 6px rgba(245,158,11,0); } }
+        .verb-chip:hover { background:var(--brand-soft) !important; border-color:#A9BCFF !important; color:var(--brand) !important; }
+        @keyframes recruiterPulse { 0%,100% { box-shadow:0 0 0 0 rgba(18,18,18,0.1); } 50% { box-shadow:0 0 0 6px rgba(18,18,18,0.1); } }
         .recruiter-on > * { opacity:0.12 !important; transition:opacity 0.3s; }
-        .recruiter-on > :first-child { opacity:1 !important; background:rgba(245,158,11,0.12) !important; border-radius:4px; }
-        .recruiter-on > [data-section="education"] { opacity:1 !important; background:rgba(245,158,11,0.12) !important; border-radius:4px; }
-        .recruiter-on > [data-section="experience"] { opacity:1 !important; background:rgba(245,158,11,0.12) !important; border-radius:4px; }
-        .recruiter-on > [data-section="skills"] { opacity:1 !important; background:rgba(245,158,11,0.12) !important; border-radius:4px; }
+        .recruiter-on > :first-child { opacity:1 !important; background:#FEF3C7 !important; border-radius:4px; }
+        .recruiter-on > [data-section="education"] { opacity:1 !important; background:#FEF3C7 !important; border-radius:4px; }
+        .recruiter-on > [data-section="experience"] { opacity:1 !important; background:#FEF3C7 !important; border-radius:4px; }
+        .recruiter-on > [data-section="skills"] { opacity:1 !important; background:#FEF3C7 !important; border-radius:4px; }
         .recruiter-on > [data-section="experience"] > div:nth-child(n+3) { opacity:0.12 !important; background:transparent !important; }
         .recruiter-on > [data-section="experience"] > div:nth-child(2) > div:nth-child(n+4) { opacity:0.12 !important; }
-        .template-locked:hover { border-color:rgba(79,124,255,0.3) !important; }
-        ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:2px; }
+        .template-locked:hover { border-color:#A9BCFF !important; }
+        ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--tint); border-radius:2px; }
+        @media (max-width:600px) { #header-bar .bc-logo { font-size:0; gap:0; } #header-bar { padding:0 12px !important; } }
         @media print {
           *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
           body,html{background:white!important;margin:0!important;padding:0!important;}
@@ -1280,7 +1282,7 @@ export default function ResumeBuilderPage() {
       {/* TOASTS */}
       <div className="no-print" style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 1200, display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none' }}>
         {toasts.map(t => (
-          <div key={t.id} style={{ background: 'rgba(17,24,39,0.96)', border: '1px solid rgba(255,255,255,0.07)', borderLeft: `3px solid ${t.type === 'error' ? '#ef4444' : t.type === 'warn' ? '#f59e0b' : '#10b981'}`, borderRadius: 10, padding: '11px 18px', fontSize: 13, fontWeight: 600, color: '#fff', animation: 'slideInRight 0.25s ease', backdropFilter: 'blur(8px)', minWidth: 200, whiteSpace: 'nowrap' }}>
+          <div key={t.id} style={{ background: 'rgba(251,248,241,0.94)', border: '1px solid var(--line)', borderLeft: `3px solid ${t.type === 'error' ? '#D92D20' : t.type === 'warn' ? '#F59E0B' : '#0F7A55'}`, borderRadius: 10, padding: '11px 18px', fontSize: 13, fontWeight: 600, color: '#121212', animation: 'slideInRight 0.25s ease', backdropFilter: 'blur(8px)', minWidth: 200, whiteSpace: 'nowrap' }}>
             {t.message}
           </div>
         ))}
@@ -1288,11 +1290,11 @@ export default function ResumeBuilderPage() {
 
       {/* PDF MODAL */}
       {showPdfModal && (
-        <div className="no-print" onClick={() => setShowPdfModal(false)} style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16, padding: '28px', width: '100%', maxWidth: 400, fontFamily: "'DM Sans',sans-serif" }}>
+        <div className="no-print" onClick={() => setShowPdfModal(false)} style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(18,18,18,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#FFFFFF', border: '1px solid var(--line)', borderRadius: 16, padding: '28px', width: '100%', maxWidth: 400, fontFamily: "var(--body)" }}>
             <div style={{ fontSize: 20, marginBottom: 8 }}>📄</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 16 }}>Save Your Resume as PDF</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 6 }}>In the dialog that opens:</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: '#121212', marginBottom: 16 }}>Save Your Resume as PDF</div>
+            <div style={{ fontSize: 13, color: '#57534B', marginBottom: 6 }}>In the dialog that opens:</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
               {[
                 ['Set destination:', 'Save as PDF'],
@@ -1301,15 +1303,15 @@ export default function ResumeBuilderPage() {
                 ['Then:', 'Click Save'],
               ].map(([label, value], i) => (
                 <div key={i} style={{ display: 'flex', gap: 8, fontSize: 13 }}>
-                  <span style={{ color: '#4F7CFF', fontWeight: 700, minWidth: 20 }}>{i + 1}.</span>
-                  <span style={{ color: 'rgba(255,255,255,0.45)' }}>{label}</span>
-                  <span style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>{value}</span>
+                  <span style={{ color: '#2B50E8', fontWeight: 700, minWidth: 20 }}>{i + 1}.</span>
+                  <span style={{ color: '#57534B' }}>{label}</span>
+                  <span style={{ color: '#121212', fontWeight: 600 }}>{value}</span>
                 </div>
               ))}
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={() => { setShowPdfModal(false); setTimeout(() => window.print(), 100) }} style={{ flex: 1, padding: '12px', borderRadius: 100, background: '#4F7CFF', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Open Print Dialog →</button>
-              <button onClick={() => setShowPdfModal(false)} style={{ padding: '12px 16px', borderRadius: 100, background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.5)', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button>
+              <button onClick={() => { setShowPdfModal(false); setTimeout(() => window.print(), 100) }} style={{ flex: 1, padding: '12px', borderRadius: 100, background: '#2B50E8', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Open Print Dialog →</button>
+              <button onClick={() => setShowPdfModal(false)} style={{ padding: '12px 16px', borderRadius: 100, background: 'transparent', border: '1px solid var(--line)', color: '#57534B', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button>
             </div>
           </div>
         </div>
@@ -1317,19 +1319,19 @@ export default function ResumeBuilderPage() {
 
       {/* BULLET BANK DRAWER */}
       {bulletBank && (
-        <div className="no-print" onClick={() => setBulletBank(false)} style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
-          <div onClick={e => e.stopPropagation()} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, maxWidth: 600, margin: '0 auto', background: '#111827', borderRadius: '20px 20px 0 0', border: '1px solid rgba(255,255,255,0.08)', padding: '20px 24px 32px', animation: 'fadeUp 0.2s ease' }}>
+        <div className="no-print" onClick={() => setBulletBank(false)} style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(18,18,18,0.45)', backdropFilter: 'blur(4px)' }}>
+          <div onClick={e => e.stopPropagation()} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, maxWidth: 600, margin: '0 auto', background: '#FFFFFF', borderRadius: '20px 20px 0 0', border: '1px solid var(--line)', padding: '20px 24px 32px', animation: 'fadeUp 0.2s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>Action Verb Bank</div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>Click to insert at cursor{activeBulletKey ? '' : ' — focus a bullet first'}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#121212' }}>Action Verb Bank</div>
+                <div style={{ fontSize: 12, color: '#8A8478', marginTop: 2 }}>Click to insert at cursor{activeBulletKey ? '' : ' — focus a bullet first'}</div>
               </div>
-              <button onClick={() => setBulletBank(false)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', padding: 4, lineHeight: 1 }}>×</button>
+              <button onClick={() => setBulletBank(false)} style={{ background: 'none', border: 'none', color: '#57534B', fontSize: 22, cursor: 'pointer', padding: 4, lineHeight: 1 }}>×</button>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
               {ACTION_VERBS.map(v => (
                 <button key={v} className="verb-chip" onClick={() => { insertVerb(v); setBulletBank(false) }}
-                  style={{ padding: '6px 13px', borderRadius: 100, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>
+                  style={{ padding: '6px 13px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>
                   {v}
                 </button>
               ))}
@@ -1339,26 +1341,24 @@ export default function ResumeBuilderPage() {
       )}
 
       {/* HEADER */}
-      <div id="header-bar" className="no-print" style={{ position: 'sticky', top: 0, zIndex: 200, background: 'rgba(13,17,23,0.97)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '0 20px', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 18, letterSpacing: -0.5, flexShrink: 0 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
+      <div id="header-bar" className="no-print" style={{ position: 'sticky', top: 0, zIndex: 200, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 20px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          {savedAgo && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', marginRight: 4 }}>{savedAgo}</span>}
-          <button onClick={handleSave} title="Ctrl+S" style={{ height: 32, padding: '0 14px', borderRadius: 100, background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Save Draft</button>
-          <button onClick={handleFillExample} style={{ height: 32, padding: '0 14px', borderRadius: 100, background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Example</button>
-          <button onClick={() => setShowPdfModal(true)} style={{ height: 32, padding: '0 14px', borderRadius: 100, background: '#f59e0b', border: 'none', color: '#000', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          {savedAgo && <span style={{ fontSize: 11, color: '#8A8478', marginRight: 4 }}>{savedAgo}</span>}
+          <button onClick={handleSave} title="Ctrl+S" style={{ height: 32, padding: '0 14px', borderRadius: 100, background: 'transparent', border: '1px solid var(--line)', color: '#57534B', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Save Draft</button>
+          <button onClick={handleFillExample} style={{ height: 32, padding: '0 14px', borderRadius: 100, background: 'transparent', border: '1px solid var(--line)', color: '#57534B', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Example</button>
+          <button onClick={() => setShowPdfModal(true)} style={{ height: 32, padding: '0 14px', borderRadius: 100, background: '#F59E0B', border: 'none', color: '#000', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             Save as PDF
           </button>
-          <button onClick={handleReset} style={{ height: 32, padding: '0 10px', background: 'none', border: 'none', color: 'rgba(239,68,68,0.6)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Reset</button>
+          <button onClick={handleReset} style={{ height: 32, padding: '0 10px', background: 'none', border: 'none', color: '#B42318', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Reset</button>
         </div>
       </div>
 
       {/* MOBILE TAB BAR */}
-      <div className="builder-mobile no-print" style={{ position: 'sticky', top: 56, zIndex: 150, background: '#0D1117', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      <div className="builder-mobile no-print" style={{ position: 'sticky', top: 56, zIndex: 150, background: '#FBF8F1', borderBottom: '1px solid var(--line)' }}>
         <div style={{ display: 'flex' }}>
           {([['edit', '✏️ Edit'], ['preview', '👁 Preview']] as const).map(([tab, label]) => (
-            <button key={tab} onClick={() => setActiveTab(tab as 'edit' | 'preview')} style={{ flex: 1, padding: '12px 0', background: 'transparent', border: 'none', borderBottom: activeTab === tab ? '2px solid #4F7CFF' : '2px solid transparent', color: activeTab === tab ? '#fff' : 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>{label}</button>
+            <button key={tab} onClick={() => setActiveTab(tab as 'edit' | 'preview')} style={{ flex: 1, padding: '12px 0', background: 'transparent', border: 'none', borderBottom: activeTab === tab ? '2px solid var(--brand)' : '2px solid transparent', color: activeTab === tab ? '#121212' : '#57534B', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>{label}</button>
           ))}
         </div>
       </div>
@@ -1366,23 +1366,23 @@ export default function ResumeBuilderPage() {
       {/* DESKTOP LAYOUT */}
       <div className="builder-desktop" style={{ height: 'calc(100vh - 56px)' }}>
         {/* LEFT: FORM */}
-        <div id="form-panel" ref={formPanelRef} style={{ width: '42%', height: 'calc(100vh - 56px)', overflowY: 'auto', background: '#0D1117', padding: '20px 18px' }}>
+        <div id="form-panel" ref={formPanelRef} style={{ width: '42%', height: 'calc(100vh - 56px)', overflowY: 'auto', background: '#FBF8F1', padding: '20px 18px' }}>
           {renderFormSections(false)}
         </div>
 
         {/* RIGHT: PREVIEW */}
-        <div id="preview-panel" style={{ width: '58%', height: 'calc(100vh - 56px)', overflowY: 'auto', background: '#0f1520' }}>
+        <div id="preview-panel" style={{ width: '58%', height: 'calc(100vh - 56px)', overflowY: 'auto', background: '#FFFFFF' }}>
           {/* Preview sticky header */}
-          <div style={{ position: 'sticky', top: 0, zIndex: 10, background: 'rgba(15,21,32,0.97)', backdropFilter: 'blur(10px)', padding: '10px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 10, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(10px)', padding: '10px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               {/* Active template */}
-              <span style={{ fontSize: 12, fontWeight: 700, color: '#fff', padding: '4px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.15)', border: '1px solid rgba(79,124,255,0.35)' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#121212', padding: '4px 12px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF' }}>
                 LSE Format
               </span>
               {/* Locked templates */}
               {['IIM', 'DU', 'Startup', 'Finance'].map(n => (
                 <button key={n} className="template-locked" onClick={() => setShowPopup(true)}
-                  style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', padding: '4px 11px', borderRadius: 100, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4, transition: 'all 0.15s' }}>
+                  style={{ fontSize: 11, color: '#8A8478', padding: '4px 11px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4, transition: 'all 0.15s' }}>
                   🔒 {n}
                 </button>
               ))}
@@ -1390,50 +1390,50 @@ export default function ResumeBuilderPage() {
             {/* Page fit + Recruiter View + Zoom controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
               {recruiterView && (
-                <div style={{ fontSize: 12, color: '#f59e0b', background: 'rgba(0,0,0,0.75)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: 100, padding: '3px 12px', fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: 0.2 }}>
+                <div style={{ fontSize: 12, color: '#B45309', background: 'rgba(18,18,18,0.45)', border: '1px solid #F5C66B', borderRadius: 100, padding: '3px 12px', fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: 0.2 }}>
                   {recruiterDone ? '⏱ Time\'s up' : `⏱ ${recruiterTimer}s remaining`}
                 </div>
               )}
               {(() => {
                 const pageFit = calculatePageFit(formData)
-                const fitColor = pageFit >= 100 ? '#ef4444' : pageFit >= 90 ? '#f59e0b' : pageFit >= 70 ? '#10b981' : 'rgba(255,255,255,0.3)'
+                const fitColor = pageFit >= 100 ? '#D92D20' : pageFit >= 90 ? '#F59E0B' : pageFit >= 70 ? '#0F7A55' : '#E6E0D3'
                 return <span style={{ fontSize: 11, color: fitColor, fontWeight: 600 }}>{pageFit >= 100 ? '⚠️ Overflowing' : pageFit >= 90 ? `${pageFit}% — almost full` : pageFit >= 70 ? `${pageFit}% ✓` : `${pageFit}%`}</span>
               })()}
-              <button onClick={toggleRecruiterView} style={{ height: 28, padding: '0 12px', borderRadius: 100, background: recruiterView ? '#f59e0b' : 'transparent', border: recruiterView ? 'none' : '1px solid rgba(255,255,255,0.2)', color: recruiterView ? '#000' : 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flexShrink: 0, animation: recruiterView && !recruiterDone ? 'recruiterPulse 1.5s ease infinite' : 'none' }}>
+              <button onClick={toggleRecruiterView} style={{ height: 28, padding: '0 12px', borderRadius: 100, background: recruiterView ? '#F59E0B' : 'transparent', border: recruiterView ? 'none' : '1px solid var(--line)', color: recruiterView ? '#000' : '#57534B', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flexShrink: 0, animation: recruiterView && !recruiterDone ? 'recruiterPulse 1.5s ease infinite' : 'none' }}>
                 {recruiterView ? '👁 Recruiter View ON' : '👁 Recruiter View'}
               </button>
               <div style={{ display: 'flex', gap: 3 }}>
                 {[75, 90, 100].map(z => (
-                  <button key={z} onClick={() => setZoom(z)} style={{ padding: '4px 10px', borderRadius: 6, background: zoom === z ? 'rgba(79,124,255,0.15)' : 'rgba(255,255,255,0.04)', border: `1px solid ${zoom === z ? 'rgba(79,124,255,0.35)' : 'rgba(255,255,255,0.07)'}`, color: zoom === z ? '#93BBFF' : 'rgba(255,255,255,0.3)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>{z}%</button>
+                  <button key={z} onClick={() => setZoom(z)} style={{ padding: '4px 10px', borderRadius: 6, background: zoom === z ? '#DCE4FF' : '#F4EFE4', border: `1px solid ${zoom === z ? '#DCE4FF' : '#E6E0D3'}`, color: zoom === z ? '#2B50E8' : '#8A8478', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>{z}%</button>
                 ))}
               </div>
             </div>
           </div>
 
           {/* Resume render area */}
-          <div style={{ padding: '28px 24px', display: 'flex', justifyContent: 'center', backgroundImage: 'radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
-            <div style={{ boxShadow: '0 8px 48px rgba(0,0,0,0.6)', borderRadius: 4, overflow: 'hidden', width: 680 * (zoom / 100) }}>
+          <div style={{ padding: '28px 24px', display: 'flex', justifyContent: 'center', backgroundImage: 'radial-gradient(var(--tint) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
+            <div style={{ boxShadow: '0 8px 48px rgba(18,18,18,0.1)', borderRadius: 4, overflow: 'hidden', width: 680 * (zoom / 100) }}>
               <LivePreview f={formData} zoom={zoom} recruiterView={recruiterView} />
             </div>
           </div>
 
           {/* Upgrade card */}
           <div style={{ padding: '0 24px 40px' }}>
-            <div style={{ background: 'linear-gradient(135deg,rgba(79,124,255,0.08),rgba(123,97,255,0.05))', border: '1px solid rgba(79,124,255,0.18)', borderRadius: 16, padding: '18px 22px' }}>
+            <div style={{ background: 'linear-gradient(135deg,var(--brand-soft),var(--lilac))', border: '1px solid #A9BCFF', borderRadius: 16, padding: '18px 22px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <div style={{ fontSize: 20 }}>📋</div>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>Unlock 5 more formats</div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 1 }}>IIM, DU, Startup, Finance, Marketing</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#121212' }}>Unlock 5 more formats</div>
+                  <div style={{ fontSize: 12, color: '#57534B', marginTop: 1 }}>IIM, DU, Startup, Finance, Marketing</div>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
                 {['IIM', 'DU', 'Startup', 'Finance', 'Marketing'].map(label => (
-                  <span key={label} style={{ padding: '3px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontSize: 11, fontWeight: 700 }}>{label}</span>
+                  <span key={label} style={{ padding: '3px 10px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontSize: 11, fontWeight: 700 }}>{label}</span>
                 ))}
               </div>
-              <button onClick={() => setShowPopup(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 10, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: '#fff', fontWeight: 700, fontSize: 13, border: 'none', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(79,124,255,0.3)' }}>
-                Unlock All Templates — ₹299 →
+              <button onClick={() => setShowPopup(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 10, background: '#2B50E8', color: '#fff', fontWeight: 700, fontSize: 13, border: 'none', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(18,18,18,0.1)' }}>
+                Unlock all templates · ₹299 →
               </button>
             </div>
           </div>
@@ -1443,18 +1443,18 @@ export default function ResumeBuilderPage() {
       {/* RECRUITER VIEW OVERLAY CARD (desktop) */}
       {recruiterView && recruiterDone && (
         <div className="no-print builder-desktop" style={{ position: 'fixed', bottom: 40, left: '42%', right: 0, display: 'flex', justifyContent: 'center', zIndex: 500, pointerEvents: 'none' }}>
-          <div style={{ pointerEvents: 'auto', background: '#111827', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 16, padding: '20px', maxWidth: 320, width: '100%', fontFamily: "'DM Sans',sans-serif", animation: 'fadeUp 0.25s ease' }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: '#fff', marginBottom: 4 }}>This is what they remembered.</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 14 }}>Everything else was ignored.</div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.65)', marginBottom: 8 }}>Make these 5 elements count:</div>
+          <div style={{ pointerEvents: 'auto', background: '#FFFFFF', border: '1px solid #F5C66B', borderRadius: 16, padding: '20px', maxWidth: 320, width: '100%', fontFamily: "var(--body)", animation: 'fadeUp 0.25s ease' }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: '#121212', marginBottom: 4 }}>This is what they remembered.</div>
+            <div style={{ fontSize: 12, color: '#57534B', marginBottom: 14 }}>Everything else was ignored.</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#57534B', marginBottom: 8 }}>Make these 5 elements count:</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 16 }}>
               {['Name — clear and prominent', 'Recent role — specific title', 'First bullet — your best one', 'CGPA — only if 7.5+', 'Skills — match the JD'].map((item, i) => (
-                <div key={i} style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ color: '#10b981', fontWeight: 700 }}>✓</span> {item}
+                <div key={i} style={{ fontSize: 12, color: '#57534B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ color: '#0F7A55', fontWeight: 700 }}>✓</span> {item}
                 </div>
               ))}
             </div>
-            <button onClick={toggleRecruiterView} style={{ width: '100%', padding: '10px', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#f59e0b', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button onClick={toggleRecruiterView} style={{ width: '100%', padding: '10px', borderRadius: 10, background: '#2B50E8', border: '1px solid var(--brand)', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
               Turn off Recruiter View
             </button>
           </div>
@@ -1464,35 +1464,35 @@ export default function ResumeBuilderPage() {
       {/* MOBILE LAYOUT */}
       <div className="builder-mobile" style={{ flexDirection: 'column', minHeight: 'calc(100vh - 104px)' }}>
         {activeTab === 'edit' && (
-          <div style={{ padding: '16px 14px', background: '#0D1117', flex: 1 }}>
+          <div style={{ padding: '16px 14px', background: '#FBF8F1', flex: 1 }}>
             {renderFormSections(true)}
           </div>
         )}
         {activeTab === 'preview' && (
-          <div style={{ padding: 16, background: '#0f1520', flex: 1, overflowX: 'auto' }}>
+          <div style={{ padding: 16, background: '#FFFFFF', flex: 1, overflowX: 'auto' }}>
             {/* Mobile template switcher */}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: '#93BBFF', padding: '4px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.15)', border: '1px solid rgba(79,124,255,0.35)' }}>LSE</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#2B50E8', padding: '4px 12px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF' }}>LSE</span>
               {['IIM', 'DU', 'Startup', 'Finance'].map(n => (
-                <button key={n} onClick={() => setShowPopup(true)} style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', padding: '4px 10px', borderRadius: 100, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer', fontFamily: 'inherit' }}>🔒 {n}</button>
+                <button key={n} onClick={() => setShowPopup(true)} style={{ fontSize: 11, color: '#8A8478', padding: '4px 10px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'inherit' }}>🔒 {n}</button>
               ))}
             </div>
-            <div style={{ boxShadow: '0 4px 32px rgba(0,0,0,0.5)', borderRadius: 4, overflow: 'hidden', display: 'inline-block' }}>
+            <div style={{ boxShadow: '0 4px 32px rgba(18,18,18,0.1)', borderRadius: 4, overflow: 'hidden', display: 'inline-block' }}>
               <LivePreview f={formData} zoom={55} recruiterView={recruiterView} elementId="resume-print-target-mobile" />
             </div>
             {recruiterView && recruiterDone && (
-              <div style={{ marginTop: 20, background: '#111827', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 16, padding: '20px', fontFamily: "'DM Sans',sans-serif" }}>
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#fff', marginBottom: 4 }}>This is what they remembered.</div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 14 }}>Everything else was ignored.</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.65)', marginBottom: 8 }}>Make these 5 elements count:</div>
+              <div style={{ marginTop: 20, background: '#FFFFFF', border: '1px solid #F5C66B', borderRadius: 16, padding: '20px', fontFamily: "var(--body)" }}>
+                <div style={{ fontSize: 14, fontWeight: 800, color: '#121212', marginBottom: 4 }}>This is what they remembered.</div>
+                <div style={{ fontSize: 12, color: '#57534B', marginBottom: 14 }}>Everything else was ignored.</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#57534B', marginBottom: 8 }}>Make these 5 elements count:</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 16 }}>
                   {['Name — clear and prominent', 'Recent role — specific title', 'First bullet — your best one', 'CGPA — only if 7.5+', 'Skills — match the JD'].map((item, i) => (
-                    <div key={i} style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ color: '#10b981', fontWeight: 700 }}>✓</span> {item}
+                    <div key={i} style={{ fontSize: 12, color: '#57534B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ color: '#0F7A55', fontWeight: 700 }}>✓</span> {item}
                     </div>
                   ))}
                 </div>
-                <button onClick={toggleRecruiterView} style={{ width: '100%', padding: '10px', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#f59e0b', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+                <button onClick={toggleRecruiterView} style={{ width: '100%', padding: '10px', borderRadius: 10, background: '#2B50E8', border: '1px solid var(--brand)', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
                   Turn off Recruiter View
                 </button>
               </div>
@@ -1500,7 +1500,7 @@ export default function ResumeBuilderPage() {
           </div>
         )}
         {activeTab === 'edit' && (
-          <button onClick={() => setActiveTab('preview')} className="no-print" style={{ position: 'fixed', bottom: 24, right: 20, width: 50, height: 50, borderRadius: '50%', background: '#4F7CFF', border: 'none', fontSize: 20, cursor: 'pointer', boxShadow: '0 4px 16px rgba(79,124,255,0.45)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <button onClick={() => setActiveTab('preview')} className="no-print" style={{ position: 'fixed', bottom: 24, right: 20, width: 50, height: 50, borderRadius: '50%', background: '#2B50E8', border: 'none', fontSize: 20, cursor: 'pointer', boxShadow: '0 4px 16px rgba(18,18,18,0.1)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             📄
           </button>
         )}

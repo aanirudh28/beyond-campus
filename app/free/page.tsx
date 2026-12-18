@@ -3,30 +3,109 @@
 import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { NoiseOverlay } from '@/app/components/SiteChrome'
+import { BrandStyles, BrandNav, BrandFooter, Label, useReveal } from '@/app/components/brand'
+
+/*
+  /free: every free tool, ordered the way a job hunt actually runs (plan → resume → outreach →
+  organise → interview), so the page is a path, not a pile. Psychology used on purpose:
+  - endowed progress: "Found your toolkit" is already ticked, so nobody starts at zero
+  - goal gradient: tools you open are remembered (localStorage) and fill your progress card
+  - one strong colour, one primary action per block; the ₹299 pack is the only paid ask
+*/
+
+type Stage = 'plan' | 'resume' | 'outreach' | 'organise' | 'interview'
+type Tone = 'blue' | 'peach' | 'green' | 'lilac' | 'tint'
+type Tool = { id: string; stage: Stage; icon: string; name: string; desc: string; href: string; meta: string; access?: string; proof?: string; tone: Tone; pack?: boolean }
+
+const STAGES: { id: Stage; no: string; label: string; title: string; mark: string; sub: string }[] = [
+  { id: 'plan', no: '01', label: 'The plan', title: 'Know how off-campus', mark: 'actually works.', sub: 'Most students apply on portals and wait. Offers come from people. Start with the playbook.' },
+  { id: 'resume', no: '02', label: 'Resume', title: 'Get a resume that', mark: 'gets shortlisted.', sub: 'Recruiters skim for about six seconds. Make those six seconds count.' },
+  { id: 'outreach', no: '03', label: 'Outreach', title: 'Reach people,', mark: 'not portals.', sub: 'A short, specific message to the right person beats a hundred blind applications.' },
+  { id: 'organise', no: '04', label: 'Organise', title: 'Never lose', mark: 'a lead again.', sub: 'Most replies come after a follow-up. Track every application so none slips.' },
+  { id: 'interview', no: '05', label: 'Interview', title: 'Walk in', mark: 'prepared.', sub: 'Aptitude tests, Excel rounds and case interviews, practised before the day.' },
+]
+
+const TOOLS: Tool[] = [
+  { id: 'playbook', stage: 'plan', icon: '🧭', name: 'Off-Campus Playbook', tone: 'lilac', href: '/guides/how-to-get-an-off-campus-internship-in-india',
+    desc: 'How to find companies, where openings really show up, when to email or DM, how to follow up and turn a reply into an offer.', meta: 'Free · No sign-up', access: 'Plus guides on cold emails, consulting and Founder\'s Office roles' },
+  { id: 'roast', stage: 'resume', icon: '🔥', name: 'Resume Roast', tone: 'peach', href: '/resources/resume-roast',
+    desc: 'An honest score, a section-by-section breakdown, rewritten bullets and an ATS check. In about 30 seconds.', meta: 'AI · No sign-up', proof: '3,200+ resumes roasted' },
+  { id: 'builder', stage: 'resume', icon: '📝', name: 'Resume Builder', tone: 'blue', href: '/resources/resume-builder',
+    desc: 'Build a clean, ATS-friendly one-page resume section by section, then download it.', meta: 'Free' },
+  { id: 'templates', stage: 'resume', icon: '📄', name: 'Resume Templates', tone: 'tint', href: '/resources/resume-templates', pack: true,
+    desc: 'Six proven formats: LSE, IIM, DU, Startup, Finance and Marketing.', meta: 'ATS-friendly', access: '1 free · all 6 with the pack' },
+  { id: 'guide', stage: 'resume', icon: '📘', name: 'Resume Guide', tone: 'tint', href: '/resources/resume-guide', pack: true,
+    desc: 'Seven chapters on writing a resume for consulting, finance, Founder\'s Office and startup roles, with a 10-minute checklist.', meta: '7 chapters', access: '1 chapter free · all 7 with the pack' },
+  { id: 'cold-email', stage: 'outreach', icon: '✉️', name: 'Cold Email Pack', tone: 'blue', href: '/resources/cold-email-pack', pack: true,
+    desc: '50 templates for HRs, founders, alumni and domain roles, plus follow-ups and subject lines that get opened.', meta: '50 templates · 6 categories', access: '2 free · 4 with email · all 50 with the pack' },
+  { id: 'linkedin', stage: 'outreach', icon: '💬', name: 'LinkedIn DM Scripts', tone: 'tint', href: '/resources/linkedin-scripts', pack: true,
+    desc: '20 short messages that start real conversations with HRs, founders, alumni and hiring managers.', meta: '20 scripts', access: '4 free with your email · all 20 with the pack' },
+  { id: 'receipts', stage: 'outreach', icon: '📬', name: 'Email Tracker', tone: 'green', href: '/read-receipts',
+    desc: 'See the moment a recruiter opens your email, and how many times they come back to it. Works with Gmail.', meta: 'Free · No extension' },
+  { id: 'tracker', stage: 'organise', icon: '🎯', name: 'Job Tracker', tone: 'blue', href: '/job-tracker',
+    desc: 'Every application on one board, follow-up reminders so companies don\'t forget you, AI that drafts your emails, and streaks that keep you going.', meta: 'Free forever · Google sign-in' },
+  { id: 'aptitude', stage: 'interview', icon: '🧮', name: 'Aptitude Practice', tone: 'green', href: '/aptitude',
+    desc: 'Ten questions a day at your level, for the online tests most companies screen with.', meta: 'Free · Adapts to you' },
+  { id: 'excel', stage: 'interview', icon: '📊', name: 'Excel Interview Prep', tone: 'tint', href: '/resources/excel-interview-prep',
+    desc: '47 most-asked Excel questions for analyst, ops and finance roles. VLOOKUP, pivots, dashboards, shortcuts, with quiz mode.', meta: '47 questions · Cheat sheet' },
+  { id: 'toolkit', stage: 'interview', icon: '🛠️', name: 'Career Toolkit', tone: 'peach', href: '/resources/career-toolkit',
+    desc: 'Skill maps, project ideas and ready resume bullets for 15 roles. Know what to build before you apply.', meta: '15 roles · 50+ projects' },
+  { id: 'consulting', stage: 'interview', icon: '📚', name: 'Consulting Casebooks', tone: 'lilac', href: '/resources/consulting',
+    desc: 'Casebooks from IIM A, B, C and L, ISB and BITSoM, plus the SRCC guesstimate book.', meta: 'Direct download', proof: '3,200+ downloads' },
+]
+
+const PACK = [
+  'All 50 cold email templates',
+  'All 20 LinkedIn DM scripts',
+  'All 6 resume templates',
+  'The full 7-chapter resume guide',
+  'Personalised company target list',
+  'Job Tracker Pro: unlimited AI writing and full analytics',
+]
+
+const OPENED_KEY = 'bc_free_opened'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export default function FreePage() {
+  useReveal()
   const [payLoading, setPayLoading] = useState(false)
   const [paid, setPaid] = useState(false)
+  const [opened, setOpened] = useState<string[]>([])
+  const [email, setEmail] = useState('')
+  const [payErr, setPayErr] = useState('')
 
   useEffect(() => {
-    if (localStorage.getItem('resourcePackUnlocked') === 'true') {
-      setPaid(true)
-    }
+    // read saved state after mount (async, so SSR markup matches the first client render)
+    Promise.resolve().then(() => {
+      if (localStorage.getItem('resourcePackUnlocked') === 'true') setPaid(true)
+      try { setOpened(JSON.parse(localStorage.getItem(OPENED_KEY) || '[]')) } catch {}
+      setEmail(localStorage.getItem('userEmail') || '')
+    })
     if (!document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) {
       const script = document.createElement('script')
       script.src = 'https://checkout.razorpay.com/v1/checkout.js'
       script.async = true
       document.body.appendChild(script)
     }
-
     refreshResourceAccess().then(r => {
       if (!r) return
       setPaid(r.full)
+      const saved = localStorage.getItem('userEmail')
+      if (saved) setEmail(e => e || saved)
     })
   }, [])
 
+  const markOpened = (id: string) => {
+    if (opened.includes(id)) return
+    const next = [...opened, id]
+    setOpened(next)
+    try { localStorage.setItem(OPENED_KEY, JSON.stringify(next)) } catch {}
+  }
+
   const handleUnlockPack = async () => {
+    const e = email.trim()
+    if (!EMAIL_RE.test(e)) { setPayErr('Add your email first. It\'s how your access follows you to any device.'); return }
+    setPayErr('')
     setPayLoading(true)
     try {
       const res = await fetch('/api/create-order', {
@@ -41,517 +120,299 @@ export default function FreePage() {
         currency: 'INR',
         order_id: orderId,
         name: 'Beyond Campus',
-        description: 'Resource Pack — All 5 Resources',
-        theme: { color: '#4F7CFF' },
+        description: 'Resource Pack: everything unlocked',
+        prefill: { email: e },
+        theme: { color: '#2B50E8' },
         handler: async (response: { razorpay_payment_id: string }) => {
           await fetch('/api/save-resource-purchase', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: '', paymentId: response.razorpay_payment_id }),
-          })
+            body: JSON.stringify({ email: e, paymentId: response.razorpay_payment_id }),
+          }).catch(() => {})
           localStorage.setItem('resourcePackUnlocked', 'true')
+          localStorage.setItem('userEmail', e)
           setPaid(true)
         },
       }).open()
+    } catch {
+      setPayErr('Couldn\'t open the payment window. Check your connection and try again.')
     } finally {
       setPayLoading(false)
     }
   }
 
+  const stageDone = (s: Stage) => TOOLS.some(t => t.stage === s && opened.includes(t.id))
+  const doneStages = STAGES.filter(s => stageDone(s.id)).length
+  const steps = 1 + STAGES.length // "found your toolkit" is already done
+  const pct = Math.round(((1 + doneStages) / steps) * 100)
+  const nextStage = STAGES.find(s => !stageDone(s.id))
+
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: 'var(--sans)' }}>
-      <NoiseOverlay />
-      <style>{`
-        
-        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-        a{text-decoration:none;color:inherit}
+    <main className="bc fr">
+      <BrandStyles />
+      <style>{FR_CSS}</style>
 
-        .hero-card{
-          border-radius:24px;
-          padding:40px;
-          background:linear-gradient(135deg,rgba(79,124,255,0.07),rgba(123,97,255,0.07));
-          position:relative;
-        }
-        .hero-card::before{
-          content:'';
-          position:absolute;
-          inset:0;
-          border-radius:24px;
-          padding:1.5px;
-          background:linear-gradient(135deg,rgba(79,124,255,0.6),rgba(123,97,255,0.6));
-          -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-          -webkit-mask-composite:xor;
-          mask-composite:exclude;
-          pointer-events:none;
-        }
+      <BrandNav
+        links={[{ label: 'Placement Cohort', href: '/cohort' }, { label: 'Results', href: '/results' }, { label: 'Guides', href: '/guides' }]}
+        cta={paid
+          ? <Link href="/dashboard" className="bc-btn bc-btn-outline bc-btn-sm">My dashboard</Link>
+          : <a href="#pack" className="bc-btn bc-btn-primary bc-btn-sm">Unlock all · ₹299</a>}
+      />
 
-        .resource-card{
-          background:#111827;
-          border:1px solid rgba(255,255,255,0.07);
-          border-radius:20px;
-          padding:32px;
-          transition:border-color 0.2s,box-shadow 0.2s;
-        }
-        .resource-card:hover{
-          border-color:rgba(79,124,255,0.25);
-          box-shadow:0 12px 48px rgba(79,124,255,0.07);
-        }
-        .resource-card.dim{
-          opacity:0.45;
-        }
-
-        .unlock-btn{
-          display:inline-flex;align-items:center;justify-content:center;
-          padding:15px 32px;border-radius:12px;
-          background:linear-gradient(135deg,#4F7CFF,#7B61FF);
-          color:#fff;font-weight:700;font-size:15px;
-          font-family:var(--sans);border:none;cursor:pointer;
-          transition:opacity 0.2s,box-shadow 0.2s;
-          box-shadow:0 4px 24px rgba(79,124,255,0.35);
-        }
-        .unlock-btn:hover{opacity:0.9;box-shadow:0 6px 32px rgba(79,124,255,0.45)}
-        .unlock-btn:disabled{opacity:0.6;cursor:wait}
-
-        .unlock-btn-sm{
-          display:inline-flex;align-items:center;justify-content:center;
-          padding:13px 24px;border-radius:12px;
-          background:linear-gradient(135deg,#4F7CFF,#7B61FF);
-          color:#fff;font-weight:700;font-size:14px;
-          font-family:var(--sans);border:none;cursor:pointer;
-          transition:opacity 0.2s,box-shadow 0.2s;
-          box-shadow:0 4px 16px rgba(79,124,255,0.3);
-        }
-        .unlock-btn-sm:hover{opacity:0.9}
-        .unlock-btn-sm:disabled{opacity:0.6;cursor:wait}
-
-        .view-link{
-          display:inline-flex;align-items:center;
-          font-size:14px;font-weight:700;color:#93BBFF;
-          text-decoration:none;transition:opacity 0.2s;
-        }
-        .view-link:hover{opacity:0.75}
-
-        @media(max-width:640px){
-          .hero-card{padding:28px 22px}
-          .resource-card{padding:24px 18px}
-          .hero-bullets{flex-direction:column !important}
-        }
-      `}</style>
-
-      {/* TOP BAR */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <a href="/" style={{ fontFamily: 'var(--serif)', fontSize: 18, letterSpacing: -0.5 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
-        <a href="/" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          ← Back to home
-        </a>
-      </div>
-
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '48px 24px 100px' }}>
-
-        {/* ── RESOURCE PACK HERO CARD ── */}
-        <div className="hero-card" style={{ marginBottom: 52 }}>
-          {/* Badge */}
-          <div style={{ marginBottom: 18 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', padding: '5px 14px', borderRadius: 100, background: 'rgba(79,124,255,0.15)', border: '1px solid rgba(79,124,255,0.4)', color: '#93BBFF' }}>
-              BEST VALUE — ₹299
-            </span>
-          </div>
-
-          <h2 style={{ fontSize: 'clamp(22px,4vw,30px)', fontWeight: 800, letterSpacing: -0.75, marginBottom: 12, lineHeight: 1.2 }}>
-            Resource Pack — Unlock Everything
-          </h2>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.55)', lineHeight: 1.8, marginBottom: 28, maxWidth: 600 }}>
-            Everything for ₹299 — Cold Email Pack (50 templates), LinkedIn Scripts (20 DMs), Personalized Company Target List, Resume Template, the Off-Campus Playbook, plus <strong style={{ color: 'white' }}>Job Tracker Pro</strong> (unlimited applications, unlimited AI outreach writing, full analytics).
+      {/* HERO */}
+      <section className="bc-wrap fr-hero">
+        <div>
+          <Label live>Free toolkit · {TOOLS.length} tools · no catch</Label>
+          <h1 className="bc-h1 fr-h1">Everything you need to get hired. <span className="bc-mark">Free.</span></h1>
+          <p className="bc-lead">
+            No placement cell behind you? That&apos;s not a verdict, it&apos;s a starting point. These are the same tools our cohort students use to land off-campus offers, laid out in the order you&apos;ll need them.
           </p>
-
-          {/* Feature bullets */}
-          <div className="hero-bullets" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 24px', marginBottom: 32 }}>
-            {[
-              'All 50 cold email templates',
-              'All 20 LinkedIn DM scripts',
-              'Personalized Company Target List — built for you',
-              'Resume template + playbook',
-              'Job Tracker Pro — unlimited AI + analytics',
-            ].map(bullet => (
-              <div key={bullet} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>
-                <span style={{ width: 18, height: 18, borderRadius: '50%', background: 'rgba(79,124,255,0.2)', border: '1px solid rgba(79,124,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#93BBFF', flexShrink: 0 }}>✓</span>
-                {bullet}
-              </div>
-            ))}
+          <div className="bc-cta-row">
+            <a href={`#${nextStage?.id || 'plan'}`} className="bc-btn bc-btn-primary bc-btn-lg">{doneStages ? 'Continue where you left off ↓' : 'Start with step 1 ↓'}</a>
+            {!paid && <a href="#pack" className="bc-btn bc-btn-outline bc-btn-lg">See the ₹299 pack</a>}
           </div>
-
-          {/* CTA */}
-          {paid ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '14px 24px', borderRadius: 12, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7', fontWeight: 700, fontSize: 15 }}>
-              <span style={{ fontSize: 18 }}>✓</span>
-              Resource Pack Unlocked
-            </div>
-          ) : (
-            <button className="unlock-btn" onClick={handleUnlockPack} disabled={payLoading}>
-              {payLoading ? 'Processing...' : 'Unlock Everything — ₹299'}
-            </button>
-          )}
+          <div className="fr-proof">
+            <span><b>3,200+</b> resumes roasted</span>
+            <span><b>50</b> cold email templates</span>
+            <span><b>47</b> Excel questions</span>
+          </div>
         </div>
 
-        {/* ── SECTION TITLE ── */}
-        <h2 style={{ fontSize: 'clamp(20px,3vw,26px)', fontWeight: 800, letterSpacing: -0.5, marginBottom: 24 }}>
-          Free Resources
-        </h2>
+        <aside className="fr-progress" aria-label="Your toolkit progress">
+          <div className="fr-prog-top">
+            <span className="fr-k">Your job hunt kit</span>
+            <span className={`fr-pill${pct === 100 ? ' done' : ''}`}>{pct === 100 ? 'Complete ✓' : `${pct}% set up`}</span>
+          </div>
+          <div className="fr-bar"><span style={{ width: `${pct}%` }} /></div>
+          <ol className="fr-steps">
+            <li className="done"><span className="fr-dot">✓</span><div><b>Found your toolkit</b><small>You&apos;re already ahead of most of your batch.</small></div></li>
+            {STAGES.map(s => {
+              const done = stageDone(s.id)
+              const isNext = !done && s.id === nextStage?.id
+              return (
+                <li key={s.id} className={done ? 'done' : isNext ? 'next' : ''}>
+                  <span className="fr-dot">{done ? '✓' : Number(s.no)}</span>
+                  <div>
+                    <a href={`#${s.id}`}><b>{s.label}</b></a>
+                    <small>{done ? 'Started. Nice.' : isNext ? 'Up next' : `${TOOLS.filter(t => t.stage === s.id).length} tool${TOOLS.filter(t => t.stage === s.id).length > 1 ? 's' : ''}`}</small>
+                  </div>
+                  {isNext && <a href={`#${s.id}`} className="fr-go" aria-label={`Go to ${s.label}`}>→</a>}
+                </li>
+              )
+            })}
+          </ol>
+          <p className="fr-note">Open a tool and it ticks off here. Saved on this device.</p>
+        </aside>
+      </section>
 
-        {/* ── RESOURCE CARDS ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-          {/* Card: Job Tracker — NEW */}
-          <div className="resource-card" style={{ borderColor: 'rgba(79,124,255,0.25)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)', border: '1px solid rgba(79,124,255,0.4)', color: 'white' }}>
-                  NEW 🎯
-                </span>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: 'rgba(255,255,255,0.3)' }}>AI-powered · Free</span>
+      {/* STAGES */}
+      {STAGES.map((s, si) => (
+        <section key={s.id} id={s.id} className={`fr-stage${si % 2 ? ' bc-section-tint' : ''}`}>
+          <div className="bc-wrap">
+            <div className="fr-stage-head" data-reveal>
+              <Label>{s.no} · {s.label}</Label>
+              <h2 className="bc-h2 fr-h2">{s.title} <span className="bc-mark">{s.mark}</span></h2>
+              <p className="bc-body">{s.sub}</p>
             </div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 8 }}>🎯 Job Application Tracker</div>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, marginBottom: 16 }}>
-              Stop tracking applications in your Notes app. A kanban board for every application, follow-up reminders so companies never forget you, AI that writes your cold emails &amp; follow-ups, and streaks to keep you applying.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-              {['Kanban Board', 'Follow-up Reminders', 'AI Email Writer', 'Streaks'].map(tag => (
-                <span key={tag} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontWeight: 600 }}>{tag}</span>
-              ))}
-            </div>
-            <a href="/job-tracker" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 0', borderRadius: 12, background: 'linear-gradient(135deg,rgba(79,124,255,0.2),rgba(123,97,255,0.15))', border: '1.5px solid rgba(79,124,255,0.4)', color: '#93BBFF', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              Start Tracking Free →
-            </a>
-            <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
-              Free forever · Sign in with Google · 30-second setup
+            <div className={`fr-grid n${TOOLS.filter(t => t.stage === s.id).length}`}>
+              {TOOLS.filter(t => t.stage === s.id).map(t => {
+                const isOpened = opened.includes(t.id)
+                return (
+                  <Link key={t.id} href={t.href} className={`fr-tool tone-${t.tone}`} onClick={() => markOpened(t.id)} data-reveal>
+                    <div className="fr-tool-top">
+                      <span className="fr-ic" aria-hidden>{t.icon}</span>
+                      <div className="fr-tags">
+                        {t.pack && paid ? <span className="bc-chip bc-chip-green">Unlocked ✓</span> : <span className="bc-chip bc-chip-blue">Free</span>}
+                        {isOpened && <span className="fr-opened">Opened ✓</span>}
+                      </div>
+                    </div>
+                    <h3 className="fr-tool-h">{t.name}</h3>
+                    <p className="fr-tool-p">{t.desc}</p>
+                    <div className="fr-tool-foot">
+                      <div>
+                        <div className="fr-meta">{t.meta}{t.proof && <> · <b>{t.proof}</b></>}</div>
+                        {t.access && !(t.pack && paid) && <div className="fr-access">{t.access}</div>}
+                      </div>
+                      <span className="fr-arrow" aria-hidden>→</span>
+                    </div>
+                  </Link>
+                )
+              })}
             </div>
           </div>
+        </section>
+      ))}
 
-          {/* Card 0: Resume Roast — NEW */}
-          <div className="resource-card" style={{ borderColor: 'rgba(239,68,68,0.2)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#f87171' }}>
-                  NEW 🔥
-                </span>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: 'rgba(255,255,255,0.3)' }}>AI-powered · Free</span>
+      {/* PACK */}
+      <section id="pack" className="fr-pack-sec">
+        <div className="bc-wrap">
+          <div className="fr-pack" data-reveal>
+            <div>
+              <Label><span style={{ color: 'rgba(255,255,255,.75)' }}>The resource pack · one-time ₹299</span></Label>
+              <h2 className="fr-pack-h">The free tools get you started. <span>The pack gets you everything.</span></h2>
+              <p className="fr-pack-p">One payment, no subscription. Unlocks every template, script and chapter above, plus Job Tracker Pro.</p>
+              {paid ? (
+                <div className="fr-paid"><span>✓</span><div><b>You own the pack.</b><small>Everything above is unlocked. Sign in with the same email on any device.</small></div></div>
+              ) : (
+                <div className="fr-buy">
+                  <label htmlFor="fr-email" className="fr-buy-l">Your email, so access follows you to any device</label>
+                  <div className="fr-buy-row">
+                    <input id="fr-email" type="email" inputMode="email" autoComplete="email" placeholder="you@gmail.com" value={email}
+                      onChange={e => { setEmail(e.target.value); setPayErr('') }} />
+                    <button className="bc-btn bc-btn-white bc-btn-lg" onClick={handleUnlockPack} disabled={payLoading}>
+                      {payLoading ? 'Opening…' : 'Unlock everything · ₹299'}
+                    </button>
+                  </div>
+                  {payErr && <p className="fr-err" role="alert">{payErr}</p>}
+                  <p className="fr-fine">Instant access · Secure payment by Razorpay · Already bought? Just sign in with that email.</p>
+                </div>
+              )}
             </div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 8 }}>🔥 Resume Roast</div>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, marginBottom: 16 }}>
-              Upload your resume and get a brutally honest score, section breakdown, rewritten bullets, and ATS analysis. 3,200+ resumes roasted.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-              {['AI-Powered', 'Instant', 'Free'].map(tag => (
-                <span key={tag} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171', fontWeight: 600 }}>{tag}</span>
-              ))}
-            </div>
-            <a href="/resources/resume-roast" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 0', borderRadius: 12, background: 'linear-gradient(135deg,rgba(239,68,68,0.2),rgba(220,38,38,0.15))', border: '1.5px solid rgba(239,68,68,0.4)', color: '#f87171', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              Roast My Resume →
-            </a>
-            <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
-              Completely free · No sign-up · Results in 30 seconds
-            </div>
+            <ul className="fr-pack-list">
+              {PACK.map(p => <li key={p}><span>✓</span>{p}</li>)}
+            </ul>
           </div>
+        </div>
+      </section>
 
-          {/* Card 0b: Email Tracker — completely free */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                  FREE
-                </span>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: 'rgba(255,255,255,0.3)' }}>No extension needed</span>
-            </div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 8 }}>📬 Email Tracker</div>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, marginBottom: 16 }}>
-              Know the exact moment a recruiter opens your cold email or job application, and how many times they came back to it. Compose here, paste into Gmail, send as normal.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-              {['Open Alerts', 'Open Counts', 'No Extension', 'Works with Gmail'].map(tag => (
-                <span key={tag} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontWeight: 600 }}>{tag}</span>
-              ))}
-            </div>
-            <a href="/read-receipts" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 0', borderRadius: 12, background: 'linear-gradient(135deg,rgba(79,124,255,0.2),rgba(123,97,255,0.15))', border: '1.5px solid rgba(79,124,255,0.4)', color: '#93BBFF', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              Track My Emails →
-            </a>
-            <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
-              Completely free · No sign-up · Unlimited emails
-            </div>
+      {/* NEXT STEP */}
+      <section className="bc-section bc-section-tint">
+        <div className="bc-wrap fr-human">
+          <div data-reveal>
+            <Label>When tools aren&apos;t enough</Label>
+            <h2 className="bc-h2">Want someone to <span className="bc-mark">run this with you?</span></h2>
+            <p className="bc-body" style={{ marginTop: 16 }}>Tools give you the how. A mentor gives you the who: which companies, which people, and what to say to them. Every week, until you&apos;re placed.</p>
           </div>
-
-          {/* Card 0c: Excel Interview Prep — completely free */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                  FREE
-                </span>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: 'rgba(255,255,255,0.3)' }}>No sign-up required</span>
-            </div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 8 }}>📊 Excel Interview Prep</div>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, marginBottom: 16 }}>
-              47 most-asked Excel questions for analyst, ops, and finance roles — VLOOKUP, Pivot Tables, dashboards, sorting, shortcuts, and more. With quiz mode and a formula cheat sheet.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-              {['47 Questions', '8 Categories', 'Quiz Mode', 'Cheat Sheet'].map(tag => (
-                <span key={tag} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontWeight: 600 }}>{tag}</span>
-              ))}
-            </div>
-            <a href="/resources/excel-interview-prep" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 0', borderRadius: 12, background: 'linear-gradient(135deg,rgba(79,124,255,0.2),rgba(123,97,255,0.15))', border: '1.5px solid rgba(79,124,255,0.4)', color: '#93BBFF', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              Start Prep →
-            </a>
-            <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
-              Completely free · No sign-up · Quiz yourself
-            </div>
-          </div>
-
-          {/* Card 0b: Career Toolkit — completely free */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                  FREE
-                </span>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: 'rgba(255,255,255,0.3)' }}>No sign-up required</span>
-            </div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'white', marginBottom: 8 }}>🛠️ Career Toolkit</div>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, marginBottom: 16 }}>
-              Skill maps, project playbooks, and resume bullets for 15 roles. Know exactly what to build before you apply.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-              {['15 Roles', '50+ Projects', 'Resume Bullets'].map(tag => (
-                <span key={tag} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontWeight: 600 }}>{tag}</span>
-              ))}
-            </div>
-            <a href="/resources/career-toolkit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 0', borderRadius: 12, background: 'linear-gradient(135deg,rgba(79,124,255,0.2),rgba(123,97,255,0.15))', border: '1.5px solid rgba(79,124,255,0.4)', color: '#93BBFF', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              Explore Toolkit →
-            </a>
-            <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
-              Completely free · No sign-up · All roles accessible
-            </div>
-          </div>
-
-          {/* Card 1: Cold Email Pack */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF' }}>
-                  Free
-                </span>
-                {paid && (
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                    Unlocked ✓
-                  </span>
-                )}
-              </div>
-              <a href="/resources/cold-email-pack" className="view-link">View Templates →</a>
-            </div>
-
-            <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, marginBottom: 8 }}>Cold Email Pack</h3>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, marginBottom: 16 }}>
-              50 email templates across 7 categories — HR &amp; Talent Acquisition, Founders, Alumni, Domain Specific, Follow-Ups, and Subject Lines.
-            </p>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-              {[
-                { label: '50 Templates', color: '#93BBFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-                { label: '7 Categories', color: '#fcd34d', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
-              ].map(s => (
-                <span key={s.label} style={{ padding: '5px 14px', borderRadius: 100, background: s.bg, border: `1px solid ${s.border}`, color: s.color, fontSize: 12, fontWeight: 700 }}>
-                  {s.label}
-                </span>
-              ))}
-            </div>
-
-            <a href="/resources/cold-email-pack" className="view-link" style={{ fontSize: 15 }}>
-              View Templates →
-            </a>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 10, fontWeight: 500 }}>
-              2 free &bull; 4 with email &bull; 50 with Resource Pack
-            </p>
-          </div>
-
-          {/* Card 2: LinkedIn DM Scripts */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF' }}>
-                  Free
-                </span>
-                {paid && (
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                    Unlocked ✓
-                  </span>
-                )}
-              </div>
-              <a href="/resources/linkedin-scripts" className="view-link">View Scripts →</a>
-            </div>
-
-            <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, marginBottom: 8 }}>LinkedIn DM Scripts</h3>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, marginBottom: 16 }}>
-              20 message templates to start conversations with HRs, founders, alumni, and hiring managers — short, direct, and effective.
-            </p>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-              <span style={{ padding: '5px 14px', borderRadius: 100, background: 'rgba(14,165,233,0.1)', border: '1px solid rgba(14,165,233,0.25)', color: '#7dd3fc', fontSize: 12, fontWeight: 700 }}>
-                20 Scripts
-              </span>
-            </div>
-
-            <a href="/resources/linkedin-scripts" className="view-link" style={{ fontSize: 15 }}>
-              View Scripts →
-            </a>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 10, fontWeight: 500 }}>
-              2 free &bull; 4 with email &bull; 20 with Resource Pack
-            </p>
-          </div>
-
-          {/* Card 3: Consulting Resources */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                FREE
-              </span>
-              <a href="/resources/consulting" className="view-link">Browse Resources →</a>
-            </div>
-
-            <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, marginBottom: 8 }}>Consulting Resources</h3>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, marginBottom: 16 }}>
-              Casebooks from IIM-A, IIM-B, IIM-C, IIM-L, ISB, BITSoM + SRCC Guestimate Book. Free downloads, no sign-up.
-            </p>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-              {['8 Casebooks · Guestimates · Free'].map(s => (
-                <span key={s} style={{ padding: '5px 14px', borderRadius: 100, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', color: '#6ee7b7', fontSize: 12, fontWeight: 700 }}>
-                  {s}
-                </span>
-              ))}
-            </div>
-
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginBottom: 18, fontWeight: 500 }}>↓ 3,200+ downloads</div>
-
-            <a href="/resources/consulting" className="view-link" style={{ fontSize: 15 }}>
-              Browse &amp; Download →
-            </a>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 10, fontWeight: 500 }}>
-              No email required · Direct download
-            </p>
-          </div>
-
-          {/* Card 4: Resume Guide — Active */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF' }}>
-                Free
-              </span>
-              {paid && <span style={{ fontSize: 12, fontWeight: 700, color: '#10b981' }}>Unlocked ✓</span>}
-            </div>
-
-            <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, marginBottom: 8 }}>Resume Guide</h3>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, marginBottom: 16 }}>
-              A complete chapter-by-chapter guide to building a resume that gets shortlisted for consulting, finance, Founder&apos;s Office, and startup roles.
-            </p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-              {['7 Chapters', 'Domain Tips', '10-Min Checklist'].map(s => (
-                <span key={s} style={{ padding: '5px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontSize: 12, fontWeight: 700 }}>{s}</span>
-              ))}
-            </div>
-            <a href="/resources/resume-guide" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 0', borderRadius: 12, border: '1.5px solid rgba(79,124,255,0.35)', background: 'rgba(79,124,255,0.08)', color: '#93BBFF', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              Read the Guide →
-            </a>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', marginTop: 10, textAlign: 'center' }}>2 chapters free · 2 more with email · all 7 with Resource Pack</div>
-          </div>
-
-          {/* Card 5: Resume Templates */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF' }}>
-                  Free
-                </span>
-                {paid && (
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7' }}>
-                    Unlocked ✓
-                  </span>
-                )}
-              </div>
-              <a href="/resources/resume-templates" className="view-link">View Templates →</a>
-            </div>
-
-            <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, marginBottom: 8 }}>Resume Templates</h3>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, marginBottom: 16 }}>
-              6 resume formats — LSE, IIM, DU, Startup, Finance, and Marketing. One free, rest with Resource Pack.
-            </p>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-              {[
-                { label: '6 Templates', color: '#93BBFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-                { label: 'ATS-Optimized', color: '#fcd34d', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
-              ].map(s => (
-                <span key={s.label} style={{ padding: '5px 14px', borderRadius: 100, background: s.bg, border: `1px solid ${s.border}`, color: s.color, fontSize: 12, fontWeight: 700 }}>
-                  {s.label}
-                </span>
-              ))}
-            </div>
-
-            <a href="/resources/resume-templates" className="view-link" style={{ fontSize: 15 }}>
-              View Templates →
-            </a>
-            <div style={{ marginTop: 12 }}>
-              <a href="/resources/resume-builder" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)', display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', transition: 'color 0.15s' }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#93BBFF')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.4)')}
-              >
-                Try the Free Resume Builder →
-              </a>
-            </div>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 10, fontWeight: 500 }}>
-              1 free &bull; all 6 with Resource Pack
-            </p>
-          </div>
-
-          {/* Card 6: Off-Campus Playbook + Career Guides */}
-          <div className="resource-card">
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 100, background: 'rgba(167,139,250,0.1)', border: '1px solid rgba(167,139,250,0.3)', color: '#c4b5fd' }}>
-                100% Free
-              </span>
-              <Link href="/guides" className="view-link">Browse Guides →</Link>
-            </div>
-
-            <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, marginBottom: 8 }}>Off-Campus Playbook</h3>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, marginBottom: 16 }}>
-              The full strategy guide: how to find companies, where openings actually show up, when to email vs DM, how to handle follow-ups, and how to convert a reply into an offer.
-            </p>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-              {[
-                { label: '4 Deep Guides', color: '#c4b5fd', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.25)' },
-                { label: 'No Sign-Up', color: '#6ee7b7', bg: 'rgba(16,185,129,0.1)', border: 'rgba(16,185,129,0.25)' },
-              ].map(s => (
-                <span key={s.label} style={{ padding: '5px 14px', borderRadius: 100, background: s.bg, border: `1px solid ${s.border}`, color: s.color, fontSize: 12, fontWeight: 700 }}>
-                  {s.label}
-                </span>
-              ))}
-            </div>
-
-            <Link href="/guides/how-to-get-an-off-campus-internship-in-india" className="view-link" style={{ fontSize: 15 }}>
-              Read the Playbook →
+          <div className="fr-human-cards" data-reveal>
+            <Link href="/cohort" className="fr-hc fr-hc-ink">
+              <span className="fr-k">Placement Cohort</span>
+              <b>1:1 mentor until you&apos;re placed</b>
+              <span className="fr-hc-cta">See the cohort →</span>
             </Link>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 10, fontWeight: 500 }}>
-              Plus: cold email method &bull; consulting without an IIM &bull; Founder&apos;s Office roles
-            </p>
+            <Link href="/book" className="fr-hc">
+              <span className="fr-k">Strategy session · ₹549</span>
+              <b>One call. A clear plan for your next 30 days.</b>
+              <span className="fr-hc-cta">Book a session →</span>
+            </Link>
           </div>
-
         </div>
-      </div>
+      </section>
+
+      <BrandFooter />
+
+      {!paid && (
+        <div className="bc-mbar">
+          <a href="#pack" className="bc-btn bc-btn-primary" style={{ flex: 1 }}>Unlock everything · ₹299</a>
+        </div>
+      )}
     </main>
   )
 }
+
+const FR_CSS = `
+  .fr-hero { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr); gap:56px; align-items:center; padding-top:56px; padding-bottom:88px; }
+  .fr-hero > * { min-width:0; }
+  .fr-h1 { font-size:clamp(46px, 6.6vw, 88px); }
+  .fr-proof { display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:30px; font-size:14.5px; color:var(--ink2); }
+  .fr-proof b { color:var(--ink); font-family:var(--display); font-size:17px; }
+  @media (max-width:900px) { .fr-hero { grid-template-columns:1fr; gap:40px; padding-top:36px; padding-bottom:64px; } }
+
+  .fr-k { font-family:var(--mono); font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink2); }
+  .fr-progress { background:#fff; border:1.5px solid var(--ink); border-radius:24px; padding:24px; box-shadow:6px 6px 0 var(--ink); }
+  .fr-prog-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  .fr-pill { font-size:12.5px; font-weight:700; padding:4px 11px; border-radius:100px; background:var(--brand-soft); color:var(--brand-dark); white-space:nowrap; }
+  .fr-pill.done { background:var(--green-soft); color:var(--green); }
+  .fr-bar { height:8px; border-radius:100px; background:var(--tint); overflow:hidden; margin-bottom:18px; }
+  .fr-bar span { display:block; height:100%; border-radius:100px; background:var(--brand); transition:width .6s cubic-bezier(.2,.8,.2,1); }
+  .fr-steps { list-style:none; display:flex; flex-direction:column; }
+  .fr-steps li { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px dashed var(--line); }
+  .fr-steps li:first-child { border-top:none; }
+  .fr-steps li > div { flex:1; min-width:0; }
+  .fr-steps b { display:block; font-size:15px; }
+  .fr-steps small { display:block; font-size:13px; color:var(--ink2); margin-top:1px; }
+  .fr-steps a:hover b { color:var(--brand); }
+  .fr-dot { width:28px; height:28px; border-radius:50%; border:1.5px solid var(--ink); display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; flex-shrink:0; background:#fff; }
+  .fr-steps li.done .fr-dot { background:var(--green); border-color:var(--green); color:#fff; animation:fr-pop .4s ease; }
+  .fr-steps li.done b { color:var(--ink2); }
+  .fr-steps li.next .fr-dot { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .fr-go { width:32px; height:32px; border-radius:50%; background:var(--ink); color:#fff !important; display:inline-flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0; }
+  .fr-note { font-size:12.5px; color:var(--ink2); margin-top:12px; }
+  @keyframes fr-pop { 0% { transform:scale(.6) } 60% { transform:scale(1.15) } 100% { transform:scale(1) } }
+
+  .fr-stage { padding:88px 0; scroll-margin-top:60px; }
+  @media (max-width:640px) { .fr-stage { padding:60px 0; } }
+  .fr-stage-head { margin-bottom:36px; }
+  .fr-h2 { font-size:clamp(34px, 4.6vw, 58px); margin-bottom:14px; }
+  .fr-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
+  @media (max-width:520px) { .fr-grid { grid-template-columns:1fr; } }
+  @media (min-width:1100px) { .fr-grid.n4 { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+  @media (min-width:760px) {
+    .fr-grid.n1 { grid-template-columns:1fr; }
+    .fr-grid.n1 .fr-tool { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(220px,.55fr); grid-template-rows:auto 1fr; column-gap:28px; padding:30px; }
+    .fr-grid.n1 .fr-tool-top { grid-row:1 / 3; flex-direction:column; align-items:flex-start; margin:0; }
+    .fr-grid.n1 .fr-ic { width:72px; height:72px; font-size:36px; border-radius:20px; }
+    .fr-grid.n1 .fr-tool-h { font-size:30px; align-self:end; }
+    .fr-grid.n1 .fr-tool-p { grid-column:2; font-size:16px; max-width:560px; }
+    .fr-grid.n1 .fr-tool-foot { grid-column:3; grid-row:1 / 3; flex-direction:column; align-items:flex-start; justify-content:center; margin:0; padding:0 0 0 28px; border-top:none; border-left:1px dashed var(--line); }
+    .fr-grid.n1 .fr-tags { justify-content:flex-start; }
+  }
+
+  .fr-tool { display:flex; flex-direction:column; background:#fff; border:1.5px solid var(--line); border-radius:24px; padding:24px; transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .fr-tool:hover { transform:translate(-2px,-2px); border-color:var(--ink); box-shadow:5px 5px 0 var(--ink); }
+  .fr-tool:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+  .fr-tool-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:18px; }
+  .fr-ic { width:52px; height:52px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; font-size:26px; background:var(--tint); }
+  .tone-blue .fr-ic { background:var(--brand-soft); } .tone-peach .fr-ic { background:var(--peach); }
+  .tone-green .fr-ic { background:var(--green-soft); } .tone-lilac .fr-ic { background:var(--lilac); }
+  .fr-tags { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+  .fr-opened { font-size:12px; font-weight:700; color:var(--green); padding:4px 0; }
+  .fr-tool-h { font-family:var(--display); font-weight:800; font-size:24px; letter-spacing:-0.03em; line-height:1.1; margin-bottom:8px; }
+  .fr-tool-p { font-size:15px; line-height:1.6; color:var(--ink2); flex:1; }
+  .fr-tool-foot { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:20px; padding-top:16px; border-top:1px dashed var(--line); }
+  .fr-meta { font-size:13px; font-weight:600; color:var(--ink); }
+  .fr-meta b { color:var(--green); }
+  .fr-access { font-size:12.5px; color:var(--ink2); margin-top:3px; }
+  .fr-arrow { width:40px; height:40px; border-radius:50%; background:var(--ink); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0; transition:background .15s, transform .15s; }
+  .fr-tool:hover .fr-arrow { background:var(--brand); transform:translateX(3px); }
+
+  .fr-pack-sec { padding:24px 0 96px; scroll-margin-top:60px; }
+  .fr-pack { background:var(--brand); color:#fff; border-radius:32px; padding:clamp(28px, 5vw, 56px); display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:44px; align-items:center; }
+  .fr-pack > * { min-width:0; }
+  @media (max-width:900px) { .fr-pack { grid-template-columns:1fr; gap:28px; } }
+  .fr-pack .bc-label { color:rgba(255,255,255,.75); }
+  .fr-pack-h { font-family:var(--display); font-weight:800; font-size:clamp(32px, 4.4vw, 54px); line-height:1; letter-spacing:-0.045em; }
+  .fr-pack-h span { color:var(--mark); }
+  .fr-pack-p { font-size:17px; line-height:1.6; opacity:.88; margin-top:16px; max-width:520px; }
+  .fr-buy { margin-top:26px; }
+  .fr-buy-l { display:block; font-size:13.5px; font-weight:600; opacity:.85; margin-bottom:8px; }
+  .fr-buy-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .fr-buy-row input { flex:1 1 220px; min-width:0; padding:15px 18px; border-radius:100px; border:1.5px solid rgba(255,255,255,.5); background:rgba(255,255,255,.12); color:#fff; font:inherit; font-size:16px; outline:none; }
+  .fr-buy-row input::placeholder { color:rgba(255,255,255,.6); }
+  .fr-buy-row input:focus { border-color:#fff; background:rgba(255,255,255,.18); }
+  .fr-buy-row .bc-btn:disabled { opacity:.7; cursor:wait; }
+  @media (max-width:520px) { .fr-buy-row .bc-btn { width:100%; } }
+  .fr-err { margin-top:10px; font-size:14px; font-weight:600; background:#fff; color:#B42318; padding:8px 14px; border-radius:12px; display:inline-block; }
+  .fr-fine { font-size:13px; opacity:.75; margin-top:12px; }
+  .fr-paid { display:flex; gap:14px; align-items:center; margin-top:26px; background:#fff; color:var(--ink); border-radius:20px; padding:16px 18px; }
+  .fr-paid > span { width:40px; height:40px; border-radius:50%; background:var(--green); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0; }
+  .fr-paid small { display:block; color:var(--ink2); font-size:13.5px; margin-top:2px; }
+  .fr-pack-list { list-style:none; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22); border-radius:24px; padding:10px 22px; }
+  .fr-pack-list li { display:flex; gap:12px; align-items:center; padding:13px 0; font-weight:600; font-size:15.5px; border-top:1px solid rgba(255,255,255,.16); }
+  .fr-pack-list li:first-child { border-top:none; }
+  .fr-pack-list li span { width:24px; height:24px; border-radius:50%; background:#fff; color:var(--brand); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; }
+
+  .fr-human { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:48px; align-items:center; }
+  .fr-human > * { min-width:0; }
+  @media (max-width:900px) { .fr-human { grid-template-columns:1fr; gap:28px; } }
+  .fr-human-cards { display:grid; gap:14px; }
+  .fr-hc { display:flex; flex-direction:column; gap:8px; background:#fff; border:1.5px solid var(--line); border-radius:24px; padding:22px 24px; transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .fr-hc b { font-family:var(--display); font-size:22px; letter-spacing:-0.02em; line-height:1.15; }
+  .fr-hc:hover { transform:translate(-2px,-2px); border-color:var(--ink); box-shadow:5px 5px 0 var(--ink); }
+  .bc .fr-hc-ink { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .fr-hc-ink .fr-k { color:rgba(255,255,255,.6); }
+  .fr-hc-ink:hover { box-shadow:5px 5px 0 var(--brand); border-color:var(--ink); }
+  .fr-hc-cta { font-weight:700; font-size:14.5px; color:var(--brand); margin-top:4px; }
+  .fr-hc-ink .fr-hc-cta { color:var(--mark); }
+
+  @media (prefers-reduced-motion:reduce) { .fr-tool, .fr-hc, .fr-arrow, .fr-bar span { transition:none; } .fr-steps li.done .fr-dot { animation:none; } }
+`

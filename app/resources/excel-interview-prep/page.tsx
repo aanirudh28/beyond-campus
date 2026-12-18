@@ -1,5 +1,6 @@
 'use client'
 
+import { BrandStyles } from '@/app/components/brand'
 import { useState, useEffect, useCallback } from 'react'
 
 // ──────────────────────── TYPES ────────────────────────
@@ -493,21 +494,21 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 const DIFF_STYLE: Record<Difficulty, { bg: string; border: string; color: string }> = {
-  Basic:        { bg: 'rgba(16,185,129,0.12)',  border: 'rgba(16,185,129,0.35)',  color: '#34d399' },
-  Intermediate: { bg: 'rgba(245,158,11,0.12)',  border: 'rgba(245,158,11,0.4)',   color: '#fbbf24' },
-  Advanced:     { bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.35)',   color: '#f87171' },
+  Basic:        { bg: '#DDF3E6',  border: '#9FD9BC',  color: '#0F7A55' },
+  Intermediate: { bg: '#FEF3C7',  border: '#F5C66B',   color: '#B45309' },
+  Advanced:     { bg: '#FDECEC',   border: '#F2A3A3',   color: '#B42318' },
 }
 
 // Left-border accent colour per category
 const CAT_COLOR: Record<string, string> = {
-  'Excel Basics':           '#10b981',
-  'Lookup & Reference':     '#3b82f6',
-  'IF & Logic':             '#a78bfa',
-  'Text Functions':         '#22d3ee',
-  'Date & Numbers':         '#f59e0b',
-  'Pivot Tables':           '#f472b6',
-  'Shortcuts & Productivity': '#fb923c',
-  'Data Cleaning':          '#84cc16',
+  'Excel Basics':           '#0F7A55',
+  'Lookup & Reference':     '#2B50E8',
+  'IF & Logic':             '#1D3AB5',
+  'Text Functions':         '#2B50E8',
+  'Date & Numbers':         '#F59E0B',
+  'Pivot Tables':           '#F97316',
+  'Shortcuts & Productivity': '#F97316',
+  'Data Cleaning':          '#0F7A55',
 }
 
 const CAT_SHORT: Record<string, string> = {
@@ -578,63 +579,63 @@ export default function ExcelInterviewPrep() {
   const currentQ = quizQuestions[quizIndex]
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&family=JetBrains+Mono:wght@400;500&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         a{text-decoration:none;color:inherit}
 
         /* ── Hero gradient backdrop ── */
         .hero-wrap{
           background:
-            radial-gradient(ellipse 80% 40% at 10% 0%, rgba(16,185,129,0.09) 0%, transparent 70%),
-            radial-gradient(ellipse 60% 50% at 90% 10%, rgba(79,124,255,0.06) 0%, transparent 60%);
+            radial-gradient(ellipse 80% 40% at 10% 0%, var(--green-soft) 0%, transparent 70%),
+            radial-gradient(ellipse 60% 50% at 90% 10%, var(--brand-soft) 0%, transparent 60%);
         }
 
         /* ── Stat pills ── */
         .stat-pill{
           display:inline-flex;align-items:center;gap:6px;
           padding:6px 14px;border-radius:100px;
-          background:rgba(16,185,129,0.08);
-          border:1px solid rgba(16,185,129,0.22);
-          font-size:12px;font-weight:700;color:rgba(255,255,255,0.65);
+          background:var(--green-soft);
+          border:1px solid #9FD9BC;
+          font-size:12px;font-weight:700;color:var(--ink2);
           white-space:nowrap;
         }
         .stat-pill-dot{
           width:6px;height:6px;border-radius:50%;
-          background:#10b981;flex-shrink:0;
+          background:var(--green);flex-shrink:0;
         }
 
         /* ── CTA buttons ── */
         .btn-primary{
           display:inline-flex;align-items:center;justify-content:center;gap:8px;
           padding:14px 28px;border-radius:12px;border:none;cursor:pointer;
-          font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;color:#fff;
-          background:linear-gradient(135deg,#059669,#10b981);
-          box-shadow:0 4px 24px rgba(16,185,129,0.3);
+          font-family:var(--body);font-size:15px;font-weight:700;color:#fff;
+          background:linear-gradient(135deg,var(--green),var(--green));
+          box-shadow:0 4px 24px rgba(18,18,18,0.1);
           transition:transform 0.15s,box-shadow 0.15s;
         }
-        .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 32px rgba(16,185,129,0.38)}
+        .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 32px rgba(18,18,18,0.1)}
         .btn-primary:active{transform:translateY(0)}
 
         .btn-secondary{
           display:inline-flex;align-items:center;justify-content:center;gap:8px;
           padding:14px 28px;border-radius:12px;cursor:pointer;
-          font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;
-          color:rgba(255,255,255,0.75);
-          background:rgba(255,255,255,0.05);
-          border:1.5px solid rgba(255,255,255,0.14);
+          font-family:var(--body);font-size:15px;font-weight:700;
+          color:var(--ink);
+          background:var(--tint);
+          border:1.5px solid var(--line);
           transition:background 0.15s,border-color 0.15s;
         }
-        .btn-secondary:hover{background:rgba(255,255,255,0.09);border-color:rgba(255,255,255,0.22)}
+        .btn-secondary:hover{background:var(--tint);border-color:var(--line)}
 
         /* ── Filter bar ── */
         .filter-bar{
           position:sticky;top:52px;z-index:90;
-          background:rgba(11,11,15,0.96);
+          background:rgba(251,248,241,0.94);
           backdrop-filter:blur(20px);
           -webkit-backdrop-filter:blur(20px);
-          border-bottom:1px solid rgba(255,255,255,0.06);
+          border-bottom:1px solid var(--line);
           padding:12px 24px;
         }
         .filter-pills{
@@ -646,25 +647,25 @@ export default function ExcelInterviewPrep() {
         .pill{
           flex-shrink:0;white-space:nowrap;
           padding:7px 16px;border-radius:100px;
-          font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;
+          font-size:13px;font-weight:600;font-family:var(--body);
           cursor:pointer;
-          border:1.5px solid rgba(255,255,255,0.1);
-          color:rgba(255,255,255,0.45);
+          border:1.5px solid var(--line);
+          color:var(--ink2);
           background:transparent;
           transition:all 0.18s ease;
         }
-        .pill:hover{border-color:rgba(16,185,129,0.4);color:rgba(255,255,255,0.8)}
+        .pill:hover{border-color:#9FD9BC;color:var(--ink)}
         .pill.active{
-          background:#059669;
-          border-color:#059669;
+          background:var(--green);
+          border-color:var(--green);
           color:#fff;
-          box-shadow:0 2px 12px rgba(5,150,105,0.35);
+          box-shadow:0 2px 12px rgba(18,18,18,0.1);
         }
 
         /* ── Question cards ── */
         .q-card{
-          background:#0f1923;
-          border:1px solid rgba(255,255,255,0.07);
+          background:#FFFFFF;
+          border:1px solid var(--line);
           border-radius:14px;
           overflow:hidden;
           transition:border-color 0.2s,box-shadow 0.2s;
@@ -677,7 +678,7 @@ export default function ExcelInterviewPrep() {
           transition:opacity 0.2s;
           opacity:0.7;
         }
-        .q-card:hover{border-color:rgba(255,255,255,0.13);box-shadow:0 4px 24px rgba(0,0,0,0.3)}
+        .q-card:hover{border-color:var(--line);box-shadow:0 4px 24px rgba(18,18,18,0.1)}
         .q-card:hover::before{opacity:1}
 
         .q-header{
@@ -685,51 +686,51 @@ export default function ExcelInterviewPrep() {
           padding:24px 24px 24px 28px;cursor:pointer;gap:16px;
           user-select:none;
         }
-        .q-header:hover .q-question{color:#fff}
+        .q-header:hover .q-question{color:var(--ink)}
 
         .q-question{
           font-size:15px;font-weight:600;line-height:1.55;
-          color:rgba(255,255,255,0.82);flex:1;
+          color:var(--ink);flex:1;
           transition:color 0.15s;
         }
 
         .q-chevron{
           flex-shrink:0;width:22px;height:22px;
           display:flex;align-items:center;justify-content:center;
-          background:rgba(255,255,255,0.06);border-radius:50%;
-          color:rgba(255,255,255,0.4);
+          background:var(--tint);border-radius:50%;
+          color:var(--ink2);
           transition:transform 0.25s cubic-bezier(.4,0,.2,1),
                       background 0.2s,color 0.2s;
           margin-top:1px;
         }
         .q-chevron.open{
           transform:rotate(180deg);
-          background:rgba(5,150,105,0.18);
-          color:#34d399;
+          background:var(--green-soft);
+          color:var(--green);
         }
 
         /* expanded body */
         .q-body{
           padding:0 24px 24px 28px;
-          background:rgba(255,255,255,0.018);
-          border-top:1px solid rgba(255,255,255,0.055);
+          background:var(--tint);
+          border-top:1px solid var(--line);
         }
         .q-answer{
           font-size:14px;line-height:1.8;
-          color:rgba(255,255,255,0.62);
+          color:var(--ink2);
           padding-top:20px;
         }
 
         /* ── Code block ── */
         .code-block{
-          background:#0d1117;
-          border:1px solid rgba(34,211,238,0.18);
+          background:var(--bg);
+          border:1px solid #A9BCFF;
           border-radius:10px;
           padding:16px 56px 16px 18px;
           margin-top:16px;
           font-family:'JetBrains Mono','Courier New',monospace;
           font-size:13px;
-          color:#4ade80;
+          color:var(--green);
           position:relative;
           overflow-x:auto;
           white-space:pre;
@@ -737,54 +738,54 @@ export default function ExcelInterviewPrep() {
         }
         .copy-btn{
           position:absolute;top:10px;right:10px;
-          background:rgba(74,222,128,0.1);
-          border:1px solid rgba(74,222,128,0.25);
-          color:#4ade80;
+          background:var(--green-soft);
+          border:1px solid #9FD9BC;
+          color:var(--green);
           border-radius:6px;padding:4px 12px;
           font-size:11px;font-weight:700;
-          cursor:pointer;font-family:'DM Sans',sans-serif;
+          cursor:pointer;font-family:var(--body);
           transition:background 0.15s,color 0.15s;
           white-space:nowrap;
         }
-        .copy-btn:hover{background:rgba(74,222,128,0.2)}
+        .copy-btn:hover{background:var(--green-soft)}
         .copy-btn.copied{
-          background:rgba(74,222,128,0.2);
-          color:#86efac;border-color:rgba(74,222,128,0.4);
+          background:var(--green-soft);
+          color:var(--green);border-color:#9FD9BC;
         }
 
         /* ── Tip box ── */
         .tip-box{
           display:flex;gap:10px;
-          background:rgba(251,191,36,0.05);
-          border:1px solid rgba(251,191,36,0.18);
+          background:#FEF3C7;
+          border:1px solid #F5C66B;
           border-radius:10px;
           padding:14px 16px;
           margin-top:16px;
           font-size:13.5px;
-          color:rgba(255,230,130,0.82);
+          color:#B45309;
           line-height:1.65;
         }
         .tip-icon{font-size:14px;flex-shrink:0;margin-top:1px}
         .tip-label{
           font-weight:800;font-size:10px;letter-spacing:1px;
-          text-transform:uppercase;color:#fbbf24;
+          text-transform:uppercase;color:#B45309;
           display:block;margin-bottom:3px;
         }
 
         /* ── Cheat sheet ── */
         .cheat-wrap{
           margin-bottom:48px;
-          background:#0f1923;
-          border:1px solid rgba(16,185,129,0.2);
+          background:#FFFFFF;
+          border:1px solid #9FD9BC;
           border-radius:16px;
           overflow:hidden;
-          box-shadow:0 8px 40px rgba(0,0,0,0.4);
+          box-shadow:0 8px 40px rgba(18,18,18,0.1);
         }
         .cheat-header{
           padding:18px 24px;
-          border-bottom:1px solid rgba(255,255,255,0.07);
+          border-bottom:1px solid var(--line);
           display:flex;align-items:center;justify-content:space-between;
-          background:rgba(16,185,129,0.05);
+          background:var(--green-soft);
           position:sticky;top:0;
         }
         .cheat-table{
@@ -793,45 +794,45 @@ export default function ExcelInterviewPrep() {
         .cheat-table thead th{
           position:sticky;top:0;
           text-align:left;padding:11px 16px;
-          background:#0d1117;
-          color:rgba(255,255,255,0.4);
+          background:var(--bg);
+          color:var(--ink2);
           font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
-          border-bottom:1px solid rgba(255,255,255,0.08);
+          border-bottom:1px solid var(--line);
         }
-        .cheat-table tbody tr:nth-child(even) td{background:rgba(255,255,255,0.02)}
-        .cheat-table tbody tr:hover td{background:rgba(16,185,129,0.05)}
+        .cheat-table tbody tr:nth-child(even) td{background:var(--tint)}
+        .cheat-table tbody tr:hover td{background:var(--green-soft)}
         .cheat-table td{
           padding:11px 16px;
-          color:rgba(255,255,255,0.68);
-          border-bottom:1px solid rgba(255,255,255,0.04);
+          color:var(--ink2);
+          border-bottom:1px solid var(--line);
           vertical-align:top;
         }
         .cheat-table tr:last-child td{border-bottom:none}
         .fn-cell{
           font-family:'JetBrains Mono','Courier New',monospace;
-          color:#34d399;font-weight:700;font-size:12px;
+          color:var(--green);font-weight:700;font-size:12px;
           white-space:nowrap;
         }
         .syntax-cell{
           font-family:'JetBrains Mono','Courier New',monospace;
-          color:rgba(34,211,238,0.7);font-size:11.5px;
+          color:var(--brand);font-size:11.5px;
           white-space:nowrap;
         }
         .print-btn{
           display:inline-flex;align-items:center;gap:6px;
           padding:7px 14px;border-radius:8px;
-          background:rgba(16,185,129,0.1);
-          border:1px solid rgba(16,185,129,0.25);
-          color:#34d399;font-size:12px;font-weight:700;
-          cursor:pointer;font-family:'DM Sans',sans-serif;
+          background:var(--green-soft);
+          border:1px solid #9FD9BC;
+          color:var(--green);font-size:12px;font-weight:700;
+          cursor:pointer;font-family:var(--body);
           transition:background 0.15s;
         }
-        .print-btn:hover{background:rgba(16,185,129,0.2)}
+        .print-btn:hover{background:var(--green-soft)}
 
         /* ── Quiz overlay ── */
         .quiz-overlay{
           position:fixed;inset:0;z-index:200;
-          background:rgba(7,10,14,0.96);
+          background:rgba(251,248,241,0.94);
           backdrop-filter:blur(24px);
           -webkit-backdrop-filter:blur(24px);
           display:flex;align-items:center;justify-content:center;
@@ -840,49 +841,49 @@ export default function ExcelInterviewPrep() {
         }
         .quiz-panel{
           width:100%;max-width:560px;
-          background:#0f1923;
-          border:1px solid rgba(255,255,255,0.1);
+          background:#FFFFFF;
+          border:1px solid var(--line);
           border-radius:20px;
           padding:40px 36px;
-          box-shadow:0 32px 80px rgba(0,0,0,0.6);
+          box-shadow:0 32px 80px rgba(18,18,18,0.1);
           position:relative;
         }
 
         .quiz-progress-bg{
-          height:5px;background:rgba(255,255,255,0.07);
+          height:5px;background:var(--tint);
           border-radius:3px;overflow:hidden;margin-bottom:32px;
         }
         .quiz-progress-fill{
-          height:100%;background:linear-gradient(90deg,#059669,#34d399);
+          height:100%;background:linear-gradient(90deg,var(--green),var(--green));
           border-radius:3px;transition:width 0.4s cubic-bezier(.4,0,.2,1);
         }
 
         .quiz-q-num{
           font-size:11px;font-weight:800;letter-spacing:1.5px;
-          text-transform:uppercase;color:rgba(255,255,255,0.3);
+          text-transform:uppercase;color:#8A8478;
           margin-bottom:8px;
         }
         .quiz-question-text{
           font-size:18px;font-weight:700;line-height:1.5;
-          color:#fff;margin-bottom:28px;
+          color:var(--ink);margin-bottom:28px;
         }
 
         .quiz-answer-box{
-          background:rgba(255,255,255,0.03);
-          border:1px solid rgba(255,255,255,0.09);
+          background:var(--tint);
+          border:1px solid var(--line);
           border-radius:14px;
           padding:20px 22px;
           margin-bottom:20px;
         }
         .quiz-answer-text{
           font-size:14px;line-height:1.78;
-          color:rgba(255,255,255,0.72);
+          color:var(--ink);
         }
 
         .qbtn{
           display:inline-flex;align-items:center;justify-content:center;
           padding:14px 24px;border-radius:12px;
-          font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;
+          font-family:var(--body);font-weight:700;font-size:14px;
           cursor:pointer;border:none;
           transition:transform 0.12s,box-shadow 0.12s,background 0.15s;
         }
@@ -890,47 +891,47 @@ export default function ExcelInterviewPrep() {
         .qbtn:active{transform:translateY(0)}
         .qbtn-reveal{
           width:100%;
-          background:linear-gradient(135deg,#059669,#10b981);
+          background:linear-gradient(135deg,var(--green),var(--green));
           color:#fff;
-          box-shadow:0 4px 20px rgba(5,150,105,0.35);
+          box-shadow:0 4px 20px rgba(18,18,18,0.1);
         }
-        .qbtn-reveal:hover{box-shadow:0 8px 28px rgba(5,150,105,0.45)}
+        .qbtn-reveal:hover{box-shadow:0 8px 28px rgba(18,18,18,0.1)}
         .qbtn-correct{
-          background:rgba(16,185,129,0.15);
-          border:1.5px solid rgba(16,185,129,0.4) !important;
-          color:#34d399;
+          background:var(--green-soft);
+          border:1.5px solid #9FD9BC !important;
+          color:var(--green);
         }
-        .qbtn-correct:hover{background:rgba(16,185,129,0.25)}
+        .qbtn-correct:hover{background:var(--green-soft)}
         .qbtn-wrong{
-          background:rgba(239,68,68,0.1);
-          border:1.5px solid rgba(239,68,68,0.35) !important;
-          color:#f87171;
+          background:#FDECEC;
+          border:1.5px solid #F2A3A3 !important;
+          color:#B42318;
         }
-        .qbtn-wrong:hover{background:rgba(239,68,68,0.2)}
+        .qbtn-wrong:hover{background:#FDECEC}
         .qbtn-ghost{
-          background:rgba(255,255,255,0.05);
-          border:1px solid rgba(255,255,255,0.1) !important;
-          color:rgba(255,255,255,0.5);
+          background:var(--tint);
+          border:1px solid var(--line) !important;
+          color:var(--ink2);
         }
-        .qbtn-ghost:hover{background:rgba(255,255,255,0.09)}
+        .qbtn-ghost:hover{background:var(--tint)}
 
         /* score screen */
         .score-ring{
           width:96px;height:96px;border-radius:50%;
           display:flex;align-items:center;justify-content:center;
-          background:rgba(16,185,129,0.1);
-          border:2px solid rgba(16,185,129,0.3);
-          font-size:32px;font-weight:800;color:#34d399;
+          background:var(--green-soft);
+          border:2px solid #9FD9BC;
+          font-size:32px;font-weight:800;color:var(--green);
           margin:0 auto 16px;
-          box-shadow:0 0 32px rgba(16,185,129,0.15);
+          box-shadow:0 0 32px rgba(18,18,18,0.1);
         }
 
         /* ── Footer CTA ── */
         .footer-cta{
           margin-top:72px;
           padding:40px 32px;
-          background:linear-gradient(135deg,rgba(16,185,129,0.05),rgba(79,124,255,0.04));
-          border:1px solid rgba(255,255,255,0.08);
+          background:linear-gradient(135deg,var(--green-soft),var(--brand-soft));
+          border:1px solid var(--line);
           border-radius:20px;
           text-align:center;
         }
@@ -954,18 +955,16 @@ export default function ExcelInterviewPrep() {
           .footer-cta,.print-btn{display:none!important}
           .cheat-wrap{border:1px solid #ccc;box-shadow:none}
           .cheat-table td,.cheat-table thead th{color:#000;background:#fff!important}
-          .fn-cell{color:#059669}
-          .syntax-cell{color:#0284c7}
+          .fn-cell{color:var(--green)}
+          .syntax-cell{color:var(--brand)}
           body{background:#fff!important;color:#000!important}
         }
       `}</style>
 
       {/* ── TOP BAR ── */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.96)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',Georgia,serif", fontSize: 18, letterSpacing: -0.5 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
-        <a href="/free" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--line)', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
+        <a href="/free" style={{ fontSize: 13, fontWeight: 600, color: '#8A8478', display: 'flex', alignItems: 'center', gap: 5 }}>
           ← Free Resources
         </a>
       </div>
@@ -976,7 +975,7 @@ export default function ExcelInterviewPrep() {
 
           {/* Free badge */}
           <div style={{ marginBottom: 16 }}>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.6, textTransform: 'uppercase', padding: '5px 14px', borderRadius: 100, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399' }}>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.6, textTransform: 'uppercase', padding: '5px 14px', borderRadius: 100, background: '#DDF3E6', border: '1px solid #9FD9BC', color: '#0F7A55' }}>
               FREE · NO SIGN-UP
             </span>
           </div>
@@ -986,10 +985,10 @@ export default function ExcelInterviewPrep() {
             <h1 style={{ fontSize: 'clamp(30px,5.5vw,48px)', fontWeight: 800, letterSpacing: -1.2, lineHeight: 1.1, display: 'inline' }}>
               Excel Interview Prep
             </h1>
-            <div style={{ width: 56, height: 3, background: 'linear-gradient(90deg,#059669,#34d399)', borderRadius: 2, marginTop: 10 }} />
+            <div style={{ width: 56, height: 3, background: 'linear-gradient(90deg,var(--green),var(--green))', borderRadius: 2, marginTop: 10 }} />
           </div>
 
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.48)', lineHeight: 1.72, marginBottom: 28, maxWidth: 560 }}>
+          <p style={{ fontSize: 16, color: '#57534B', lineHeight: 1.72, marginBottom: 28, maxWidth: 560 }}>
             The most asked Excel questions for analyst, ops, and finance roles — with formulas, examples, and interviewer tips. Free, no sign-up.
           </p>
 
@@ -1028,7 +1027,7 @@ export default function ExcelInterviewPrep() {
             <div className="cheat-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: -0.3 }}>Formula Cheat Sheet</span>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 100, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', color: '#34d399' }}>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 100, background: '#DDF3E6', border: '1px solid #9FD9BC', color: '#0F7A55' }}>
                   {cheatSheet.length} functions
                 </span>
               </div>
@@ -1051,7 +1050,7 @@ export default function ExcelInterviewPrep() {
                     <tr key={row.fn}>
                       <td><span className="fn-cell">{row.fn}</span></td>
                       <td><span className="syntax-cell">{row.syntax}</span></td>
-                      <td style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13 }}>{row.use}</td>
+                      <td style={{ color: '#57534B', fontSize: 13 }}>{row.use}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1074,7 +1073,7 @@ export default function ExcelInterviewPrep() {
                 <p style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, marginBottom: 8 }}>
                   {quizScore >= 8 ? 'Solid — you\'re interview-ready.' : quizScore >= 5 ? 'Good progress. Review the ones you missed.' : 'Keep going. Browse the questions below.'}
                 </p>
-                <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginBottom: 32, lineHeight: 1.6 }}>
+                <p style={{ fontSize: 14, color: '#57534B', marginBottom: 32, lineHeight: 1.6 }}>
                   {quizScore >= 8
                     ? 'You got ' + quizScore + ' out of ' + quizTotal + '. That\'s a strong foundation for your next interview.'
                     : quizScore >= 5
@@ -1085,7 +1084,7 @@ export default function ExcelInterviewPrep() {
                   <button className="qbtn qbtn-reveal" style={{ width: 'auto', padding: '13px 28px' }} onClick={startQuiz}>
                     Try Again
                   </button>
-                  <button className="qbtn qbtn-ghost" style={{ border: '1px solid rgba(255,255,255,0.1)' }} onClick={() => setQuizMode(false)}>
+                  <button className="qbtn qbtn-ghost" style={{ border: '1px solid var(--line)' }} onClick={() => setQuizMode(false)}>
                     Back to Browse
                   </button>
                 </div>
@@ -1096,7 +1095,7 @@ export default function ExcelInterviewPrep() {
                 {/* Header row */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <p className="quiz-q-num">Question {quizIndex + 1} of {quizTotal}</p>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#34d399' }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#0F7A55' }}>
                     Score {quizScore}
                   </span>
                 </div>
@@ -1108,7 +1107,7 @@ export default function ExcelInterviewPrep() {
 
                 {/* Category + difficulty badges */}
                 <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', fontWeight: 600 }}>
+                  <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontWeight: 600 }}>
                     {currentQ.category}
                   </span>
                   <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: DIFF_STYLE[currentQ.difficulty].bg, border: `1px solid ${DIFF_STYLE[currentQ.difficulty].border}`, color: DIFF_STYLE[currentQ.difficulty].color, fontWeight: 700 }}>
@@ -1127,19 +1126,19 @@ export default function ExcelInterviewPrep() {
                     <div className="quiz-answer-box">
                       <p className="quiz-answer-text">{currentQ.answer}</p>
                       {currentQ.formula_example && (
-                        <div style={{ fontFamily: "'JetBrains Mono','Courier New',monospace", fontSize: 12.5, color: '#4ade80', background: '#0d1117', border: '1px solid rgba(74,222,128,0.15)', borderRadius: 8, padding: '11px 14px', marginTop: 14, overflowX: 'auto', whiteSpace: 'pre' }}>
+                        <div style={{ fontFamily: "'JetBrains Mono','Courier New',monospace", fontSize: 12.5, color: '#0F7A55', background: '#FBF8F1', border: '1px solid #9FD9BC', borderRadius: 8, padding: '11px 14px', marginTop: 14, overflowX: 'auto', whiteSpace: 'pre' }}>
                           {currentQ.formula_example}
                         </div>
                       )}
                       {currentQ.tip && (
-                        <div style={{ display: 'flex', gap: 8, marginTop: 14, padding: '11px 14px', background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.18)', borderRadius: 8, fontSize: 13, color: 'rgba(255,230,130,0.8)', lineHeight: 1.65 }}>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 14, padding: '11px 14px', background: '#FEF3C7', border: '1px solid #F5C66B', borderRadius: 8, fontSize: 13, color: '#B45309', lineHeight: 1.65 }}>
                           <span style={{ flexShrink: 0, fontSize: 13 }}>💡</span>
-                          <span><strong style={{ color: '#fbbf24' }}>Tip: </strong>{currentQ.tip}</span>
+                          <span><strong style={{ color: '#B45309' }}>Tip: </strong>{currentQ.tip}</span>
                         </div>
                       )}
                     </div>
 
-                    <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', textAlign: 'center', marginBottom: 12, fontWeight: 600, letterSpacing: 0.3 }}>
+                    <p style={{ fontSize: 12, color: '#8A8478', textAlign: 'center', marginBottom: 12, fontWeight: 600, letterSpacing: 0.3 }}>
                       HOW DID YOU DO?
                     </p>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -1155,7 +1154,7 @@ export default function ExcelInterviewPrep() {
 
                 <button
                   onClick={() => setQuizMode(false)}
-                  style={{ display: 'block', marginTop: 24, marginLeft: 'auto', fontSize: 12, color: 'rgba(255,255,255,0.25)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, letterSpacing: 0.3 }}
+                  style={{ display: 'block', marginTop: 24, marginLeft: 'auto', fontSize: 12, color: '#8A8478', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, letterSpacing: 0.3 }}
                 >
                   EXIT QUIZ
                 </button>
@@ -1190,14 +1189,14 @@ export default function ExcelInterviewPrep() {
       {/* ── QUESTION CARDS ── */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '32px 24px 100px' }}>
         <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.28)' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: '#8A8478' }}>
             {filteredQuestions.length} question{filteredQuestions.length !== 1 ? 's' : ''}
             {activeCategory !== 'All' ? ` in ${activeCategory}` : ''}
           </span>
           {expandedId !== null && (
             <button
               onClick={() => setExpandedId(null)}
-              style={{ fontSize: 12, color: 'rgba(255,255,255,0.28)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
+              style={{ fontSize: 12, color: '#8A8478', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
             >
               Collapse all
             </button>
@@ -1207,7 +1206,7 @@ export default function ExcelInterviewPrep() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {filteredQuestions.map(q => {
             const isOpen = expandedId === q.id
-            const accentColor = CAT_COLOR[q.category] ?? '#4F7CFF'
+            const accentColor = CAT_COLOR[q.category] ?? '#2B50E8'
             return (
               <div
                 key={q.id}
@@ -1277,19 +1276,19 @@ export default function ExcelInterviewPrep() {
         {/* Footer CTA */}
         <div className="footer-cta">
           <p style={{ fontSize: 17, fontWeight: 800, marginBottom: 8, letterSpacing: -0.3 }}>Found this useful?</p>
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginBottom: 24, lineHeight: 1.7, maxWidth: 440, margin: '8px auto 24px' }}>
+          <p style={{ fontSize: 14, color: '#57534B', marginBottom: 24, lineHeight: 1.7, maxWidth: 440, margin: '8px auto 24px' }}>
             Check the full Career Toolkit — skill maps, project playbooks, and resume bullets for 15 analyst roles.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <a
               href="/resources/career-toolkit"
-              style={{ padding: '12px 24px', borderRadius: 12, background: 'linear-gradient(135deg,rgba(5,150,105,0.2),rgba(16,185,129,0.12))', border: '1.5px solid rgba(16,185,129,0.35)', color: '#34d399', fontWeight: 700, fontSize: 14, display: 'inline-block' }}
+              style={{ padding: '12px 24px', borderRadius: 12, background: 'linear-gradient(135deg,var(--green-soft),var(--green-soft))', border: '1.5px solid #9FD9BC', color: '#0F7A55', fontWeight: 700, fontSize: 14, display: 'inline-block' }}
             >
               Career Toolkit →
             </a>
             <a
               href="/free"
-              style={{ padding: '12px 24px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: 'rgba(255,255,255,0.45)', fontWeight: 600, fontSize: 14, display: 'inline-block' }}
+              style={{ padding: '12px 24px', borderRadius: 12, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontWeight: 600, fontSize: 14, display: 'inline-block' }}
             >
               All Free Resources
             </a>

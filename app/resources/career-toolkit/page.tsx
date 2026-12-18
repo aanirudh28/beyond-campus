@@ -1,5 +1,6 @@
 'use client'
 
+import { BrandStyles } from '@/app/components/brand'
 import { useState, useEffect, useRef } from 'react'
 import { FAQS } from './faqs'
 
@@ -1675,16 +1676,16 @@ const projectData: Record<string, Project[]> = {
 
 // ──────────────────────── DIFFICULTY COLORS ────────────────────────
 const difficultyStyle = {
-  Beginner: { color: '#6ee7b7', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.3)' },
-  Intermediate: { color: '#fcd34d', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)' },
-  Advanced: { color: '#f87171', bg: 'rgba(239,68,68,0.12)', border: 'rgba(239,68,68,0.3)' },
+  Beginner: { color: '#0F7A55', bg: '#DDF3E6', border: '#9FD9BC' },
+  Intermediate: { color: '#B45309', bg: '#FEF3C7', border: '#F5C66B' },
+  Advanced: { color: '#B42318', bg: '#FDECEC', border: '#F2A3A3' },
 }
 
 const skillCats = [
-  { key: 'core' as const, label: 'Core Skills', color: '#4F7CFF', icon: '🔵' },
-  { key: 'tools' as const, label: 'Tools & Software', color: '#10b981', icon: '🟢' },
-  { key: 'proofOfWork' as const, label: 'Proof-of-Work Skills', color: '#f59e0b', icon: '🟡' },
-  { key: 'bonus' as const, label: 'Bonus Differentiators', color: '#7B61FF', icon: '🟣' },
+  { key: 'core' as const, label: 'Core Skills', color: '#2B50E8', icon: '🔵' },
+  { key: 'tools' as const, label: 'Tools & Software', color: '#0F7A55', icon: '🟢' },
+  { key: 'proofOfWork' as const, label: 'Proof-of-Work Skills', color: '#B45309', icon: '🟡' },
+  { key: 'bonus' as const, label: 'Bonus Differentiators', color: '#1D3AB5', icon: '🟣' },
 ]
 
 // ──────────────────────── MAIN PAGE ────────────────────────
@@ -1727,41 +1728,41 @@ export default function CareerToolkitPage() {
   }
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         a{text-decoration:none;color:inherit}
         @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
         @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-        .role-card{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:20px;cursor:pointer;transition:border-color 0.2s,box-shadow 0.2s,transform 0.2s;animation:fadeUp 0.4s ease both}
-        .role-card:hover{border-color:rgba(79,124,255,0.5);box-shadow:0 8px 32px rgba(79,124,255,0.12);transform:translateY(-2px)}
-        .role-card.active{border-color:#4F7CFF;box-shadow:0 8px 32px rgba(79,124,255,0.2)}
-        .domain-tab{padding:8px 16px;border-radius:100px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:rgba(255,255,255,0.45);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s;font-family:"DM Sans",sans-serif}
-        .domain-tab:hover{border-color:rgba(255,255,255,0.25);color:rgba(255,255,255,0.75)}
-        .domain-tab.active{background:rgba(79,124,255,0.15);border-color:rgba(79,124,255,0.4);color:#93BBFF}
+        .role-card{background:#FFFFFF;border:1px solid var(--line);border-radius:16px;padding:20px;cursor:pointer;transition:border-color 0.2s,box-shadow 0.2s,transform 0.2s;animation:fadeUp 0.4s ease both}
+        .role-card:hover{border-color:#A9BCFF;box-shadow:0 8px 32px rgba(18,18,18,0.1);transform:translateY(-2px)}
+        .role-card.active{border-color:var(--brand);box-shadow:0 8px 32px rgba(18,18,18,0.1)}
+        .domain-tab{padding:8px 16px;border-radius:100px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s;font-family:var(--body)}
+        .domain-tab:hover{border-color:var(--line);color:var(--ink)}
+        .domain-tab.active{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
         .toolkit-panel{animation:panelIn 0.3s ease}
-        .panel-tab{padding:9px 18px;border-radius:100px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:rgba(255,255,255,0.5);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;font-family:"DM Sans",sans-serif;white-space:nowrap}
-        .panel-tab.active{background:rgba(79,124,255,0.2);border-color:rgba(79,124,255,0.5);color:#93BBFF}
+        .panel-tab{padding:9px 18px;border-radius:100px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;font-family:var(--body);white-space:nowrap}
+        .panel-tab.active{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
         .skill-pill-wrap{position:relative;display:inline-block}
         .skill-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:100px;font-size:13px;font-weight:600;cursor:default;border:1px solid;transition:transform 0.1s}
         .skill-pill:hover{transform:translateY(-1px)}
-        .skill-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1f2937;border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:9px 13px;font-size:12px;color:rgba(255,255,255,0.8);line-height:1.55;width:210px;pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:50;white-space:normal}
-        .skill-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1f2937}
+        .skill-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:12px;color:var(--ink);line-height:1.55;width:210px;pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:50;white-space:normal}
+        .skill-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--line)}
         .skill-pill-wrap:hover .skill-tip{opacity:1}
-        .code-block{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:14px 16px;font-family:'Courier New',monospace;font-size:13px;line-height:1.75;color:rgba(255,255,255,0.85);white-space:pre-wrap;word-break:break-word}
-        .copy-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;font-family:"DM Sans",sans-serif;flex-shrink:0}
-        .copy-btn:hover{background:rgba(79,124,255,0.15);border-color:rgba(79,124,255,0.35);color:#93BBFF}
-        .copy-btn.copied{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.35);color:#6ee7b7}
-        .project-card{border:1px solid rgba(255,255,255,0.07);border-radius:14px;overflow:hidden;transition:border-color 0.2s}
-        .project-card:hover{border-color:rgba(79,124,255,0.25)}
-        .project-card.open{border-color:rgba(79,124,255,0.3);background:rgba(79,124,255,0.02)}
-        .bullet-card{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:18px 20px;transition:border-color 0.2s}
-        .bullet-card:hover{border-color:rgba(79,124,255,0.25)}
+        .code-block{background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-family:'Courier New',monospace;font-size:13px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+        .copy-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--tint);color:var(--ink2);font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;font-family:var(--body);flex-shrink:0}
+        .copy-btn:hover{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
+        .copy-btn.copied{background:var(--green-soft);border-color:#9FD9BC;color:var(--green)}
+        .project-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:border-color 0.2s}
+        .project-card:hover{border-color:#A9BCFF}
+        .project-card.open{border-color:#A9BCFF;background:var(--brand-soft)}
+        .bullet-card{background:#FFFFFF;border:1px solid var(--line);border-radius:12px;padding:18px 20px;transition:border-color 0.2s}
+        .bullet-card:hover{border-color:#A9BCFF}
         .filter-scroll::-webkit-scrollbar{display:none}
         ::-webkit-scrollbar{width:6px;height:6px}
         ::-webkit-scrollbar-track{background:transparent}
-        ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+        ::-webkit-scrollbar-thumb{background:var(--tint);border-radius:3px}
         @media(max-width:768px){
           .roles-grid{grid-template-columns:1fr 1fr !important}
           .skills-grid{grid-template-columns:1fr 1fr !important}
@@ -1773,15 +1774,13 @@ export default function CareerToolkitPage() {
       `}</style>
 
       {/* TOP BAR */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 18, letterSpacing: -0.5 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, padding: '3px 10px', borderRadius: 100, background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7', textTransform: 'uppercase' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, padding: '3px 10px', borderRadius: 100, background: '#DDF3E6', border: '1px solid #9FD9BC', color: '#0F7A55', textTransform: 'uppercase' }}>
             100% Free
           </span>
-          <a href="/free" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <a href="/free" style={{ fontSize: 13, fontWeight: 600, color: '#57534B', display: 'flex', alignItems: 'center', gap: 6 }}>
             ← All Resources
           </a>
         </div>
@@ -1791,22 +1790,21 @@ export default function CareerToolkitPage() {
 
         {/* HERO */}
         <div style={{ padding: '64px 0 48px', textAlign: 'center' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 14px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.3)', color: '#93BBFF', fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 20 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 14px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 20 }}>
             CAREER TOOLKIT
           </div>
-          <h1 style={{ fontSize: 'clamp(28px,5vw,52px)', fontWeight: 800, letterSpacing: -1.5, lineHeight: 1.1, marginBottom: 18, maxWidth: 760, margin: '0 auto 18px' }}>
-            Know exactly what to build —<br />
-            <span style={{ color: '#4F7CFF' }}>for the role you want</span>
+          <h1 className="bc-h1" style={{ fontSize: 'clamp(40px,6vw,76px)', maxWidth: 860, margin: '0 auto 18px' }}>
+            Know exactly what to build <span className="bc-mark">for the role you want.</span>
           </h1>
-          <p style={{ fontSize: 'clamp(15px,2vw,18px)', color: 'rgba(255,255,255,0.5)', lineHeight: 1.7, maxWidth: 560, margin: '0 auto 36px' }}>
-            Select your target role. Get a skill map, real project playbooks, and resume bullets — ready to copy.
+          <p style={{ fontSize: 'clamp(15px,2vw,18px)', color: '#57534B', lineHeight: 1.7, maxWidth: 560, margin: '0 auto 36px' }}>
+            Select your target role. Get a skill map, real project playbooks, and resume bullets, ready to copy.
           </p>
           {/* Stat pills */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
             {[
-              { label: '15+ Roles Covered', color: '#93BBFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-              { label: '50+ Project Playbooks', color: '#6ee7b7', bg: 'rgba(16,185,129,0.1)', border: 'rgba(16,185,129,0.25)' },
-              { label: 'Copy-paste Resume Bullets', color: '#fcd34d', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
+              { label: '15+ Roles Covered', color: '#2B50E8', bg: '#DCE4FF', border: '#A9BCFF' },
+              { label: '50+ Project Playbooks', color: '#0F7A55', bg: '#DDF3E6', border: '#9FD9BC' },
+              { label: 'Copy-paste Resume Bullets', color: '#B45309', bg: '#FEF3C7', border: '#F5C66B' },
             ].map(s => (
               <span key={s.label} style={{ padding: '8px 18px', borderRadius: 100, background: s.bg, border: `1px solid ${s.border}`, color: s.color, fontSize: 13, fontWeight: 700 }}>{s.label}</span>
             ))}
@@ -1832,20 +1830,20 @@ export default function CareerToolkitPage() {
               onClick={() => handleRoleClick(role.id)}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'linear-gradient(135deg, rgba(79,124,255,0.25), rgba(123,97,255,0.25))', border: '1px solid rgba(79,124,255,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'linear-gradient(135deg, var(--brand-soft), var(--lilac))', border: '1px solid #A9BCFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
                   {role.emoji}
                 </div>
-                <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, padding: '3px 9px', borderRadius: 100, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#6ee7b7', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, padding: '3px 9px', borderRadius: 100, background: '#DDF3E6', border: '1px solid #9FD9BC', color: '#0F7A55', textTransform: 'uppercase' }}>
                   FREE
                 </span>
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'white', lineHeight: 1.3, marginBottom: 8 }}>{role.title}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#121212', lineHeight: 1.3, marginBottom: 8 }}>{role.title}</div>
               <div style={{ marginBottom: 10 }}>
-                <span style={{ fontSize: 11, padding: '2px 9px', borderRadius: 100, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', fontWeight: 600 }}>
+                <span style={{ fontSize: 11, padding: '2px 9px', borderRadius: 100, background: '#F4EFE4', border: '1px solid var(--line)', color: '#57534B', fontWeight: 600 }}>
                   {role.domain}
                 </span>
               </div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', fontWeight: 500 }}>
+              <div style={{ fontSize: 12, color: '#8A8478', fontWeight: 500 }}>
                 {role.projects} projects · {role.skills} skills
               </div>
             </div>
@@ -1854,15 +1852,15 @@ export default function CareerToolkitPage() {
 
         {/* TOOLKIT PANEL */}
         {selectedRole && currentData && currentRole && (
-          <div ref={panelRef} className="toolkit-panel" style={{ background: '#0f1624', border: '1px solid rgba(79,124,255,0.25)', borderRadius: 20, overflow: 'hidden', marginBottom: 48 }}>
+          <div ref={panelRef} className="toolkit-panel" style={{ background: '#FFFFFF', border: '1px solid #A9BCFF', borderRadius: 20, overflow: 'hidden', marginBottom: 48 }}>
             {/* Panel header */}
-            <div style={{ padding: '24px 28px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ padding: '24px 28px 0', borderBottom: '1px solid var(--line)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 4 }}>Selected Role</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: 'white' }}>{currentRole.title}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#8A8478', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 4 }}>Selected Role</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: '#121212' }}>{currentRole.title}</div>
                 </div>
-                <button onClick={() => setSelectedRole(null)} style={{ padding: '7px 16px', borderRadius: 100, border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                <button onClick={() => setSelectedRole(null)} style={{ padding: '7px 16px', borderRadius: 100, border: '1px solid var(--line)', background: '#F4EFE4', color: '#57534B', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
                   ✕ Close
                 </button>
               </div>
@@ -1889,18 +1887,18 @@ export default function CareerToolkitPage() {
                     {skillCats.map(cat => {
                       const skills = currentData.skillMap[cat.key]
                       return (
-                        <div key={cat.key} style={{ background: `rgba(${cat.color === '#4F7CFF' ? '79,124,255' : cat.color === '#10b981' ? '16,185,129' : cat.color === '#f59e0b' ? '245,158,11' : '123,97,255'},0.05)`, border: `1px solid rgba(${cat.color === '#4F7CFF' ? '79,124,255' : cat.color === '#10b981' ? '16,185,129' : cat.color === '#f59e0b' ? '245,158,11' : '123,97,255'},0.2)`, borderRadius: 12, padding: 18 }}>
+                        <div key={cat.key} style={{ background: `rgba(${cat.color === '#2B50E8' ? '79,124,255' : cat.color === '#0F7A55' ? '16,185,129' : cat.color === '#F59E0B' ? '245,158,11' : '123,97,255'},0.05)`, border: `1px solid rgba(${cat.color === '#2B50E8' ? '79,124,255' : cat.color === '#0F7A55' ? '16,185,129' : cat.color === '#F59E0B' ? '245,158,11' : '123,97,255'},0.2)`, borderRadius: 12, padding: 18 }}>
                           <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 2, color: cat.color, textTransform: 'uppercase', marginBottom: 14 }}>
                             {cat.icon} {cat.label}
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {skills.map((s, si) => (
                               <div key={si} className="skill-pill-wrap">
-                                <div className="skill-pill" style={{ background: `rgba(${cat.color === '#4F7CFF' ? '79,124,255' : cat.color === '#10b981' ? '16,185,129' : cat.color === '#f59e0b' ? '245,158,11' : '123,97,255'},0.1)`, borderColor: `rgba(${cat.color === '#4F7CFF' ? '79,124,255' : cat.color === '#10b981' ? '16,185,129' : cat.color === '#f59e0b' ? '245,158,11' : '123,97,255'},0.2)`, color: cat.color }}>
+                                <div className="skill-pill" style={{ background: `rgba(${cat.color === '#2B50E8' ? '79,124,255' : cat.color === '#0F7A55' ? '16,185,129' : cat.color === '#F59E0B' ? '245,158,11' : '123,97,255'},0.1)`, borderColor: `rgba(${cat.color === '#2B50E8' ? '79,124,255' : cat.color === '#0F7A55' ? '16,185,129' : cat.color === '#F59E0B' ? '245,158,11' : '123,97,255'},0.2)`, color: cat.color }}>
                                   {s.skill} <span style={{ fontSize: 10, opacity: 0.6 }}>ⓘ</span>
                                 </div>
                                 <div className="skill-tip">
-                                  <strong style={{ color: 'white' }}>Why this matters:</strong><br />{s.why}
+                                  <strong style={{ color: '#121212' }}>Why this matters:</strong><br />{s.why}
                                 </div>
                               </div>
                             ))}
@@ -1911,13 +1909,13 @@ export default function CareerToolkitPage() {
                   </div>
 
                   {/* Learning resources strip */}
-                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '16px 20px' }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>How to learn these</div>
+                  <div style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 12, padding: '16px 20px' }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '#8A8478', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>How to learn these</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       {currentData.learningResources.map((r, ri) => (
-                        <a key={ri} href={r.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 100, background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.2)', color: '#93BBFF', fontSize: 12, fontWeight: 600, transition: 'background 0.15s' }}
-                          onMouseEnter={e => (e.currentTarget.style.background = 'rgba(79,124,255,0.15)')}
-                          onMouseLeave={e => (e.currentTarget.style.background = 'rgba(79,124,255,0.08)')}
+                        <a key={ri} href={r.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 100, background: '#DCE4FF', border: '1px solid #A9BCFF', color: '#2B50E8', fontSize: 12, fontWeight: 600, transition: 'background 0.15s' }}
+                          onMouseEnter={e => (e.currentTarget.style.background = '#DCE4FF')}
+                          onMouseLeave={e => (e.currentTarget.style.background = '#DCE4FF')}
                         >
                           {r.label} ↗
                         </a>
@@ -1944,37 +1942,37 @@ export default function CareerToolkitPage() {
                             <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: ds.bg, border: `1px solid ${ds.border}`, color: ds.color, fontWeight: 700 }}>
                               {project.difficulty}
                             </span>
-                            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: 500 }}>
+                            <span style={{ fontSize: 12, color: '#57534B', fontWeight: 500 }}>
                               ⏱ {project.time}
                             </span>
                           </div>
                           <div style={{ flex: 1, minWidth: 180 }}>
-                            <div style={{ fontSize: 15, fontWeight: 700, color: 'white', marginBottom: 2 }}>{project.title}</div>
-                            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', lineHeight: 1.5 }}>{project.description}</div>
+                            <div style={{ fontSize: 15, fontWeight: 700, color: '#121212', marginBottom: 2 }}>{project.title}</div>
+                            <div style={{ fontSize: 12, color: '#57534B', lineHeight: 1.5 }}>{project.description}</div>
                           </div>
-                          <span style={{ flexShrink: 0, padding: '6px 14px', borderRadius: 100, border: '1px solid rgba(79,124,255,0.35)', background: 'rgba(79,124,255,0.08)', color: '#93BBFF', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                          <span style={{ flexShrink: 0, padding: '6px 14px', borderRadius: 100, border: '1px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                             {isOpen ? '▲ Hide' : '▼ See Playbook'}
                           </span>
                         </div>
 
                         {/* Expanded content */}
                         {isOpen && (
-                          <div style={{ padding: '0 20px 24px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div style={{ padding: '0 20px 24px', borderTop: '1px solid var(--line)' }}>
                             <div style={{ paddingTop: 20, display: 'flex', flexDirection: 'column', gap: 20 }}>
 
                               {/* Context */}
                               <div>
-                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#f59e0b', textTransform: 'uppercase', marginBottom: 8 }}>Context</div>
-                                <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.65)', lineHeight: 1.75 }}>{project.context}</p>
+                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#B45309', textTransform: 'uppercase', marginBottom: 8 }}>Context</div>
+                                <p style={{ fontSize: 14, color: '#57534B', lineHeight: 1.75 }}>{project.context}</p>
                               </div>
 
                               {/* Steps */}
                               <div>
-                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', marginBottom: 12 }}>Step-by-Step</div>
+                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#57534B', textTransform: 'uppercase', marginBottom: 12 }}>Step-by-Step</div>
                                 <ol style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                                   {project.steps.map((step, si) => (
-                                    <li key={si} style={{ display: 'flex', gap: 12, fontSize: 14, color: 'rgba(255,255,255,0.75)', lineHeight: 1.7 }}>
-                                      <span style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'rgba(79,124,255,0.15)', border: '1px solid rgba(79,124,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: '#93BBFF', marginTop: 2 }}>
+                                    <li key={si} style={{ display: 'flex', gap: 12, fontSize: 14, color: '#121212', lineHeight: 1.7 }}>
+                                      <span style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: '#DCE4FF', border: '1px solid #A9BCFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: '#2B50E8', marginTop: 2 }}>
                                         {si + 1}
                                       </span>
                                       {step}
@@ -1985,20 +1983,20 @@ export default function CareerToolkitPage() {
 
                               {/* Output */}
                               <div>
-                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#6ee7b7', textTransform: 'uppercase', marginBottom: 8 }}>Expected Output</div>
-                                <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 1.7 }}>{project.output}</p>
+                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#0F7A55', textTransform: 'uppercase', marginBottom: 8 }}>Expected Output</div>
+                                <p style={{ fontSize: 14, color: '#121212', lineHeight: 1.7 }}>{project.output}</p>
                               </div>
 
                               {/* Showcase */}
                               <div>
-                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#93BBFF', textTransform: 'uppercase', marginBottom: 8 }}>How to Showcase</div>
-                                <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 1.7 }}>{project.showcase}</p>
+                                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#2B50E8', textTransform: 'uppercase', marginBottom: 8 }}>How to Showcase</div>
+                                <p style={{ fontSize: 14, color: '#121212', lineHeight: 1.7 }}>{project.showcase}</p>
                               </div>
 
                               {/* Resume bullet */}
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
-                                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#4F7CFF', textTransform: 'uppercase' }}>Resume Bullet</div>
+                                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#2B50E8', textTransform: 'uppercase' }}>Resume Bullet</div>
                                   <button className={`copy-btn${copiedId === `resume-${project.id}` ? ' copied' : ''}`} onClick={() => copy(project.resumeBullet, `resume-${project.id}`)}>
                                     {copiedId === `resume-${project.id}` ? '✓ Copied' : 'Copy'}
                                   </button>
@@ -2009,12 +2007,12 @@ export default function CareerToolkitPage() {
                               {/* LinkedIn post */}
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
-                                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#7B61FF', textTransform: 'uppercase' }}>LinkedIn Post Template</div>
+                                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.5, color: '#1D3AB5', textTransform: 'uppercase' }}>LinkedIn Post Template</div>
                                   <button className={`copy-btn${copiedId === `li-${project.id}` ? ' copied' : ''}`} onClick={() => copy(project.linkedinPost, `li-${project.id}`)}>
                                     {copiedId === `li-${project.id}` ? '✓ Copied' : 'Copy'}
                                   </button>
                                 </div>
-                                <div className="code-block" style={{ background: 'rgba(123,97,255,0.04)', borderColor: 'rgba(123,97,255,0.15)' }}>{project.linkedinPost}</div>
+                                <div className="code-block" style={{ background: '#E8E2FF', borderColor: '#C9BDFF' }}>{project.linkedinPost}</div>
                               </div>
 
                             </div>
@@ -2024,7 +2022,7 @@ export default function CareerToolkitPage() {
                     )
                   })}
                   {currentProjects.length === 0 && (
-                    <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>No projects yet for this role.</div>
+                    <div style={{ padding: 40, textAlign: 'center', color: '#8A8478', fontSize: 14 }}>No projects yet for this role.</div>
                   )}
                 </div>
               )}
@@ -2033,18 +2031,18 @@ export default function CareerToolkitPage() {
               {activeTab === 'bullets' && (
                 <div>
                   {/* Amber notice */}
-                  <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 10, padding: '12px 16px', marginBottom: 24, fontSize: 13, color: '#fcd34d', lineHeight: 1.6 }}>
+                  <div style={{ background: '#FEF3C7', border: '1px solid #F5C66B', borderRadius: 10, padding: '12px 16px', marginBottom: 24, fontSize: 13, color: '#B45309', lineHeight: 1.6 }}>
                     ⚠️ These are templates. Replace <strong>[Brand]</strong>, <strong>[X%]</strong>, and bracketed specifics with your actual details before using.
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {currentProjects.map(project => (
                       <div key={project.id} className="bullet-card">
-                        <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.35)', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: '#8A8478', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
                           {project.title}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-                          <p style={{ flex: 1, fontSize: 14, color: 'rgba(255,255,255,0.85)', lineHeight: 1.75, margin: 0 }}>{project.resumeBullet}</p>
+                          <p style={{ flex: 1, fontSize: 14, color: '#121212', lineHeight: 1.75, margin: 0 }}>{project.resumeBullet}</p>
                           <button className={`copy-btn${copiedId === `bullet-${project.id}` ? ' copied' : ''}`} onClick={() => copy(project.resumeBullet, `bullet-${project.id}`)}>
                             {copiedId === `bullet-${project.id}` ? '✓ Copied' : 'Copy →'}
                           </button>
@@ -2052,15 +2050,15 @@ export default function CareerToolkitPage() {
                       </div>
                     ))}
                     {currentProjects.length === 0 && (
-                      <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>No bullets yet for this role.</div>
+                      <div style={{ padding: 40, textAlign: 'center', color: '#8A8478', fontSize: 14 }}>No bullets yet for this role.</div>
                     )}
                   </div>
 
                   {/* CTA */}
-                  <div style={{ marginTop: 28, background: 'linear-gradient(135deg,rgba(79,124,255,0.08),rgba(123,97,255,0.08))', border: '1px solid rgba(79,124,255,0.3)', borderRadius: 16, padding: '24px', position: 'relative' }}>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: 'white', marginBottom: 6 }}>Want your resume reviewed with these projects included?</div>
-                    <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 16 }}>Get personalized feedback on how to present these projects on your specific resume.</div>
-                    <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', padding: '11px 22px', borderRadius: 10, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 14 }}>
+                  <div style={{ marginTop: 28, background: 'linear-gradient(135deg,var(--brand-soft),var(--lilac))', border: '1px solid #A9BCFF', borderRadius: 16, padding: '24px', position: 'relative' }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: '#121212', marginBottom: 6 }}>Want your resume reviewed with these projects included?</div>
+                    <div style={{ fontSize: 13, color: '#57534B', marginBottom: 16 }}>Get personalized feedback on how to present these projects on your specific resume.</div>
+                    <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', padding: '11px 22px', borderRadius: 10, background: '#2B50E8', color: 'white', fontWeight: 700, fontSize: 14 }}>
                       Book a Session — ₹299 →
                     </a>
                   </div>
@@ -2073,8 +2071,8 @@ export default function CareerToolkitPage() {
         {/* HOW IT WORKS */}
         <div style={{ marginBottom: 64 }}>
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', marginBottom: 8 }}>How It Works</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'white' }}>Three steps. Real projects. Real results.</div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#8A8478', textTransform: 'uppercase', marginBottom: 8 }}>How It Works</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#121212' }}>Three steps. Real projects. Real results.</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 20 }}>
             {[
@@ -2082,11 +2080,11 @@ export default function CareerToolkitPage() {
               { step: '02', icon: '🛠️', title: 'Build 2-3 projects', desc: 'Follow the step-by-step playbooks. Each project takes 2-6 hours and produces a real portfolio piece.' },
               { step: '03', icon: '📄', title: 'Add to resume & LinkedIn', desc: 'Copy the ready-made resume bullets and LinkedIn post templates. Your profile immediately stands out.' },
             ].map(s => (
-              <div key={s.step} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: '24px' }}>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#4F7CFF', letterSpacing: 2, marginBottom: 12 }}>{s.step}</div>
+              <div key={s.step} style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 16, padding: '24px' }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: '#2B50E8', letterSpacing: 2, marginBottom: 12 }}>{s.step}</div>
                 <div style={{ fontSize: 24, marginBottom: 10 }}>{s.icon}</div>
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'white', marginBottom: 8 }}>{s.title}</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.7 }}>{s.desc}</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#121212', marginBottom: 8 }}>{s.title}</div>
+                <div style={{ fontSize: 13, color: '#57534B', lineHeight: 1.7 }}>{s.desc}</div>
               </div>
             ))}
           </div>
@@ -2095,34 +2093,34 @@ export default function CareerToolkitPage() {
         {/* FAQ */}
         <div style={{ marginBottom: 64 }}>
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', marginBottom: 8 }}>FAQ</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'white' }}>Common questions, straight answers</div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#8A8478', textTransform: 'uppercase', marginBottom: 8 }}>FAQ</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#121212' }}>Common questions, straight answers</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 760, margin: '0 auto' }}>
             {FAQS.map(f => (
-              <div key={f.q} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: '20px 24px' }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: 'white', marginBottom: 8 }}>{f.q}</div>
-                <div style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75 }}>{f.a}</div>
+              <div key={f.q} style={{ background: '#F4EFE4', border: '1px solid var(--line)', borderRadius: 16, padding: '20px 24px' }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#121212', marginBottom: 8 }}>{f.q}</div>
+                <div style={{ fontSize: 13.5, color: '#57534B', lineHeight: 1.75 }}>{f.a}</div>
               </div>
             ))}
           </div>
         </div>
 
         {/* BOTTOM CTA */}
-        <div style={{ background: 'linear-gradient(135deg,rgba(79,124,255,0.08),rgba(123,97,255,0.06))', border: '1px solid rgba(79,124,255,0.3)', borderRadius: 20, padding: 'clamp(28px,5vw,48px)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', top: -60, right: -60, width: 200, height: 200, borderRadius: '50%', background: 'rgba(79,124,255,0.06)', pointerEvents: 'none' }} />
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#4F7CFF', textTransform: 'uppercase', marginBottom: 12 }}>Ready to use these projects?</div>
-          <h2 style={{ fontSize: 'clamp(20px,3.5vw,30px)', fontWeight: 800, letterSpacing: -0.75, color: 'white', marginBottom: 14, lineHeight: 1.2 }}>
+        <div style={{ background: 'linear-gradient(135deg,var(--brand-soft),var(--lilac))', border: '1px solid #A9BCFF', borderRadius: 20, padding: 'clamp(28px,5vw,48px)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: -60, right: -60, width: 200, height: 200, borderRadius: '50%', background: '#DCE4FF', pointerEvents: 'none' }} />
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: '#2B50E8', textTransform: 'uppercase', marginBottom: 12 }}>Ready to use these projects?</div>
+          <h2 style={{ fontSize: 'clamp(20px,3.5vw,30px)', fontWeight: 800, letterSpacing: -0.75, color: '#121212', marginBottom: 14, lineHeight: 1.2 }}>
             Projects get you ready.<br />Strategy gets you placed.
           </h2>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.5)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto 28px' }}>
+          <p style={{ fontSize: 15, color: '#57534B', lineHeight: 1.75, maxWidth: 520, margin: '0 auto 28px' }}>
             The Career Toolkit builds your foundation. The Summer Internship Program gets you in front of the right companies to actually use it — with personalized strategy, mentor support, and warm introductions.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="/summer" style={{ display: 'inline-flex', alignItems: 'center', padding: '13px 24px', borderRadius: 12, background: 'linear-gradient(135deg,#4F7CFF,#7B61FF)', color: 'white', fontWeight: 700, fontSize: 15, boxShadow: '0 4px 20px rgba(79,124,255,0.35)' }}>
+            <a href="/summer" style={{ display: 'inline-flex', alignItems: 'center', padding: '13px 24px', borderRadius: 12, background: '#2B50E8', color: 'white', fontWeight: 700, fontSize: 15, boxShadow: '0 4px 20px rgba(18,18,18,0.1)' }}>
               Join the Internship Cohort →
             </a>
-            <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', padding: '13px 24px', borderRadius: 12, border: '1.5px solid rgba(79,124,255,0.4)', background: 'rgba(79,124,255,0.08)', color: '#93BBFF', fontWeight: 700, fontSize: 15 }}>
+            <a href="/book" style={{ display: 'inline-flex', alignItems: 'center', padding: '13px 24px', borderRadius: 12, border: '1.5px solid #A9BCFF', background: '#DCE4FF', color: '#2B50E8', fontWeight: 700, fontSize: 15 }}>
               Book a 1:1 Session — ₹299
             </a>
           </div>

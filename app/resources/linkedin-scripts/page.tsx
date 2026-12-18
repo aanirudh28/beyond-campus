@@ -1,5 +1,7 @@
 'use client'
 
+import { UnlockMeter } from '@/app/components/UnlockMeter'
+import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect } from 'react'
 import UnlockPopup from '../../components/UnlockPopup'
@@ -166,14 +168,14 @@ const LINKEDIN_SCRIPTS: Script[] = [
 const PERSONAS: PersonaKey[] = ['All', 'HR / Recruiter', 'Founder', 'Alumni & Peers', 'Network', 'Direct Ask', 'Follow-Up', 'Creative']
 
 const PERSONA_COLORS: Record<PersonaKey, { color: string; bg: string; border: string }> = {
-  'All':           { color: '#93BBFF', bg: 'rgba(79,124,255,0.12)',  border: 'rgba(79,124,255,0.3)' },
-  'HR / Recruiter':{ color: '#7dd3fc', bg: 'rgba(14,165,233,0.12)', border: 'rgba(14,165,233,0.3)' },
-  'Founder':       { color: '#c4b5fd', bg: 'rgba(139,92,246,0.12)', border: 'rgba(139,92,246,0.3)' },
-  'Alumni & Peers':{ color: '#86efac', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)'  },
-  'Network':       { color: '#fda4af', bg: 'rgba(244,63,94,0.10)',  border: 'rgba(244,63,94,0.28)' },
-  'Direct Ask':    { color: '#fcd34d', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)' },
-  'Follow-Up':     { color: '#fdba74', bg: 'rgba(249,115,22,0.12)', border: 'rgba(249,115,22,0.3)' },
-  'Creative':      { color: '#f0abfc', bg: 'rgba(217,70,239,0.10)', border: 'rgba(217,70,239,0.28)'},
+  'All':           { color: '#2B50E8', bg: '#DCE4FF',  border: '#A9BCFF' },
+  'HR / Recruiter':{ color: '#2B50E8', bg: '#DCE4FF', border: '#A9BCFF' },
+  'Founder':       { color: '#1D3AB5', bg: '#E8E2FF', border: '#C9BDFF' },
+  'Alumni & Peers':{ color: '#0F7A55', bg: '#DDF3E6',  border: '#9FD9BC'  },
+  'Network':       { color: '#B42318', bg: '#FDECEC',  border: '#F2A3A3' },
+  'Direct Ask':    { color: '#B45309', bg: '#FEF3C7', border: '#F5C66B' },
+  'Follow-Up':     { color: '#B45309', bg: '#FFE2D1', border: '#F5B48F' },
+  'Creative':      { color: '#1D3AB5', bg: '#E8E2FF', border: '#C9BDFF'},
 }
 
 function buildScriptText(s: Script) {
@@ -233,23 +235,18 @@ export default function LinkedInScriptsPage() {
     setTimeout(() => setCopiedAll(false), 2000)
   }
 
-  const bannerText = fullyUnlocked
-    ? 'All 20 scripts unlocked ✓'
-    : emailUnlocked
-    ? '4 of 20 unlocked · Unlock all 20 →'
-    : 'Enter email to unlock 4 scripts free ↓'
 
   return (
-    <main style={{ background: '#0B0B0F', color: '#fff', minHeight: '100vh', fontFamily: "'DM Sans','Inter',sans-serif" }}>
+    <main className="bc" style={{ minHeight: '100vh', fontFamily: 'var(--body)' }}>
+      <BrandStyles />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap');
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
         a{text-decoration:none;color:inherit}
 
         /* Script cards */
         .script-card{
-          background:#111827;
-          border:1px solid rgba(255,255,255,0.07);
+          background:#FFFFFF;
+          border:1px solid var(--line);
           border-radius:24px;
           padding:36px 44px;
           transition:border-color 0.25s,box-shadow 0.25s;
@@ -257,12 +254,12 @@ export default function LinkedInScriptsPage() {
           overflow:hidden;
         }
         .script-card:hover:not(.locked){
-          border-color:rgba(79,124,255,0.22);
-          box-shadow:0 8px 48px rgba(79,124,255,0.06);
+          border-color:#A9BCFF;
+          box-shadow:0 8px 48px rgba(18,18,18,0.1);
         }
         .script-card.locked{
-          background:#0e1520;
-          border-color:rgba(255,255,255,0.04);
+          background:#FFFFFF;
+          border-color:var(--line);
         }
 
         /* Large watermark number */
@@ -271,9 +268,9 @@ export default function LinkedInScriptsPage() {
           right:36px;
           top:50%;
           transform:translateY(-50%);
-          font-family:'DM Serif Display',serif;
+          font-family:var(--display);font-weight:800;letter-spacing:-0.03em;
           font-size:120px;
-          color:rgba(255,255,255,0.04);
+          color:rgba(18,18,18,0.035);
           pointer-events:none;
           user-select:none;
           line-height:1;
@@ -281,29 +278,29 @@ export default function LinkedInScriptsPage() {
 
         /* Script number (inline) */
         .script-num{
-          font-family:'DM Serif Display',serif;
+          font-family:var(--display);font-weight:800;letter-spacing:-0.03em;
           font-size:44px;
           line-height:1;
-          color:rgba(79,124,255,0.22);
+          color:var(--brand);
           flex-shrink:0;
           width:52px;
           text-align:center;
           padding-top:2px;
         }
-        .script-num.locked-num{color:rgba(255,255,255,0.06)}
+        .script-num.locked-num{color:rgba(18,18,18,0.06)}
 
         /* Script body */
         .script-body{
-          background:rgba(255,255,255,0.04);
+          background:var(--tint);
           border-radius:14px;
           padding:22px 26px;
           font-family:'Courier New',Courier,monospace;
           font-size:14px;
           line-height:1.85;
-          color:rgba(255,255,255,0.82);
+          color:var(--ink);
           white-space:pre-wrap;
           word-break:break-word;
-          border:1px solid rgba(255,255,255,0.06);
+          border:1px solid var(--line);
           transition:filter 0.4s ease;
           margin-top:20px;
         }
@@ -316,8 +313,8 @@ export default function LinkedInScriptsPage() {
           gap:12px;
           margin-top:18px;
           padding:14px 18px;
-          background:rgba(79,124,255,0.05);
-          border:1px solid rgba(79,124,255,0.12);
+          background:var(--brand-soft);
+          border:1px solid #A9BCFF;
           border-radius:12px;
         }
         .tip-label{
@@ -325,14 +322,14 @@ export default function LinkedInScriptsPage() {
           font-weight:800;
           letter-spacing:2px;
           text-transform:uppercase;
-          color:rgba(79,124,255,0.6);
+          color:var(--brand);
           flex-shrink:0;
           padding-top:1px;
           min-width:34px;
         }
         .tip-text{
           font-size:14px;
-          color:rgba(255,255,255,0.5);
+          color:var(--ink2);
           line-height:1.7;
         }
 
@@ -347,7 +344,7 @@ export default function LinkedInScriptsPage() {
           gap:10px;
           cursor:pointer;
           border-radius:14px;
-          background:rgba(11,11,15,0.4);
+          background:var(--tint);
           backdrop-filter:blur(2px);
         }
 
@@ -358,19 +355,19 @@ export default function LinkedInScriptsPage() {
           gap:6px;
           padding:8px 18px;
           border-radius:10px;
-          border:1px solid rgba(255,255,255,0.12);
-          background:rgba(255,255,255,0.05);
-          color:rgba(255,255,255,0.55);
+          border:1px solid var(--line);
+          background:var(--tint);
+          color:var(--ink2);
           font-size:12px;
           font-weight:700;
           cursor:pointer;
           transition:all 0.15s;
-          font-family:'DM Sans',sans-serif;
+          font-family:var(--body);
           flex-shrink:0;
           letter-spacing:0.3px;
         }
-        .copy-btn:hover{background:rgba(79,124,255,0.15);border-color:rgba(79,124,255,0.35);color:#93BBFF}
-        .copy-btn.copied{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.35);color:#6ee7b7}
+        .copy-btn:hover{background:var(--brand-soft);border-color:#A9BCFF;color:var(--brand)}
+        .copy-btn.copied{background:var(--green-soft);border-color:#9FD9BC;color:var(--green)}
 
         /* Persona tabs */
         .persona-tab{
@@ -383,10 +380,10 @@ export default function LinkedInScriptsPage() {
           transition:all 0.15s;
           white-space:nowrap;
           background:transparent;
-          color:rgba(255,255,255,0.4);
-          font-family:'DM Sans',sans-serif;
+          color:var(--ink2);
+          font-family:var(--body);
         }
-        .persona-tab:hover:not(.active){background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.65)}
+        .persona-tab:hover:not(.active){background:var(--tint);color:var(--ink2)}
 
         /* Section header */
         .section-header{
@@ -394,13 +391,13 @@ export default function LinkedInScriptsPage() {
           font-weight:800;
           letter-spacing:2.5px;
           text-transform:uppercase;
-          color:rgba(255,255,255,0.22);
+          color:#8A8478;
           display:flex;
           align-items:center;
           gap:12px;
           margin-bottom:24px;
         }
-        .section-header::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.06)}
+        .section-header::after{content:'';flex:1;height:1px;background:var(--tint)}
 
         /* Scrollbar hide */
         .filter-scroll::-webkit-scrollbar{display:none}
@@ -422,45 +419,36 @@ export default function LinkedInScriptsPage() {
       />
 
       {/* ── TOP BAR ── */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(11,11,15,0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '0 24px', height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <a href="/" style={{ fontFamily: "'DM Serif Display',serif", fontSize: 18, letterSpacing: -0.5, flexShrink: 0 }}>
-          Beyond<span style={{ color: '#4F7CFF' }}>Campus</span>
-        </a>
-        <span className="top-bar-title" style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>LinkedIn DM Scripts — 20 Templates</span>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(251,248,241,0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--line)', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <a href="/" className="bc-logo" style={{ flexShrink: 0 }}><span className="bc-logo-mark">B</span>Beyond Campus</a>
+        <span className="top-bar-title" style={{ fontSize: 13, fontWeight: 600, color: '#57534B', textAlign: 'center' }}>LinkedIn DM Scripts · 20 templates</span>
         <button
           onClick={copyAll}
-          style={{ flexShrink: 0, padding: '8px 16px', borderRadius: 8, border: `1px solid ${copiedAll ? 'rgba(16,185,129,0.35)' : fullyUnlocked ? 'rgba(79,124,255,0.35)' : 'rgba(245,158,11,0.3)'}`, background: copiedAll ? 'rgba(16,185,129,0.12)' : fullyUnlocked ? 'rgba(79,124,255,0.1)' : 'rgba(245,158,11,0.08)', color: copiedAll ? '#6ee7b7' : fullyUnlocked ? '#93BBFF' : '#fcd34d', fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s', fontFamily: "'DM Sans',sans-serif", whiteSpace: 'nowrap' }}
+          style={{ flexShrink: 0, padding: '8px 16px', borderRadius: 100, border: `1px solid ${copiedAll ? '#DDF3E6' : fullyUnlocked ? '#A9BCFF' : '#2B50E8'}`, background: copiedAll ? '#DDF3E6' : fullyUnlocked ? '#DCE4FF' : '#2B50E8', color: copiedAll ? '#0F7A55' : fullyUnlocked ? '#2B50E8' : '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s', fontFamily: "var(--body)", whiteSpace: 'nowrap' }}
         >
           {copiedAll ? 'Copied ✓' : fullyUnlocked ? 'Copy All 20' : 'Unlock to Copy All'}
         </button>
       </div>
 
       {/* ── HERO ── */}
-      <section style={{ padding: '72px 24px 52px', textAlign: 'center', maxWidth: 700, margin: '0 auto' }}>
-        <div style={{ display: 'inline-flex', padding: '4px 14px', background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.28)', borderRadius: 100, fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#93BBFF', textTransform: 'uppercase', marginBottom: 24 }}>
-          Free Resource
-        </div>
-        <h1 style={{ fontFamily: "'DM Serif Display',serif", fontSize: 'clamp(36px,5.5vw,58px)', fontWeight: 400, letterSpacing: -1, lineHeight: 1.05, marginBottom: 20 }}>
-          LinkedIn DM Scripts
-        </h1>
-        <p style={{ fontSize: 17, color: 'rgba(255,255,255,0.5)', lineHeight: 1.85, maxWidth: 520, margin: '0 auto 32px' }}>
-          20 proven DM templates to reach HRs, founders, alumni, and hiring managers — personalised by persona, designed to get replies.
+      <section style={{ padding: '64px 20px 48px', textAlign: 'center', maxWidth: 760, margin: '0 auto' }}>
+        <div className="bc-label" style={{ justifyContent: 'center' }}><span className="bc-live" aria-hidden />Free resource · LinkedIn outreach</div>
+        <h1 className="bc-h1" style={{ fontSize: 'clamp(42px,6.4vw,80px)' }}>LinkedIn DMs that <span className="bc-mark">get replies.</span></h1>
+        <p className="bc-lead" style={{ margin: '0 auto 22px' }}>
+          20 short scripts for HRs, founders, alumni and hiring managers. Sorted by who you&apos;re messaging, with a pro tip on every one.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 28 }}>
-          {[
-            { label: '20 DM Scripts', color: '#93BBFF', bg: 'rgba(79,124,255,0.1)', border: 'rgba(79,124,255,0.25)' },
-            { label: '8 Personas', color: '#7dd3fc', bg: 'rgba(14,165,233,0.1)', border: 'rgba(14,165,233,0.25)' },
-            { label: 'Pro Tips Included', color: '#fcd34d', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
-          ].map(p => (
-            <span key={p.label} style={{ padding: '8px 20px', borderRadius: 100, background: p.bg, border: `1px solid ${p.border}`, color: p.color, fontSize: 13, fontWeight: 700 }}>{p.label}</span>
-          ))}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 30 }}>
+          {['20 scripts', '8 personas', 'Pro tip on each'].map(l => <span key={l} className="bc-chip bc-chip-blue">{l}</span>)}
         </div>
-        <div
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 20px', borderRadius: 100, background: fullyUnlocked ? 'rgba(16,185,129,0.08)' : 'rgba(245,158,11,0.06)', border: `1px solid ${fullyUnlocked ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.2)'}`, cursor: fullyUnlocked ? 'default' : 'pointer', fontSize: 13, fontWeight: 600, color: fullyUnlocked ? '#6ee7b7' : '#fcd34d' }}
-          onClick={() => { if (!fullyUnlocked) openPopup(0) }}
-        >
-          {bannerText}
-        </div>
+        <UnlockMeter
+          unlocked={fullyUnlocked ? 20 : emailUnlocked ? EMAIL_UNLOCK_COUNT : 0}
+          total={20}
+          noun="scripts"
+          emailStep={emailUnlocked ? undefined : EMAIL_UNLOCK_COUNT}
+          onEmail={() => openPopup(0)}
+          onPack={() => openPopup(EMAIL_UNLOCK_COUNT)}
+          paid={fullyUnlocked}
+        />
       </section>
 
       {/* ── PERSONA FILTER ── */}
@@ -507,7 +495,7 @@ export default function LinkedInScriptsPage() {
                     <span style={{ padding: '4px 12px', borderRadius: 100, background: pc.bg, border: `1px solid ${pc.border}`, color: pc.color, fontSize: 11, fontWeight: 700, letterSpacing: 0.8 }}>
                       {s.persona}
                     </span>
-                    <h2 style={{ fontSize: 17, fontWeight: 700, color: isLocked ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.9)', letterSpacing: -0.3 }}>
+                    <h2 style={{ fontSize: 17, fontWeight: 700, color: isLocked ? '#8A8478' : '#121212', letterSpacing: -0.3 }}>
                       {s.title}
                     </h2>
                   </div>
@@ -529,14 +517,14 @@ export default function LinkedInScriptsPage() {
                 {isLocked && (
                   <div className="lock-overlay" onClick={() => openPopup(globalIdx)}>
                     <span style={{ fontSize: 24 }}>🔒</span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.65)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#57534B', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
                       {globalIdx < EMAIL_UNLOCK_COUNT && !emailUnlocked
                         ? 'Enter your email to unlock 4 scripts free'
                         : 'Unlock all 20 scripts via Summer Program or Cohort'}
                     </span>
                     <button
                       onClick={e => { e.stopPropagation(); openPopup(globalIdx) }}
-                      style={{ padding: '8px 22px', borderRadius: 100, background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.35)', color: '#fcd34d', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Sans',sans-serif" }}
+                      style={{ padding: '8px 22px', borderRadius: 100, background: '#2B50E8', border: '1px solid var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--body)" }}
                     >
                       {globalIdx < EMAIL_UNLOCK_COUNT && !emailUnlocked ? 'Unlock Free →' : 'Get Access →'}
                     </button>
@@ -557,32 +545,32 @@ export default function LinkedInScriptsPage() {
 
         {/* Empty state for filtered results */}
         {filteredScripts.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '60px 24px', color: 'rgba(255,255,255,0.3)', fontSize: 15 }}>
+          <div style={{ textAlign: 'center', padding: '60px 24px', color: '#8A8478', fontSize: 15 }}>
             No scripts in this category
           </div>
         )}
       </div>
 
       {/* ── BOTTOM CTA ── */}
-      <section style={{ borderTop: '1px solid rgba(255,255,255,0.07)', padding: '72px 24px 88px', textAlign: 'center' }}>
+      <section style={{ borderTop: '1px solid var(--line)', padding: '72px 24px 88px', textAlign: 'center' }}>
         <div style={{ maxWidth: 560, margin: '0 auto' }}>
-          <div style={{ fontFamily: "'DM Serif Display',serif", fontSize: 'clamp(24px,4vw,36px)', fontWeight: 400, letterSpacing: -0.8, lineHeight: 1.2, marginBottom: 16 }}>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 'clamp(24px,4vw,36px)', fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.2, marginBottom: 16 }}>
             Scripts get you in the door.<br />
-            <span style={{ color: 'rgba(255,255,255,0.4)' }}>Strategy gets you placed.</span>
+            <span style={{ color: '#57534B' }}>Strategy gets you placed.</span>
           </div>
-          <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)', lineHeight: 1.85, marginBottom: 36 }}>
+          <p style={{ fontSize: 15, color: '#57534B', lineHeight: 1.85, marginBottom: 36 }}>
             Pair these scripts with the full Cold Email Pack and an off-campus strategy that actually works.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <a
               href="/resources/cold-email-pack"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 28px', borderRadius: 100, background: 'rgba(79,124,255,0.12)', border: '1.5px solid rgba(79,124,255,0.35)', color: '#93BBFF', fontWeight: 700, fontSize: 14 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 28px', borderRadius: 100, background: '#DCE4FF', border: '1.5px solid #A9BCFF', color: '#2B50E8', fontWeight: 700, fontSize: 14 }}
             >
               Cold Email Pack →
             </a>
             <a
               href="/summer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 28px', borderRadius: 100, background: 'linear-gradient(135deg,#f59e0b,#f97316)', color: 'white', fontWeight: 700, fontSize: 14, boxShadow: '0 0 28px rgba(245,158,11,0.3)' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '13px 28px', borderRadius: 100, background: '#121212', color: 'white', fontWeight: 700, fontSize: 14, boxShadow: '0 0 28px rgba(18,18,18,0.1)' }}
             >
               Join the Internship Cohort →
             </a>
