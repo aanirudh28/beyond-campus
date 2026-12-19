@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles } from '@/lib/sessions'
 import { countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
+import { cohortKey, sortRecordings, type Recording } from '@/lib/recordings'
 
 type Row = Pick<Booking, 'id' | 'status' | 'session_type' | 'mentor_slots' | 'company' | 'role' | 'action_items' | 'action_done' |
   'interviewer_name' | 'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'scores'> & {
@@ -18,12 +19,17 @@ export async function GET() {
   if (!roles.isMember) return NextResponse.json({ member: false })
 
   const svc = serviceClient()
-  const [{ data }, { data: cm }] = await Promise.all([
+  const [{ data }, { data: cm }, { data: recs }] = await Promise.all([
     svc.from('session_bookings')
       .select('id, status, session_type, company, role, action_items, action_done, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, scores, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
       .eq('mentee_email', roles.email).neq('status', 'cancelled'),
     svc.from('cohort_members').select('cohort, mentor_id').eq('email', roles.email).maybeSingle(),
+    // errors (e.g. table not created yet) just mean no recordings
+    svc.from('cohort_recordings').select('id, cohort, title, url, recorded_on, sort, created_at').limit(500),
   ])
+  // Members see their own cohort's recordings; founders see every cohort's (to preview).
+  const myKey = cohortKey(cm?.cohort)
+  const recordings = sortRecordings(((recs || []) as Recording[]).filter(r => roles.isAdmin || (myKey && cohortKey(r.cohort) === myKey)))
   const rows = ((data || []) as unknown as Row[])
     .sort((a, b) => (a.mentor_slots?.starts_at || '').localeCompare(b.mentor_slots?.starts_at || ''))
 
@@ -39,6 +45,7 @@ export async function GET() {
   return NextResponse.json({
     member: true,
     cohort: cm?.cohort || null,
+    recordings,
     mentor,
     done: [...doneTypes(rows)],
     total: doneRows.length,

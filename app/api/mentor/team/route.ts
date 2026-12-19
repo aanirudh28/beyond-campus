@@ -20,7 +20,7 @@ export async function GET() {
   const svc = serviceClient()
   const now = new Date().toISOString()
   const horizon = new Date(Date.now() + 14 * 86_400_000).toISOString()
-  const [mentors, members, slots, bookings, placements, debriefs] = await Promise.all([
+  const [mentors, members, slots, bookings, placements, debriefs, recordings] = await Promise.all([
     svc.from('mentors').select('*').order('created_at'),
     svc.from('cohort_members').select('*').order('created_at', { ascending: false }),
     svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
@@ -32,6 +32,7 @@ export async function GET() {
     svc.from('placements').select('*').order('created_at', { ascending: false }).limit(1000),
     svc.from('interview_debriefs').select('email, company, role, round, interview_date, questions, difficulty, outcome, tips, share, created_at')
       .order('created_at', { ascending: false }).limit(3000),
+    svc.from('cohort_recordings').select('*').order('created_at').limit(1000),
   ])
 
   return NextResponse.json({
@@ -41,6 +42,9 @@ export async function GET() {
     bookings: bookings.data || [],
     placements: placements.data || [],
     debriefs: debriefs.data || [],
+    recordings: recordings.data || [],
+    // null = the cohort_recordings table isn't created yet (SQL not run)
+    recordingsReady: !recordings.error,
   })
 }
 
@@ -93,6 +97,25 @@ export async function POST(req: NextRequest) {
       const { error } = await svc.from('cohort_members').upsert([...rows.values()], { onConflict: 'email' })
       if (error) return NextResponse.json({ error: 'Could not add members.' }, { status: 500 })
       return NextResponse.json({ ok: true, added: rows.size })
+    }
+
+    case 'save_recording': {
+      const cohort = typeof body.cohort === 'string' ? body.cohort.trim().slice(0, 60) : ''
+      const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : ''
+      const url = cleanUrl(body.url)
+      const recordedOn = typeof body.recordedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.recordedOn) ? body.recordedOn : null
+      if (!cohort || !title || !url || url.startsWith('/')) return NextResponse.json({ error: 'Cohort, title and a full video link are required.' }, { status: 400 })
+      const { data: last } = await svc.from('cohort_recordings').select('sort').eq('cohort', cohort).order('sort', { ascending: false }).limit(1).maybeSingle()
+      const { error } = await svc.from('cohort_recordings').insert({ cohort, title, url, recorded_on: recordedOn, sort: (last?.sort ?? 0) + 1, added_by: gate.roles.email })
+      if (error) return NextResponse.json({ error: 'Could not save the recording. Has the cohort-recordings SQL been run?' }, { status: 500 })
+      return NextResponse.json({ ok: true })
+    }
+
+    case 'delete_recording': {
+      if (typeof body.id !== 'string') return NextResponse.json({ error: 'Invalid recording.' }, { status: 400 })
+      const { error } = await svc.from('cohort_recordings').delete().eq('id', body.id)
+      if (error) return NextResponse.json({ error: 'Could not remove the recording.' }, { status: 500 })
+      return NextResponse.json({ ok: true })
     }
 
     case 'assign_mentor': {

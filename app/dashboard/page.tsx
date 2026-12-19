@@ -11,6 +11,8 @@ import ActionChecklist from '@/app/components/sessions/ActionChecklist'
 import PrepKit, { type PrepCall } from './PrepKit'
 import Momentum, { streaks, type DayActivity } from './Momentum'
 import TodayCard, { type Move } from './TodayCard'
+import Recordings from './Recordings'
+import type { Recording } from '@/lib/recordings'
 import ReportOffer, { type Placement } from './ReportOffer'
 import DebriefForm, { OUTCOMES, type Debrief } from './DebriefForm'
 import { ScoreBars, scoreColor } from '@/app/components/sessions/Scores'
@@ -32,6 +34,7 @@ type App = { company: string; role: string; status: string; status_changed_at: s
 type Progress = { member: false } | {
   member: true
   cohort: string | null
+  recordings?: Recording[]
   mentor: { name: string; title: string | null; photo_url: string | null } | null
   done: string[]
   total: number
@@ -64,6 +67,7 @@ const PIPELINE = [
 const NAV = [
   { id: 'overview', label: 'Overview' },
   { id: 'mentorship', label: '1:1 Mentorship' },
+  { id: 'recordings', label: 'Recordings' },
   { id: 'interviews', label: 'Interview calls' },
   { id: 'jobhunt', label: 'Job hunt' },
   { id: 'resources', label: 'Resources' },
@@ -175,6 +179,7 @@ export default function DashboardPage() {
   }, [loading])
 
   const member = progress && progress.member ? progress : null
+  const hasRecordings = !!member?.recordings?.length
 
   const calls = useMemo(() => {
     const map = new Map<string, Call>()
@@ -419,7 +424,7 @@ export default function DashboardPage() {
       {/* Sticky section nav */}
       <nav className="db-nav">
         <div className="db-nav-row">
-          {NAV.map(n => (
+          {NAV.filter(n => n.id !== 'recordings' || hasRecordings).map(n => (
             <button key={n.id} className={`db-chip${active === n.id ? ' on' : ''}`} onClick={() => jump(n.id)}>{n.label}</button>
           ))}
         </div>
@@ -657,6 +662,15 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+
+        {/* ── Cohort class recordings (only when this student's cohort has some) ── */}
+        {hasRecordings && (
+          <section id="recordings" className="db-section">
+            <SectionHead label={`🎥 ${member?.cohort || 'Cohort'} · Class recordings`} title="Every class," mark="on replay."
+              sub="Recordings of your cohort's live sessions. Watch the ones you missed before your next 1:1." />
+            <Recordings list={member!.recordings!} />
+          </section>
+        )}
 
         {/* ── Interview calls ── */}
         <section id="interviews" className="db-section">

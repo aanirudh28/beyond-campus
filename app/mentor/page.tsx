@@ -10,6 +10,7 @@ import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/c
 import { ScoreInput } from '@/app/components/sessions/Scores'
 import StudentsTab, { type TeamData, type Post, type Flash } from './StudentsTab'
 import WeekTab from './WeekTab'
+import RecordingsAdmin from './RecordingsAdmin'
 
 type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[] }
 
@@ -365,6 +366,8 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
           </p>
         </div>
       </section>
+
+      <RecordingsAdmin team={team} post={post} busy={busy} flash={flash} reload={load} />
     </div>
   )
 }

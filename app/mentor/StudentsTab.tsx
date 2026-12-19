@@ -8,6 +8,8 @@ import {
 import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
 import { AvgBadge, scoreColor } from '@/app/components/sessions/Scores'
 
+import type { Recording } from '@/lib/recordings'
+
 export type Flash = (msg: string, kind?: 'ok' | 'err') => void
 export type Post = (url: string, payload: Record<string, unknown>) => Promise<Record<string, unknown> | null>
 export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; created_at: string; nudged_at?: string | null }
@@ -22,7 +24,7 @@ export type DebriefRow = {
   email: string; company: string; role: string | null; round: string | null; interview_date: string | null; questions: string[]
   difficulty: number | null; outcome: string; tips: string | null; share: boolean; created_at: string
 }
-export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; debriefs?: DebriefRow[]; loadedAt: number }
+export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; debriefs?: DebriefRow[]; recordings?: Recording[]; recordingsReady?: boolean; loadedAt: number }
 
 const NO_COHORT = 'No cohort'
 const startOf = (b: TeamBooking) => (b.mentor_slots ? new Date(b.mentor_slots.starts_at).getTime() : 0)
