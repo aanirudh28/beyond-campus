@@ -2,22 +2,24 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  addDays, fmtDateLabel, fmtTime, istDate, istHM, istToIso, mondayOf, typeInfo,
+  addDays, fmtDateLabel, fmtTime, istDate, istHM, istToIso, mondayOf, typeInfo, SLOT_MINUTES,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import type { Flash, Post } from './StudentsTab'
 
 type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[] }
 
-// Grid rows: 30-min steps. Default window 9 AM–11 PM; "more hours" adds 6–9 AM and 11 PM–midnight.
+// Grid rows: one per slot length (20 min). Default window 9 AM–11 PM; "more hours" adds 6–9 AM and 11 PM–midnight.
+const pad = (n: number) => String(n).padStart(2, '0')
 const rowsFor = (from: number, to: number) => {
   const out: string[] = []
-  for (let m = from * 60; m < to * 60; m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`)
+  for (let m = from * 60; m < to * 60; m += SLOT_MINUTES) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)
   return out
 }
 const DEFAULT_ROWS = rowsFor(9, 23)
 const ALL_ROWS = rowsFor(6, 24)
-const floorHM = (hm: string) => `${hm.slice(0, 3)}${Number(hm.slice(3)) >= 30 ? '30' : '00'}`
+// older 30-min slots (e.g. 10:30) land in the row they start in (10:20) and show their real time
+const floorHM = (hm: string) => `${hm.slice(0, 3)}${pad(Math.floor(Number(hm.slice(3)) / SLOT_MINUTES) * SLOT_MINUTES)}`
 const shortTime = (hm: string) => fmtTime(`2026-01-01T${hm}:00+05:30`).replace(':00', '').replace(' ', '')
 
 type Draft = Map<string, 'add' | 'remove'>
@@ -195,7 +197,7 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '16px 0 10px' }}>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
-            <b style={{ color: 'white' }}>Tap a box</b> to open a 30-min slot, tap again to remove it.<span className="wk-desk-only"> Click and drag to fill several.</span>
+            <b style={{ color: 'white' }}>Tap a box</b> to open a {SLOT_MINUTES}-min slot, tap again to remove it.<span className="wk-desk-only"> Click and drag to fill several.</span>
           </div>
           <div style={{ fontSize: 12.5, fontWeight: 700, color: saving ? '#fcd34d' : '#6ee7b7' }}>
             {saving ? 'Saving…' : `✓ ${counts.open} open · ${counts.booked} booked`}

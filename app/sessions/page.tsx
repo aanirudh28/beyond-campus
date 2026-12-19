@@ -181,7 +181,7 @@ export default function SessionsPage() {
                     {upcoming.mentor_slots && (
                       <a className="ss-btn ss-btn-ghost" target="_blank" rel="noopener noreferrer" href={gcalUrl({
                         title: `${typeInfo(upcoming.session_type).label} · ${upcoming.mentor?.name || 'Mentor'} (Beyond Campus)`,
-                        startsAt: upcoming.mentor_slots.starts_at, minutes: SLOT_MINUTES,
+                        startsAt: upcoming.mentor_slots.starts_at, minutes: upcoming.mentor_slots.duration_min || SLOT_MINUTES,
                         details: `Join: ${upcoming.mentor?.meet_link || 'see beyond-campus.in/sessions'}`, location: upcoming.mentor?.meet_link,
                       })}>📅 Add to calendar</a>
                     )}

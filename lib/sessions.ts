@@ -146,7 +146,7 @@ export async function emailBooked(c: MailCtx) {
       <p style="color:rgba(255,255,255,0.5);font-size:13px;line-height:1.6;margin:10px 0 0;">We'll also email you a reminder on the morning of the session. Need to cancel? Do it at least 12 hours before from <a href="${SESSIONS_URL}" style="color:#93BBFF;">your sessions page</a> so someone else can take the slot.</p>`),
       [calMentee.file]),
     send(c.mentor.email, `New ${t.label.toLowerCase()}: ${c.menteeName} · ${fmtWhen(c.startsAt)}`, shell('A mentee booked your slot', `
-      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentee', `${esc(c.menteeName)} (${esc(c.menteeEmail)})`)}${row('When', `${when} · 30 min`)}${mockRows(c)}${notes}${row('Resume', link(c.resumeLink, 'Open resume'))}</table>
+      <table style="width:100%;border-collapse:collapse;">${row('Session', `${t.icon} ${esc(t.label)}`)}${row('Mentee', `${esc(c.menteeName)} (${esc(c.menteeEmail)})`)}${row('When', `${when} · ${c.durationMin || SLOT_MINUTES} min`)}${mockRows(c)}${notes}${row('Resume', link(c.resumeLink, 'Open resume'))}</table>
       <div style="margin-top:18px;">${calMentor.button}</div>
       <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:10px 0 0;">See all your bookings at <a href="https://www.beyond-campus.in/mentor" style="color:#93BBFF;">beyond-campus.in/mentor</a>.</p>`),
       [calMentor.file]),
@@ -191,8 +191,9 @@ export async function emailActionItems(c: MailCtx, items: string) {
 // ── Slots ─────────────────────────────────────────────────────────────
 
 /**
- * Adds 30-min slots for a mentor at the given start instants, skipping past
- * times and anything that would overlap an existing (or another new) slot.
+ * Adds SLOT_MINUTES-long slots for a mentor at the given start instants, skipping
+ * past times and anything that would overlap an existing (or another new) slot.
+ * Existing slots are checked with their own stored length (older ones are 30 min).
  */
 export async function insertSlots(mentorId: string, starts: string[]) {
   const svc = serviceClient()
@@ -200,15 +201,19 @@ export async function insertSlots(mentorId: string, starts: string[]) {
   const gap = SLOT_MINUTES * 60_000
   const wanted = [...new Set(starts.map(s => new Date(s).getTime()))].filter(t => Number.isFinite(t) && t > now).sort((a, b) => a - b)
   if (!wanted.length) return 0
-  const { data: existing } = await svc.from('mentor_slots').select('starts_at')
+  const lookback = 3 * 60 * 60_000 // covers any existing slot long enough to reach into the range
+  const { data: existing } = await svc.from('mentor_slots').select('starts_at, duration_min')
     .eq('mentor_id', mentorId).neq('status', 'closed')
-    .gt('starts_at', new Date(wanted[0] - gap).toISOString())
+    .gt('starts_at', new Date(wanted[0] - lookback).toISOString())
     .lt('starts_at', new Date(wanted[wanted.length - 1] + gap).toISOString())
-  const taken = (existing || []).map(e => new Date(e.starts_at).getTime())
+  const taken = (existing || []).map(e => {
+    const start = new Date(e.starts_at).getTime()
+    return { start, end: start + (e.duration_min || SLOT_MINUTES) * 60_000 }
+  })
   const rows: { mentor_id: string; starts_at: string; duration_min: number }[] = []
   for (const t of wanted) {
-    if (taken.some(x => Math.abs(x - t) < gap)) continue
-    taken.push(t)
+    if (taken.some(x => t < x.end && x.start < t + gap)) continue
+    taken.push({ start: t, end: t + gap })
     rows.push({ mentor_id: mentorId, starts_at: new Date(t).toISOString(), duration_min: SLOT_MINUTES })
   }
   if (!rows.length) return 0

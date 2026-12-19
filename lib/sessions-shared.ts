@@ -4,8 +4,8 @@
 export const IST = 'Asia/Kolkata'
 export const MENTEE_CANCEL_CUTOFF_HOURS = 12
 export const SESSIONS_URL = 'https://www.beyond-campus.in/sessions'
-/** Every slot is 30 minutes. Mentees never pick or see a length. */
-export const SLOT_MINUTES = 30
+/** Every new slot is 20 minutes (was 30 until Dec 2026; older slots keep their stored duration_min). Mentees never pick a length. */
+export const SLOT_MINUTES = 20
 
 /**
  * The 1:1 sessions promised in the cohort curriculum, one per week.
