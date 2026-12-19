@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { avgScore, SCORE_KEYS, type Scores } from '@/lib/sessions-shared'
 
 const SCORE_WORDS = ['', 'Needs work', 'Below par', 'Okay', 'Good', 'Excellent']
-export const scoreColor = (n: number, light?: boolean) => light
+export const scoreColor = (n: number, light = true) => light
   ? (n >= 4.5 ? '#0F7A55' : n >= 3.5 ? '#2B50E8' : n >= 2.5 ? '#B45309' : '#B42318')
   : (n >= 4.5 ? '#4ade80' : n >= 3.5 ? '#93BBFF' : n >= 2.5 ? '#fbbf24' : '#f87171')
 
@@ -14,14 +14,14 @@ export function ScoreInput({ initial, busy, onSave }: { initial: Scores | null |
   const changed = JSON.stringify(s) !== JSON.stringify(initial || {})
   const filled = SCORE_KEYS.filter(k => s[k.id]).length
   return (
-    <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.07)' }}>
+    <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: '#F4EFE4', border: '1px solid #E6E0D3' }}>
       <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
-        Rate this session <span style={{ fontWeight: 500, color: 'rgba(255,255,255,0.45)' }}>(1 = needs work, 5 = excellent). The student sees these.</span>
+        Rate this session <span style={{ fontWeight: 500, color: '#57534B' }}>(1 = needs work, 5 = excellent). The student sees these.</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {SCORE_KEYS.map(k => (
           <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <div style={{ width: 120, fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>{k.label}</div>
+            <div style={{ width: 120, fontSize: 13, color: '#121212' }}>{k.label}</div>
             <div style={{ display: 'flex', gap: 5 }}>
               {[1, 2, 3, 4, 5].map(n => {
                 const on = s[k.id] === n
@@ -29,13 +29,13 @@ export function ScoreInput({ initial, busy, onSave }: { initial: Scores | null |
                   <button key={n} type="button" title={SCORE_WORDS[n]} onClick={() => setS(p => ({ ...p, [k.id]: p[k.id] === n ? undefined : n }))}
                     style={{
                       width: 34, height: 34, borderRadius: 10, font: 'inherit', fontSize: 14, fontWeight: 800, cursor: 'pointer',
-                      background: on ? scoreColor(n) : 'rgba(255,255,255,0.04)', color: on ? '#0B0B0F' : 'rgba(255,255,255,0.7)',
-                      border: on ? 'none' : '1px solid rgba(255,255,255,0.1)',
+                      background: on ? scoreColor(n) : '#FFFFFF', color: on ? '#FFFFFF' : '#57534B',
+                      border: on ? 'none' : '1px solid #E6E0D3',
                     }}>{n}</button>
                 )
               })}
             </div>
-            {s[k.id] ? <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{SCORE_WORDS[s[k.id]!]}</span> : null}
+            {s[k.id] ? <span style={{ fontSize: 12, color: '#57534B' }}>{SCORE_WORDS[s[k.id]!]}</span> : null}
           </div>
         ))}
       </div>
@@ -47,7 +47,7 @@ export function ScoreInput({ initial, busy, onSave }: { initial: Scores | null |
 }
 
 /** Compact read-only bars (student + admin views). */
-export function ScoreBars({ scores, prev, light }: { scores: Scores; prev?: Scores | null; light?: boolean }) {
+export function ScoreBars({ scores, prev, light = true }: { scores: Scores; prev?: Scores | null; light?: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
       {SCORE_KEYS.map(k => {
@@ -74,7 +74,7 @@ export function AvgBadge({ scores }: { scores: Scores | null | undefined }) {
   const a = avgScore(scores)
   if (a === null) return null
   return (
-    <span className="ss-pill" style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${scoreColor(a)}55`, color: scoreColor(a) }}>
+    <span className="ss-pill" style={{ background: '#FFFFFF', border: `1px solid ${scoreColor(a)}55`, color: scoreColor(a) }}>
       ★ {a.toFixed(1)}/5
     </span>
   )

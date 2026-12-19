@@ -166,7 +166,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
           <button className={`ss-chip${cohort === 'all' ? ' on' : ''}`} onClick={() => setCohort('all')}>All cohorts</button>
           {cohorts.map(c => <button key={c} className={`ss-chip${cohort === c ? ' on' : ''}`} onClick={() => setCohort(c)}>{c}</button>)}
           <button className={`ss-chip${attention ? ' on' : ''}`} onClick={() => setAttention(a => !a)}
-            style={attention ? undefined : { borderColor: 'rgba(245,158,11,0.45)', color: '#fcd34d' }}>
+            style={attention ? undefined : { borderColor: '#F5B451', color: '#B45309' }}>
             ⚠ Needs attention ({quietCount})
           </button>
         </div>
@@ -193,7 +193,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
             <div className="st-stats">
               {stats.map(x => (
                 <div key={x.k} className="ss-card" style={{ padding: '14px 16px' }}>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: x.warn && x.v ? '#fcd34d' : 'good' in x && x.v ? '#4ade80' : 'white' }}>{x.v}</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: x.warn && x.v ? '#B45309' : 'good' in x && x.v ? '#0F7A55' : '#121212' }}>{x.v}</div>
                   <div className="ss-muted" style={{ fontSize: 12 }}>{x.k}</div>
                 </div>
               ))}
@@ -203,7 +203,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
               {g.list.map(s => {
                 const isOpen = open === s.email
                 return (
-                  <div key={s.email} className="ss-card" style={{ padding: 16, ...(!s.mentor_id ? { borderColor: 'rgba(245,158,11,0.4)' } : {}) }}>
+                  <div key={s.email} className="ss-card" style={{ padding: 16, ...(!s.mentor_id ? { borderColor: '#F5B451' } : {}) }}>
                     <div className="st-head">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 220px' }}>
                         <Avatar name={s.name || s.email} size={38} />
@@ -217,7 +217,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                               </span>
                             ))}
                             {s.quiet !== null && s.quiet >= QUIET_DAYS && (
-                              <span className="ss-pill" style={{ background: 'rgba(245,158,11,0.12)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.35)' }}
+                              <span className="ss-pill" style={{ background: '#FEF3C7', color: '#B45309', border: '1px solid #F5D98B' }}
                                 title={s.nudged_at ? `Reminder emailed ${fmtWhen(s.nudged_at)}` : 'A reminder goes out with the 9 AM job'}>
                                 ⚠ Quiet {s.quiet} days{s.nudged_at ? ' · nudged' : ''}
                               </span>
@@ -225,7 +225,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                           </div>
                         </div>
                       </div>
-                      <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'dark' }}
+                      <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'light' }}
                         value={s.mentor_id || ''} disabled={busy} onChange={e => assign(s, e.target.value)} aria-label="Allocated mentor">
                         <option value="">⚠ No mentor allocated</option>
                         {activeMentors.map(m => <option key={m.id} value={m.id}>Mentor: {m.name}</option>)}
@@ -238,15 +238,15 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                     <div className="st-grid">
                       <div>
                         <div className="st-k">1:1s connected</div>
-                        <div className="st-v">{s.connected}{s.noShows > 0 && <span style={{ fontSize: 12, color: '#fcd34d', fontWeight: 600 }}> · {s.noShows} no-show</span>}</div>
+                        <div className="st-v">{s.connected}{s.noShows > 0 && <span style={{ fontSize: 12, color: '#B45309', fontWeight: 600 }}> · {s.noShows} no-show</span>}</div>
                         {s.debriefs > 0 && (
-                          <div style={{ fontSize: 12, marginTop: 3, color: 'rgba(255,255,255,0.55)' }}>📝 {s.debriefs} interview debrief{s.debriefs === 1 ? '' : 's'}</div>
+                          <div style={{ fontSize: 12, marginTop: 3, color: '#57534B' }}>📝 {s.debriefs} interview debrief{s.debriefs === 1 ? '' : 's'}</div>
                         )}
                         {s.avg !== null && (
                           <div style={{ fontSize: 12, marginTop: 3, color: scoreColor(s.avg), fontWeight: 700 }}>★ {s.avg.toFixed(1)}/5 avg score</div>
                         )}
                         {s.actions.total > 0 && (
-                          <div style={{ fontSize: 12, marginTop: 3, color: s.actions.done === s.actions.total ? '#6ee7b7' : 'rgba(255,255,255,0.5)' }}>
+                          <div style={{ fontSize: 12, marginTop: 3, color: s.actions.done === s.actions.total ? '#0F7A55' : '#57534B' }}>
                             ✓ {s.actions.done}/{s.actions.total} action items ticked
                           </div>
                         )}
@@ -256,7 +256,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                         <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
                           {SESSION_TYPES.map(t => (
                             <span key={t.id} title={`${t.week}. ${t.label}${s.done.has(t.id) ? ' ✓' : ''}`}
-                              style={{ width: 14, height: 14, borderRadius: 4, background: s.done.has(t.id) ? '#10b981' : 'rgba(255,255,255,0.08)' }} />
+                              style={{ width: 14, height: 14, borderRadius: 4, background: s.done.has(t.id) ? '#0F7A55' : '#E6E0D3' }} />
                           ))}
                         </div>
                       </div>
@@ -265,7 +265,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
                           {s.calls.length === 0 && <span className="ss-muted" style={{ fontSize: 13 }}>—</span>}
                           {s.calls.map(c => (
-                            <span key={c.id} className="ss-pill" style={{ background: 'rgba(79,124,255,0.12)', color: '#C7D2FE', fontSize: 12, padding: '3px 9px' }}>
+                            <span key={c.id} className="ss-pill" style={{ background: '#DCE4FF', color: '#1D3AB5', fontSize: 12, padding: '3px 9px' }}>
                               {c.company} <span style={{ opacity: 0.6, fontWeight: 500 }}>· {c.role}</span>
                             </span>
                           ))}
@@ -276,7 +276,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
                       <span className="ss-muted" style={{ fontSize: 12.5 }}>
                         {s.upcoming?.mentor_slots
-                          ? <>Next: <b style={{ color: '#B9C8FF' }}>{typeInfo(s.upcoming.session_type).label}</b> · {fmtWhen(s.upcoming.mentor_slots.starts_at)}</>
+                          ? <>Next: <b style={{ color: '#1D3AB5' }}>{typeInfo(s.upcoming.session_type).label}</b> · {fmtWhen(s.upcoming.mentor_slots.starts_at)}</>
                           : 'No upcoming session'}
                       </span>
                       <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setOpen(isOpen ? null : s.email)}>
@@ -285,11 +285,11 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                     </div>
 
                     {isOpen && (
-                      <div style={{ marginTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 10 }}>
+                      <div style={{ marginTop: 12, borderTop: '1px solid #E6E0D3', paddingTop: 10 }}>
                         {s.bookings.length === 0 && <div className="ss-muted" style={{ fontSize: 13, padding: '6px 0' }}>No sessions yet.</div>}
                         {s.bookings.map(b => (
                           <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', fontSize: 13, flexWrap: 'wrap' }}>
-                            <span style={{ width: 150, color: 'rgba(255,255,255,0.6)' }}>{b.mentor_slots ? fmtWhen(b.mentor_slots.starts_at) : '—'}</span>
+                            <span style={{ width: 150, color: '#57534B' }}>{b.mentor_slots ? fmtWhen(b.mentor_slots.starts_at) : '—'}</span>
                             <span style={{ flex: '1 1 200px', minWidth: 0 }}>
                               {typeInfo(b.session_type).icon} {typeInfo(b.session_type).label}
                               {b.company && <span className="ss-muted"> · {b.role} @ {b.company}{b.interviewer_name ? ` · interviewer ${b.interviewer_name}` : ''}{b.recruiter_name ? ` · recruiter ${b.recruiter_name}` : ''}</span>}
@@ -299,7 +299,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                             <StatusPill status={b.status === 'booked' ? (sessionEnded(b) ? 'completed' : 'booked') : b.status} />
                           </div>
                         ))}
-                        <button onClick={() => remove(s)} disabled={busy} style={{ marginTop: 8, background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: 12.5, padding: 0 }}>
+                        <button onClick={() => remove(s)} disabled={busy} style={{ marginTop: 8, background: 'none', border: 'none', color: '#B42318', cursor: 'pointer', fontSize: 12.5, padding: 0 }}>
                           Remove from cohort
                         </button>
                       </div>
@@ -319,14 +319,14 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         ) : (
           <div className="ss-card" style={{ padding: 6 }}>
             {shownPlacements.map(p => (
-              <div key={p.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 10, borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+              <div key={p.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 10, borderBottom: '1px solid #E6E0D3', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                   <div style={{ fontSize: 14.5, fontWeight: 700 }}>
                     {p.company}{p.role && <span className="ss-muted" style={{ fontWeight: 500 }}> · {p.role}</span>}
                     {p.ctc_lpa && <span style={{ color: '#86efac' }}> · ₹{p.ctc_lpa} LPA</span>}
                   </div>
                   <div className="ss-muted" style={{ fontSize: 12.5 }}>{p.name || p.email} · {p.email} · {fmtWhen(p.created_at)}</div>
-                  {p.quote && <div style={{ fontSize: 13, fontStyle: 'italic', color: 'rgba(255,255,255,0.7)', marginTop: 6, lineHeight: 1.6 }}>&ldquo;{p.quote}&rdquo;</div>}
+                  {p.quote && <div style={{ fontSize: 13, fontStyle: 'italic', color: '#121212', marginTop: 6, lineHeight: 1.6 }}>&ldquo;{p.quote}&rdquo;</div>}
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   {p.show_publicly ? (
@@ -334,7 +334,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                       ? <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => approve(p, false)}>✓ On /results · Hide</button>
                       : <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => approve(p, true)}>Show on /results</button>
                   ) : <span className="ss-muted" style={{ fontSize: 12 }}>Private (didn&apos;t opt in)</span>}
-                  <button onClick={() => deletePlacement(p)} disabled={busy} style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: 12.5 }}>Delete</button>
+                  <button onClick={() => deletePlacement(p)} disabled={busy} style={{ background: 'none', border: 'none', color: '#B42318', cursor: 'pointer', fontSize: 12.5 }}>Delete</button>
                 </div>
               </div>
             ))}
@@ -359,7 +359,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         ) : (
           <div className="ss-card" style={{ padding: 6, maxHeight: 460, overflowY: 'auto' }}>
             {interviews.map(b => (
-              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderBottom: '1px solid #E6E0D3', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 700 }}>{b.company} <span className="ss-muted" style={{ fontWeight: 500 }}>· {b.role}</span></div>
                   <div className="ss-muted" style={{ fontSize: 12 }}>
@@ -370,8 +370,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 10, fontSize: 12.5 }}>
-                  {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#93BBFF' }}>LinkedIn</a>}
-                  {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" style={{ color: '#93BBFF' }}>JD</a>}
+                  {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#2B50E8' }}>LinkedIn</a>}
+                  {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" style={{ color: '#2B50E8' }}>JD</a>}
                 </div>
               </div>
             ))}
@@ -385,8 +385,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
 const STUDENTS_CSS = `
   .st-stats { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:14px; }
   .st-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  .st-grid { display:grid; grid-template-columns:120px 150px 1fr 1fr; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); }
-  .st-k { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:rgba(255,255,255,0.4); }
+  .st-grid { display:grid; grid-template-columns:120px 150px 1fr 1fr; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid #E6E0D3; }
+  .st-k { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#57534B; }
   .st-v { font-size:20px; font-weight:800; margin-top:2px; }
   @media(max-width:700px) {
     .st-stats { grid-template-columns:1fr 1fr 1fr; }

@@ -57,7 +57,7 @@ export default function MentorPortal() {
       <style>{SESSIONS_CSS}</style>
       <div className="ss-wrap">
         <div className="ss-top">
-          <Link href="/" className="ss-back">← Beyond Campus</Link>
+          <Link href="/" className="ss-logo"><span className="ss-logo-mark">B</span>Beyond Campus</Link>
           {data?.mentor && <span className="ss-muted" style={{ fontSize: 13 }}>Signed in as {data.mentor.name}</span>}
         </div>
 
@@ -69,7 +69,7 @@ export default function MentorPortal() {
           <div className="ss-card ss-glow" style={{ maxWidth: 560 }}>
             <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 8 }}>You&apos;re not set up as a mentor yet</div>
             <p className="ss-muted" style={{ fontSize: 14, lineHeight: 1.7, margin: 0 }}>
-              You&apos;re signed in as <b style={{ color: 'white' }}>{denied}</b>. Ask Anirudh or Sanya to add this email as a mentor, then refresh this page.
+              You&apos;re signed in as <b style={{ color: '#121212' }}>{denied}</b>. Ask Anirudh or Sanya to add this email as a mentor, then refresh this page.
             </p>
           </div>
         )}
@@ -80,7 +80,7 @@ export default function MentorPortal() {
               {data.mentor && <button className={`ss-tab${tab === 'week' ? ' on' : ''}`} onClick={() => setTab('week')}>My week</button>}
               {data.mentor && (
                 <button className={`ss-tab${tab === 'bookings' ? ' on' : ''}`} onClick={() => setTab('bookings')}>
-                  Bookings{pendingNotes > 0 && <span className="ss-pill" style={{ marginLeft: 7, background: '#7B61FF', color: 'white' }}>{pendingNotes}</span>}
+                  Bookings{pendingNotes > 0 && <span className="ss-pill" style={{ marginLeft: 7, background: '#2B50E8', color: '#FFFFFF' }}>{pendingNotes}</span>}
                 </button>
               )}
               {data.isAdmin && <button className={`ss-tab${tab === 'students' ? ' on' : ''}`} onClick={() => setTab('students')}>Students</button>}
@@ -142,7 +142,7 @@ function BookingsTab({ data, load, post, busy, flash }: {
               <div key={b.id} className="ss-card ss-glow">
                 {menteeHead(b)}
                 <InterviewBox b={b} />
-                {b.topic && <div style={{ marginTop: 14, fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.82)', whiteSpace: 'pre-wrap' }}>{b.topic}</div>}
+                {b.topic && <div style={{ marginTop: 14, fontSize: 14, lineHeight: 1.7, color: '#121212', whiteSpace: 'pre-wrap' }}>{b.topic}</div>}
                 <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
                   {b.resume_link && <a href={b.resume_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Open resume ↗</a>}
                   {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Interviewer&apos;s LinkedIn ↗</a>}
@@ -162,7 +162,7 @@ function BookingsTab({ data, load, post, busy, flash }: {
             {past.map(b => {
               const value = notes[b.id] ?? b.action_items ?? ''
               return (
-                <div key={b.id} className="ss-card" style={b.status === 'booked' ? { borderColor: 'rgba(123,97,255,0.5)' } : undefined}>
+                <div key={b.id} className="ss-card" style={b.status === 'booked' ? { borderColor: '#2B50E8' } : undefined}>
                   {menteeHead(b)}
                   {(b.company || b.topic) && (
                     <div className="ss-muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
@@ -191,8 +191,8 @@ function BookingsTab({ data, load, post, busy, flash }: {
                       const p = actionProgress(b)
                       return p.total > 0 && (
                         <span className="ss-pill" style={p.done === p.total
-                          ? { background: 'rgba(16,185,129,0.12)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.3)', alignSelf: 'center' }
-                          : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)', alignSelf: 'center' }}>
+                          ? { background: '#DDF3E6', color: '#0F7A55', border: '1px solid #9FD9BC', alignSelf: 'center' }
+                          : { background: '#FFFFFF', color: '#57534B', border: '1px solid #E6E0D3', alignSelf: 'center' }}>
                           {p.done === p.total ? '✓ ' : ''}Student ticked {p.done}/{p.total}
                         </span>
                       )
@@ -217,14 +217,14 @@ function BookingsTab({ data, load, post, busy, flash }: {
 function InterviewBox({ b }: { b: Booking }) {
   if (b.session_type !== 'mock' || !b.company) return null
   return (
-    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: 'rgba(79,124,255,0.07)', border: '1px solid rgba(123,140,255,0.25)' }}>
+    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: '#EEF2FF', border: '1px solid #C9D5FF' }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 4 }}>Real interview</div>
       <div style={{ fontSize: 15, fontWeight: 700 }}>{b.role} @ {b.company}</div>
       {(b.interviewer_name || b.recruiter_name) && (
         <div className="ss-muted" style={{ fontSize: 13, marginTop: 4 }}>
-          {b.interviewer_name && <>Interviewer: <b style={{ color: 'white' }}>{b.interviewer_name}</b></>}
+          {b.interviewer_name && <>Interviewer: <b style={{ color: '#121212' }}>{b.interviewer_name}</b></>}
           {b.interviewer_name && b.recruiter_name && ' · '}
-          {b.recruiter_name && <>Recruiter: <b style={{ color: 'white' }}>{b.recruiter_name}</b></>}
+          {b.recruiter_name && <>Recruiter: <b style={{ color: '#121212' }}>{b.recruiter_name}</b></>}
         </div>
       )}
     </div>
@@ -304,7 +304,7 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
         <div className="ss-card ss-glow">
           {whatsapp ? (
             <>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13.5, lineHeight: 1.65, color: 'rgba(255,255,255,0.85)', margin: '0 0 14px', maxHeight: 280, overflowY: 'auto' }}>{whatsapp}</pre>
+              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13.5, lineHeight: 1.65, color: '#121212', margin: '0 0 14px', maxHeight: 280, overflowY: 'auto' }}>{whatsapp}</pre>
               <button className="ss-btn" onClick={copyWhatsapp}>Copy WhatsApp message</button>
             </>
           ) : <div className="ss-muted" style={{ fontSize: 14 }}>No open slots in the next 7 days yet. Once mentors add slots, the message builds itself here.</div>}
@@ -320,7 +320,7 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
               <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                 <div style={{ fontWeight: 700 }}>{m.name} {!m.active && <span className="ss-muted" style={{ fontSize: 12 }}>(removed)</span>}</div>
                 <div className="ss-muted" style={{ fontSize: 12.5 }}>{m.email}{m.title ? ` · ${m.title}` : ''}</div>
-                {!m.meet_link && m.active && <div style={{ fontSize: 12, color: '#fcd34d', marginTop: 2 }}>No meeting link yet</div>}
+                {!m.meet_link && m.active && <div style={{ fontSize: 12, color: '#B45309', marginTop: 2 }}>No meeting link yet</div>}
               </div>
               <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setForm({ id: m.id, name: m.name, email: m.email, title: m.title || '', photoUrl: m.photo_url || '', meetLink: m.meet_link || '' })}>Edit</button>
               <button className={`ss-btn ss-btn-sm ${m.active ? 'ss-btn-danger' : 'ss-btn-ghost'}`} disabled={busy} onClick={() => toggleMentor(m)}>{m.active ? 'Remove' : 'Re-activate'}</button>
@@ -355,7 +355,7 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
           <textarea className="ss-input" rows={4} value={bulk} onChange={e => setBulk(e.target.value)} placeholder={'riya@gmail.com, Riya Sharma\nkaran.m@gmail.com'} style={{ resize: 'vertical', marginBottom: 12 }} />
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <input className="ss-input" style={{ flex: '1 1 180px' }} value={cohort} onChange={e => setCohort(e.target.value)} placeholder="Cohort label, e.g. Cohort 3" />
-            <select className="ss-input" style={{ flex: '1 1 180px', colorScheme: 'dark' }} value={bulkMentor} onChange={e => setBulkMentor(e.target.value)}>
+            <select className="ss-input" style={{ flex: '1 1 180px', colorScheme: 'light' }} value={bulkMentor} onChange={e => setBulkMentor(e.target.value)}>
               <option value="">Allocate mentor later</option>
               {team.mentors.filter(m => m.active).map(m => <option key={m.id} value={m.id}>Allocate to {m.name}</option>)}
             </select>

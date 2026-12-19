@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { actionLines } from '@/lib/sessions-shared'
 
 /** Mentor's action items as a checklist the student ticks off (saved via /api/sessions toggle_action). */
-export default function ActionChecklist({ bookingId, text, done: initialDone, onChange, light }: {
+export default function ActionChecklist({ bookingId, text, done: initialDone, onChange, light = true }: {
   bookingId: string; text: string; done: string[] | null | undefined; onChange?: (done: string[]) => void; light?: boolean
 }) {
   const [done, setDone] = useState<string[]>(initialDone || [])

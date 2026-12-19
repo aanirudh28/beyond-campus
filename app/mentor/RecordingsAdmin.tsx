@@ -67,8 +67,8 @@ export default function RecordingsAdmin({ team, post, busy, flash, reload }: { t
     <section>
       <h2 className="ss-h2">Session recordings ({recs.length})</h2>
       {team.recordingsReady === false && (
-        <div className="ss-card" style={{ marginBottom: 12, borderColor: 'rgba(252,211,77,0.5)' }}>
-          <div style={{ fontSize: 14, color: '#fcd34d' }}>One-time setup: run <code>supabase/cohort-recordings.sql</code> in the Supabase SQL editor, then refresh.</div>
+        <div className="ss-card" style={{ marginBottom: 12, borderColor: '#F5B451', background: '#FFFBEB' }}>
+          <div style={{ fontSize: 14, color: '#B45309' }}>One-time setup: run <code>supabase/cohort-recordings.sql</code> in the Supabase SQL editor, then refresh.</div>
         </div>
       )}
 
@@ -77,10 +77,10 @@ export default function RecordingsAdmin({ team, post, busy, flash, reload }: { t
           <div key={g.cohort} className="ss-card" style={{ padding: 14 }}>
             <div style={{ fontWeight: 700, marginBottom: 8 }}>{g.cohort} <span className="ss-muted" style={{ fontSize: 12.5, fontWeight: 500 }}>· visible to {memberCount(g.cohort)} member{memberCount(g.cohort) === 1 ? '' : 's'}</span></div>
             {g.list.map((r, i) => (
-              <div key={r.id} style={{ padding: '8px 0', borderTop: i ? '1px solid rgba(255,255,255,0.08)' : undefined }}>
+              <div key={r.id} style={{ padding: '8px 0', borderTop: i ? '1px solid #E6E0D3' : undefined }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span className="ss-muted" style={{ fontSize: 12.5, width: 24 }}>{i + 1}.</span>
-                  <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ flex: '1 1 200px', fontSize: 14, color: '#fff' }}>{r.title} ↗</a>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ flex: '1 1 200px', fontSize: 14, color: '#121212' }}>{r.title} ↗</a>
                   {r.recorded_on && <span className="ss-muted" style={{ fontSize: 12.5 }}>{r.recorded_on}</span>}
                   <label className="ss-btn ss-btn-ghost ss-btn-sm" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
                     {uploading === r.id ? 'Uploading…' : '+ Attach PDF'}
@@ -92,10 +92,10 @@ export default function RecordingsAdmin({ team, post, busy, flash, reload }: { t
                 {(r.materials || []).length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 0 34px' }}>
                     {(r.materials || []).map(m => (
-                      <span key={m.path} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, padding: '4px 6px 4px 10px', borderRadius: 100, background: 'rgba(255,255,255,0.07)' }}>
-                        <a href={m.url} target="_blank" rel="noopener noreferrer" style={{ color: '#fff' }}>📄 {fileLabel(m.name).title}</a>
+                      <span key={m.path} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, padding: '4px 6px 4px 10px', borderRadius: 100, background: '#F4EFE4' }}>
+                        <a href={m.url} target="_blank" rel="noopener noreferrer" style={{ color: '#121212' }}>📄 {fileLabel(m.name).title}</a>
                         <button aria-label={`Remove ${m.name}`} disabled={busy} onClick={() => removeFile(m.path, m.name)}
-                          style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 15, lineHeight: 1 }}>×</button>
+                          style={{ background: 'none', border: 'none', color: '#57534B', cursor: 'pointer', fontSize: 15, lineHeight: 1 }}>×</button>
                       </span>
                     ))}
                   </div>
@@ -125,7 +125,7 @@ export default function RecordingsAdmin({ team, post, busy, flash, reload }: { t
           </div>
           <div>
             <label className="ss-label">Session date</label>
-            <input className="ss-input" type="date" value={date} onChange={e => setDate(e.target.value)} style={{ colorScheme: 'dark' }} />
+            <input className="ss-input" type="date" value={date} onChange={e => setDate(e.target.value)} style={{ colorScheme: 'light' }} />
           </div>
         </div>
         <div style={{ marginBottom: 14 }}>
@@ -137,7 +137,7 @@ export default function RecordingsAdmin({ team, post, busy, flash, reload }: { t
         <button className="ss-btn" disabled={busy || !!uploading || !cohort.trim() || !title.trim() || !url.trim()} onClick={save}>{uploading ? 'Uploading files…' : 'Add recording'}</button>
         <p className="ss-muted" style={{ fontSize: 12, margin: '12px 0 0', lineHeight: 1.6 }}>
           Shows on the dashboard of every member whose cohort label matches (case and spaces don&apos;t matter). Loom links play right inside the dashboard; YouTube or Drive links open in a new tab. Attached files are private: only that cohort&apos;s students can open them.
-          {cohort.trim() && !memberCount(cohort) && <><br /><span style={{ color: '#fcd34d' }}>No members are labelled &ldquo;{cohort.trim()}&rdquo; yet, so nobody will see this until they are.</span></>}
+          {cohort.trim() && !memberCount(cohort) && <><br /><span style={{ color: '#B45309' }}>No members are labelled &ldquo;{cohort.trim()}&rdquo; yet, so nobody will see this until they are.</span></>}
         </p>
       </div>
     </section>

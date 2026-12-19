@@ -164,8 +164,8 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <style>{GRID_CSS}</style>
 
-      <div className="ss-card" style={!mentor.meet_link ? { borderColor: 'rgba(245,158,11,0.45)' } : undefined}>
-        <label className="ss-label" htmlFor="meet">Your meeting link {!mentor.meet_link && <span style={{ color: '#fcd34d' }}>· add this so mentees can join</span>}</label>
+      <div className="ss-card" style={!mentor.meet_link ? { borderColor: '#F5B451' } : undefined}>
+        <label className="ss-label" htmlFor="meet">Your meeting link {!mentor.meet_link && <span style={{ color: '#B45309' }}>· add this so mentees can join</span>}</label>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <input id="meet" className="ss-input" style={{ flex: '1 1 260px' }} value={meet} onChange={e => setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" />
           <button className="ss-btn ss-btn-ghost" disabled={busy || meet === (mentor.meet_link || '')} onClick={saveMeet}>Save</button>
@@ -186,8 +186,8 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
         <button type="button" className={`wk-repeat${mentor.repeat_weekly ? ' on' : ''}`} onClick={toggleRepeat} disabled={busy} aria-pressed={!!mentor.repeat_weekly}>
           <span className="wk-switch"><span /></span>
           <span style={{ textAlign: 'left' }}>
-            <span style={{ display: 'block', fontWeight: 700, fontSize: 14, color: 'white' }}>Repeat my slots every week</span>
-            <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>
+            <span style={{ display: 'block', fontWeight: 700, fontSize: 14, color: '#121212' }}>Repeat my slots every week</span>
+            <span style={{ display: 'block', fontSize: 12.5, color: '#57534B', lineHeight: 1.5 }}>
               {mentor.repeat_weekly
                 ? 'On. Each day your slots are copied to the same day next week. Just remove any you can’t make.'
                 : 'Set your week once and it carries forward automatically.'}
@@ -196,10 +196,10 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
         </button>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '16px 0 10px' }}>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
-            <b style={{ color: 'white' }}>Tap a box</b> to open a {SLOT_MINUTES}-min slot, tap again to remove it.<span className="wk-desk-only"> Click and drag to fill several.</span>
+          <div style={{ fontSize: 13, color: '#57534B' }}>
+            <b style={{ color: '#121212' }}>Tap a box</b> to open a {SLOT_MINUTES}-min slot, tap again to remove it.<span className="wk-desk-only"> Click and drag to fill several.</span>
           </div>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: saving ? '#fcd34d' : '#6ee7b7' }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: saving ? '#B45309' : '#0F7A55' }}>
             {saving ? 'Saving…' : `✓ ${counts.open} open · ${counts.booked} booked`}
           </div>
         </div>
@@ -223,7 +223,7 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
             {moreHours ? 'Show fewer hours' : 'Show early morning & late night'}
           </button>
         )}
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 12, color: '#57534B' }}>
           <span><i className="wk-key open" /> Open for booking</span>
           <span><i className="wk-key booked" /> Booked</span>
           <span><i className="wk-key" /> Not available</span>
@@ -271,26 +271,27 @@ function Row({ hm, dates, stateOf, editable, slotByCell, bookingBySlot, draft, o
 
 const GRID_CSS = `
   .wk-grid { display:grid; grid-template-columns:44px repeat(7, minmax(0, 1fr)); gap:3px; }
-  .wk-day { text-align:center; font-size:11px; color:rgba(255,255,255,0.5); padding-bottom:6px; line-height:1.2; }
-  .wk-day b { display:block; font-size:15px; color:white; }
-  .wk-day.today b { color:#93BBFF; }
-  .wk-time { font-size:10.5px; color:rgba(255,255,255,0.4); text-align:right; padding-right:6px; transform:translateY(-6px); white-space:nowrap; }
-  .wk-cell { height:26px; border-radius:6px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.025); cursor:pointer; padding:0; font:inherit; color:white; min-width:0; overflow:hidden; transition:background .12s, border-color .12s; }
-  .wk-cell:hover:not(.locked) { border-color:rgba(123,140,255,0.6); background:rgba(79,124,255,0.12); }
-  .wk-cell.open { background:linear-gradient(135deg, rgba(79,124,255,0.55), rgba(123,97,255,0.5)); border-color:rgba(147,187,255,0.7); }
-  .wk-cell.booked { background:rgba(16,185,129,0.22); border-color:rgba(16,185,129,0.6); cursor:default; }
-  .wk-cell.pending { opacity:.65; }
-  .wk-cell.locked:not(.booked) { cursor:not-allowed; background:repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 4px, transparent 4px 8px); }
-  .wk-cell.locked.open { opacity:.45; }
+  .wk-day { text-align:center; font-size:11px; color:#57534B; padding-bottom:6px; line-height:1.2; font-family:var(--mono); text-transform:uppercase; letter-spacing:.06em; }
+  .wk-day b { display:block; font-size:17px; color:#121212; font-family:var(--display); font-weight:800; letter-spacing:-0.02em; text-transform:none; }
+  .wk-day.today b { color:#2B50E8; }
+  .wk-time { font-size:10.5px; color:#57534B; text-align:right; padding-right:6px; transform:translateY(-6px); white-space:nowrap; font-family:var(--mono); }
+  .wk-cell { height:26px; border-radius:7px; border:1px solid #E6E0D3; background:#FFFFFF; cursor:pointer; padding:0; font:inherit; color:#121212; min-width:0; overflow:hidden; transition:background .12s, border-color .12s; }
+  .wk-cell:hover:not(.locked) { border-color:#2B50E8; background:#DCE4FF; }
+  .wk-cell.open { background:#2B50E8; border-color:#2B50E8; color:#FFFFFF; }
+  .wk-cell.open:hover:not(.locked) { background:#1D3AB5; }
+  .wk-cell.booked { background:#DDF3E6; border-color:#9FD9BC; color:#0F7A55; cursor:default; }
+  .wk-cell.pending { opacity:.6; }
+  .wk-cell.locked:not(.booked) { cursor:not-allowed; background:repeating-linear-gradient(45deg, #F4EFE4 0 4px, #FBF8F1 4px 8px); }
+  .wk-cell.locked.open { opacity:.45; background:#2B50E8; }
   .wk-cell-txt { font-size:11px; font-weight:700; white-space:nowrap; }
-  .wk-key { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.03); }
-  .wk-key.open { background:linear-gradient(135deg,#4F7CFF,#7B61FF); border-color:transparent; }
-  .wk-key.booked { background:rgba(16,185,129,0.4); border-color:rgba(16,185,129,0.7); }
-  .wk-repeat { display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); cursor:pointer; font:inherit; }
-  .wk-repeat.on { background:rgba(16,185,129,0.08); border-color:rgba(16,185,129,0.35); }
-  .wk-switch { flex-shrink:0; width:40px; height:22px; border-radius:22px; background:rgba(255,255,255,0.15); position:relative; transition:background .2s; }
-  .wk-switch span { position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:white; transition:left .2s; }
-  .wk-repeat.on .wk-switch { background:#10b981; }
+  .wk-key { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; border:1px solid #E6E0D3; background:#FFFFFF; }
+  .wk-key.open { background:#2B50E8; border-color:#2B50E8; }
+  .wk-key.booked { background:#DDF3E6; border-color:#9FD9BC; }
+  .wk-repeat { display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px; border-radius:16px; background:#FFFFFF; border:1px solid #E6E0D3; cursor:pointer; font:inherit; color:#121212; }
+  .wk-repeat.on { background:#DDF3E6; border-color:#9FD9BC; }
+  .wk-switch { flex-shrink:0; width:40px; height:22px; border-radius:22px; background:#D6D0C3; position:relative; transition:background .2s; }
+  .wk-switch span { position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:white; transition:left .2s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+  .wk-repeat.on .wk-switch { background:#0F7A55; }
   .wk-repeat.on .wk-switch span { left:21px; }
   @media(max-width:640px) { .wk-desk-only { display:none; } .wk-grid { grid-template-columns:34px repeat(7, minmax(0, 1fr)); gap:2px; } .wk-cell { height:30px; } }
 `

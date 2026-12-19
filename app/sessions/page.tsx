@@ -22,14 +22,16 @@ const EMPTY_FORM = { type: '', company: '', role: '', interviewerName: '', recru
 
 const BOOK_CSS = `
   .ss-types { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .ss-type { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; text-align:left; font:inherit; color:rgba(255,255,255,0.85); background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); cursor:pointer; }
-  .ss-type.on { background:linear-gradient(135deg, rgba(79,124,255,0.28), rgba(123,97,255,0.22)); border-color:rgba(123,140,255,0.7); color:white; }
-  .ss-suggest { display:flex; align-items:center; gap:14px; width:100%; margin-bottom:8px; padding:14px 16px; border-radius:16px; font:inherit; color:white; cursor:pointer; background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.1); }
+  .ss-type { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; text-align:left; font:inherit; color:#121212; background:#FFFFFF; border:1px solid #E6E0D3; cursor:pointer; }
+  .ss-type:hover { border-color:#121212; }
+  .ss-type.on { background:#DCE4FF; border-color:#2B50E8; color:#1D3AB5; }
+  .ss-suggest { display:flex; align-items:center; gap:14px; width:100%; margin-bottom:8px; padding:14px 16px; border-radius:16px; font:inherit; color:#121212; cursor:pointer; background:#FFFFFF; border:1px solid #E6E0D3; text-align:left; }
+  .ss-suggest:hover { border-color:#121212; }
   .ss-suggest.small { padding:10px 16px; }
-  .ss-suggest.on { background:linear-gradient(135deg, rgba(79,124,255,0.28), rgba(123,97,255,0.22)); border-color:rgba(123,140,255,0.75); }
-  .ss-radio { width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,0.3); flex-shrink:0; }
-  .ss-suggest.on .ss-radio { border-color:#93BBFF; background:radial-gradient(circle, #93BBFF 0 4px, transparent 5px); }
-  .ss-mock { margin-top:14px; padding:16px; border-radius:16px; background:rgba(79,124,255,0.06); border:1px solid rgba(123,140,255,0.25); }
+  .ss-suggest.on { background:#DCE4FF; border-color:#2B50E8; }
+  .ss-radio { width:18px; height:18px; border-radius:50%; border:2px solid #C9C1B1; flex-shrink:0; background:#FFFFFF; }
+  .ss-suggest.on .ss-radio { border-color:#2B50E8; background:radial-gradient(circle, #2B50E8 0 4px, #FFFFFF 5px); }
+  .ss-mock { margin-top:14px; padding:16px; border-radius:16px; background:#EEF2FF; border:1px solid #C9D5FF; }
   .ss-2col { display:grid; grid-template-columns:1fr 1fr; gap:12px 10px; }
   @media(max-width:480px) { .ss-types, .ss-2col { grid-template-columns:1fr; } }
 `
@@ -124,8 +126,8 @@ export default function SessionsPage() {
       <style>{SESSIONS_CSS}</style>
       <div className="ss-wrap">
         <div className="ss-top">
-          <Link href="/" className="ss-back">← Beyond Campus</Link>
-          <Link href="/dashboard" className="ss-back" style={{ color: 'rgba(255,255,255,0.5)' }}>Dashboard</Link>
+          <Link href="/" className="ss-logo"><span className="ss-logo-mark">B</span>Beyond Campus</Link>
+          <Link href="/dashboard" className="ss-back">Dashboard</Link>
         </div>
 
         <div className="ss-eyebrow">1:1 sessions</div>
@@ -141,7 +143,7 @@ export default function SessionsPage() {
           <div className="ss-card ss-glow" style={{ maxWidth: 560 }}>
             <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 8 }}>This space is for cohort members</div>
             <p className="ss-muted" style={{ fontSize: 14, lineHeight: 1.7, margin: '0 0 18px' }}>
-              You&apos;re signed in as <b style={{ color: 'white' }}>{data.email}</b>, which isn&apos;t on a cohort list.
+              You&apos;re signed in as <b style={{ color: '#121212' }}>{data.email}</b>, which isn&apos;t on a cohort list.
               If you&apos;ve enrolled, message us on WhatsApp with this email and we&apos;ll add you.
               Signed up with a different email? Log out and use that one.
             </p>
@@ -154,7 +156,7 @@ export default function SessionsPage() {
             <section style={{ marginBottom: 36 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 14 }}>
                 <h2 className="ss-h2" style={{ margin: 0 }}>Your curriculum 1:1s</h2>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#B9C8FF' }}>{done.size} / {SESSION_TYPES.length} done</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#1D3AB5' }}>{done.size} / {SESSION_TYPES.length} done</span>
               </div>
               <CurriculumGrid done={done} />
             </section>
@@ -165,8 +167,8 @@ export default function SessionsPage() {
                 <div className="ss-card ss-glow" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
                   <Avatar name={upcoming.mentor?.name || 'Mentor'} photo={upcoming.mentor?.photo_url} size={58} />
                   <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                    <div style={{ fontFamily: 'var(--serif)', fontSize: 22 }}>{upcoming.mentor?.name}</div>
-                    <div style={{ fontSize: 14, color: '#B9C8FF', fontWeight: 600, marginTop: 3 }}>
+                    <div style={{ fontFamily: 'var(--display)', fontWeight: 800, letterSpacing: '-0.03em', fontSize: 22 }}>{upcoming.mentor?.name}</div>
+                    <div style={{ fontSize: 14, color: '#1D3AB5', fontWeight: 600, marginTop: 3 }}>
                       {upcoming.mentor_slots && `${fmtWhen(upcoming.mentor_slots.starts_at)} IST`}
                     </div>
                     <div className="ss-muted" style={{ fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>
@@ -196,14 +198,14 @@ export default function SessionsPage() {
             <section style={{ marginBottom: 40 }}>
               <h2 className="ss-h2">Open slots</h2>
               {suggested && !upcoming && (
-                <div style={{ fontSize: 14, marginBottom: 14, color: 'rgba(255,255,255,0.7)' }}>
-                  Next up for you: <b style={{ color: 'white' }}>{suggested.icon} {suggested.label}</b>. Tap any time below to book it.
+                <div style={{ fontSize: 14, marginBottom: 14, color: '#121212' }}>
+                  Next up for you: <b style={{ color: '#121212' }}>{suggested.icon} {suggested.label}</b>. Tap any time below to book it.
                 </div>
               )}
               {member.mentors.length === 1 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, fontSize: 14 }}>
                   <Avatar name={member.mentors[0].name} photo={member.mentors[0].photo_url} size={30} />
-                  <span className="ss-muted">Your mentor: <b style={{ color: 'white' }}>{member.mentors[0].name}</b>{member.mentors[0].title ? ` · ${member.mentors[0].title}` : ''}</span>
+                  <span className="ss-muted">Your mentor: <b style={{ color: '#121212' }}>{member.mentors[0].name}</b>{member.mentors[0].title ? ` · ${member.mentors[0].title}` : ''}</span>
                 </div>
               )}
               {member.mentors.length > 1 && (
@@ -233,7 +235,7 @@ export default function SessionsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
                   {days.map(([date, slots]) => (
                     <div key={date}>
-                      <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10, color: 'rgba(255,255,255,0.85)' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10, color: '#121212' }}>
                         {date === istDate() ? 'Today' : fmtDateLabel(date)}
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
@@ -241,7 +243,7 @@ export default function SessionsPage() {
                           const m = mentorById.get(s.mentor_id)
                           return (
                             <button key={s.id} disabled={!!upcoming || busy} onClick={() => openSlot(s)}
-                              className="ss-card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: upcoming ? 'not-allowed' : 'pointer', opacity: upcoming ? 0.5 : 1, textAlign: 'left', font: 'inherit', color: 'white' }}>
+                              className="ss-card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: upcoming ? 'not-allowed' : 'pointer', opacity: upcoming ? 0.5 : 1, textAlign: 'left', font: 'inherit', color: '#121212' }}>
                               <Avatar name={m?.name || '?'} photo={m?.photo_url} size={38} />
                               <span style={{ minWidth: 0 }}>
                                 <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{fmtTime(s.starts_at)}</span>
@@ -281,7 +283,7 @@ export default function SessionsPage() {
                         </div>
                       )}
                       {b.action_items ? (
-                        <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, background: 'linear-gradient(135deg, rgba(79,124,255,0.10), rgba(123,97,255,0.06))', border: '1px solid rgba(123,140,255,0.2)' }}>
+                        <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, background: '#EEF2FF', border: '1px solid #C9D5FF' }}>
                           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 6 }}>Your action items</div>
                           <ActionChecklist bookingId={b.id} text={b.action_items} done={b.action_done} />
                         </div>
@@ -307,8 +309,8 @@ export default function SessionsPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
                   <Avatar name={m?.name || '?'} photo={m?.photo_url} size={52} />
                   <div>
-                    <div style={{ fontFamily: 'var(--serif)', fontSize: 21 }}>{m?.name}</div>
-                    <div style={{ fontSize: 13.5, color: '#B9C8FF', fontWeight: 600 }}>{fmtWhen(picked.starts_at)} IST</div>
+                    <div style={{ fontFamily: 'var(--display)', fontWeight: 800, letterSpacing: '-0.03em', fontSize: 21 }}>{m?.name}</div>
+                    <div style={{ fontSize: 13.5, color: '#1D3AB5', fontWeight: 600 }}>{fmtWhen(picked.starts_at)} IST</div>
                   </div>
                 </div>
               )
@@ -320,7 +322,7 @@ export default function SessionsPage() {
                   <span style={{ fontSize: 24 }}>{suggested.icon}</span>
                   <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                     <span style={{ display: 'block', fontWeight: 800, fontSize: 15 }}>{suggested.label}</span>
-                    <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.55)' }}>Week {suggested.week} · {suggested.hint}</span>
+                    <span style={{ display: 'block', fontSize: 12.5, color: '#57534B' }}>Week {suggested.week} · {suggested.hint}</span>
                   </span>
                   <span className="ss-radio" />
                 </button>
@@ -329,7 +331,7 @@ export default function SessionsPage() {
                   <span style={{ flex: 1, textAlign: 'left', fontSize: 13.5, fontWeight: 700 }}>I have a real interview, I want a mock</span>
                   <span className="ss-radio" />
                 </button>
-                <button type="button" onClick={() => setShowAll(true)} style={{ font: 'inherit', background: 'none', border: 'none', color: '#93BBFF', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '4px 0 0' }}>
+                <button type="button" onClick={() => setShowAll(true)} style={{ font: 'inherit', background: 'none', border: 'none', color: '#2B50E8', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '4px 0 0' }}>
                   Pick a different session →
                 </button>
               </>
@@ -342,7 +344,7 @@ export default function SessionsPage() {
                       <span style={{ fontSize: 16 }}>{t.icon}</span>
                       <span style={{ minWidth: 0 }}>
                         <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>{t.label}</span>
-                        {done.has(t.id) && <span style={{ display: 'block', fontSize: 11, color: '#6ee7b7' }}>✓ done before</span>}
+                        {done.has(t.id) && <span style={{ display: 'block', fontSize: 11, color: '#0F7A55' }}>✓ done before</span>}
                       </span>
                     </button>
                   ))}
@@ -352,7 +354,7 @@ export default function SessionsPage() {
 
             {form.type === 'mock' && (
               <div className="ss-mock">
-                <div style={{ fontSize: 12.5, color: '#B9C8FF', fontWeight: 600, marginBottom: 12, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 12.5, color: '#1D3AB5', fontWeight: 600, marginBottom: 12, lineHeight: 1.5 }}>
                   Tell us about the interview so your mentor can prep for it.
                 </div>
                 <div className="ss-2col">
