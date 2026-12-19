@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { loomEmbed, type Recording } from '@/lib/recordings'
+import { fileLabel, loomEmbed, type Recording } from '@/lib/recordings'
 
 const SEEN_KEY = 'bc-recordings-watched'
 
@@ -76,6 +76,21 @@ export default function Recordings({ list }: { list: Recording[] }) {
                 {done && <span className="db-tag db-tag-green">✓ Watched</span>}
               </div>
               <div className="db-serif" style={{ fontSize: 22, lineHeight: 1.1 }}>{r.title}</div>
+              {(r.materials || []).filter(m => m.url).length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(r.materials || []).filter(m => m.url).map(m => {
+                    const f = fileLabel(m.name)
+                    return (
+                      <a key={m.path} href={m.url} target="_blank" rel="noopener noreferrer"
+                        style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, padding: '8px 10px', borderRadius: 12, background: 'var(--tint)' }}>
+                        <span style={{ fontFamily: 'var(--mono)', fontSize: 10.5, fontWeight: 700, color: 'var(--brand-dark)', background: 'var(--brand-soft)', padding: '2px 6px', borderRadius: 6 }}>{f.ext}</span>
+                        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title}</span>
+                        <span aria-hidden>↗</span>
+                      </a>
+                    )
+                  })}
+                </div>
+              )}
               <div style={{ marginTop: 'auto' }}>
                 {inline ? (
                   <button className={`db-btn ${done ? 'db-btn-ghost' : 'db-btn-primary'}`} style={{ padding: '10px 16px', fontSize: 14.5 }}

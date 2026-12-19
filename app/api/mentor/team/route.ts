@@ -3,6 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanEmail, cleanUrl } from '@/lib/sessions'
+import { ensureBucket, isUuid, listMaterials, MATERIALS_BUCKET, safeFileName } from '@/lib/recordings-server'
 
 async function requireAdmin() {
   const user = await getAuthedUser()
@@ -35,6 +36,10 @@ export async function GET() {
     svc.from('cohort_recordings').select('*').order('created_at').limit(1000),
   ])
 
+  const recs = (recordings.data || []) as { id: string; materials?: unknown }[]
+  const materials = recs.length ? await listMaterials(recs.map(r => r.id), true).catch(() => ({} as Awaited<ReturnType<typeof listMaterials>>)) : {}
+  for (const r of recs) r.materials = materials[r.id] || []
+
   return NextResponse.json({
     mentors: mentors.data || [],
     members: members.data || [],
@@ -42,7 +47,7 @@ export async function GET() {
     bookings: bookings.data || [],
     placements: placements.data || [],
     debriefs: debriefs.data || [],
-    recordings: recordings.data || [],
+    recordings: recs,
     // null = the cohort_recordings table isn't created yet (SQL not run)
     recordingsReady: !recordings.error,
   })
@@ -106,14 +111,41 @@ export async function POST(req: NextRequest) {
       const recordedOn = typeof body.recordedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.recordedOn) ? body.recordedOn : null
       if (!cohort || !title || !url || url.startsWith('/')) return NextResponse.json({ error: 'Cohort, title and a full video link are required.' }, { status: 400 })
       const { data: last } = await svc.from('cohort_recordings').select('sort').eq('cohort', cohort).order('sort', { ascending: false }).limit(1).maybeSingle()
-      const { error } = await svc.from('cohort_recordings').insert({ cohort, title, url, recorded_on: recordedOn, sort: (last?.sort ?? 0) + 1, added_by: gate.roles.email })
-      if (error) return NextResponse.json({ error: 'Could not save the recording. Has the cohort-recordings SQL been run?' }, { status: 500 })
+      const { data: row, error } = await svc.from('cohort_recordings')
+        .insert({ cohort, title, url, recorded_on: recordedOn, sort: (last?.sort ?? 0) + 1, added_by: gate.roles.email }).select('id').single()
+      if (error || !row) return NextResponse.json({ error: 'Could not save the recording. Has the cohort-recordings SQL been run?' }, { status: 500 })
+      return NextResponse.json({ ok: true, id: row.id })
+    }
+
+    case 'material_upload_url': {
+      // The browser uploads straight to Storage with this one-time token (no Vercel size limit).
+      if (!isUuid(body.recordingId) || typeof body.fileName !== 'string') return NextResponse.json({ error: 'Invalid file.' }, { status: 400 })
+      const { data: rec } = await svc.from('cohort_recordings').select('id').eq('id', body.recordingId).maybeSingle()
+      if (!rec) return NextResponse.json({ error: 'Recording not found.' }, { status: 404 })
+      try { await ensureBucket() } catch { return NextResponse.json({ error: 'Could not prepare file storage.' }, { status: 500 }) }
+      const path = `${body.recordingId}/${safeFileName(body.fileName)}`
+      const { data, error } = await svc.storage.from(MATERIALS_BUCKET).createSignedUploadUrl(path, { upsert: true })
+      if (error || !data) return NextResponse.json({ error: 'Could not start the upload.' }, { status: 500 })
+      return NextResponse.json({ ok: true, bucket: MATERIALS_BUCKET, path: data.path, token: data.token })
+    }
+
+    case 'delete_material': {
+      const path = typeof body.path === 'string' ? body.path : ''
+      const [dir, file, extra] = path.split('/')
+      if (!isUuid(dir) || !file || extra !== undefined || file !== safeFileName(file)) return NextResponse.json({ error: 'Invalid file.' }, { status: 400 })
+      const { error } = await svc.storage.from(MATERIALS_BUCKET).remove([path])
+      if (error) return NextResponse.json({ error: 'Could not remove the file.' }, { status: 500 })
       return NextResponse.json({ ok: true })
     }
 
     case 'delete_recording': {
       if (typeof body.id !== 'string') return NextResponse.json({ error: 'Invalid recording.' }, { status: 400 })
       const { error } = await svc.from('cohort_recordings').delete().eq('id', body.id)
+      // also clear its attached files (best effort)
+      if (!error && isUuid(body.id)) {
+        const files = (await listMaterials([body.id]).catch(() => ({} as Record<string, { path: string }[]>)))[body.id] || []
+        if (files.length) await svc.storage.from(MATERIALS_BUCKET).remove(files.map(f => f.path))
+      }
       if (error) return NextResponse.json({ error: 'Could not remove the recording.' }, { status: 500 })
       return NextResponse.json({ ok: true })
     }

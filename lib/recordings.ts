@@ -1,6 +1,13 @@
 // Cohort session recordings: shared helpers (server + client safe).
 
-export type Recording = { id: string; cohort: string; title: string; url: string; recorded_on: string | null; sort: number; created_at: string }
+export type RecordingFile = { name: string; path: string; size: number | null; url?: string }
+export type Recording = { id: string; cohort: string; title: string; url: string; recorded_on: string | null; sort: number; created_at: string; materials?: RecordingFile[] }
+
+/** "Resume-Fundamentals.pdf" → "Resume Fundamentals" + "PDF" */
+export function fileLabel(name: string) {
+  const dot = name.lastIndexOf('.')
+  return { title: (dot > 0 ? name.slice(0, dot) : name).replace(/[-_]+/g, ' '), ext: dot > 0 ? name.slice(dot + 1).toUpperCase() : 'FILE' }
+}
 
 /** "Cohort 4", "cohort-4", "COHORT 4 " all compare equal. */
 export function cohortKey(s: string | null | undefined) {

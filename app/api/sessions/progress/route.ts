@@ -5,6 +5,7 @@ import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles } from '@/lib/sessions'
 import { countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
 import { cohortKey, sortRecordings, type Recording } from '@/lib/recordings'
+import { listMaterials } from '@/lib/recordings-server'
 
 type Row = Pick<Booking, 'id' | 'status' | 'session_type' | 'mentor_slots' | 'company' | 'role' | 'action_items' | 'action_done' |
   'interviewer_name' | 'recruiter_name' | 'interviewer_linkedin' | 'jd_link' | 'scores'> & {
@@ -30,6 +31,9 @@ export async function GET() {
   // Members see their own cohort's recordings; founders see every cohort's (to preview).
   const myKey = cohortKey(cm?.cohort)
   const recordings = sortRecordings(((recs || []) as Recording[]).filter(r => roles.isAdmin || (myKey && cohortKey(r.cohort) === myKey)))
+  // session PDFs / slides: private files, handed out as short-lived signed links
+  const materials = await listMaterials(recordings.map(r => r.id), true).catch(() => ({} as Awaited<ReturnType<typeof listMaterials>>))
+  for (const r of recordings) r.materials = materials[r.id] || []
   const rows = ((data || []) as unknown as Row[])
     .sort((a, b) => (a.mentor_slots?.starts_at || '').localeCompare(b.mentor_slots?.starts_at || ''))
 
