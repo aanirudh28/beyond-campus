@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  actionProgress, avgScore, countsAsDone, doneTypes, QUIET_DAYS, quietDays, fmtWhen, istDate, sessionEnded, SESSION_TYPES, typeInfo,
+  actionProgress, avgScore, countsAsDone, doneTypes, QUIET_DAYS, quietDays, fmtWhen, istDate, sessionEnded, ONE_ON_ONE_TYPES, typeInfo,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
@@ -137,10 +137,10 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
     ])))
 
   const exportStudents = () => csv('students',
-    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum done (of ${SESSION_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Avg score (of 5)', 'Days since last 1:1', 'Offers', 'Next session'],
+    ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum 1:1s done (of ${ONE_ON_ONE_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Avg score (of 5)', 'Days since last 1:1', 'Offers', 'Next session'],
     shown.map(s => [
       s.name, s.email, s.cohortLabel, s.mentor_id ? mentorById.get(s.mentor_id)?.name : '', s.connected, s.done.size,
-      SESSION_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
+      ONE_ON_ONE_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
       s.calls.map(c => `${c.company} (${c.role})`).join('; '), s.noShows, s.actions.total ? `${s.actions.done}/${s.actions.total}` : '',
       s.avg ?? '', s.quiet ?? 'has one booked', s.offers.map(o => `${o.company}${o.role ? ` (${o.role})` : ''}${o.ctc_lpa ? ` ${o.ctc_lpa} LPA` : ''}`).join('; '),
       s.upcoming?.mentor_slots ? fmtWhen(s.upcoming.mentor_slots.starts_at) : '',
@@ -252,9 +252,9 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                         )}
                       </div>
                       <div>
-                        <div className="st-k">Curriculum {s.done.size}/{SESSION_TYPES.length}</div>
+                        <div className="st-k">Curriculum {s.done.size}/{ONE_ON_ONE_TYPES.length}</div>
                         <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-                          {SESSION_TYPES.map(t => (
+                          {ONE_ON_ONE_TYPES.map(t => (
                             <span key={t.id} title={`${t.week}. ${t.label}${s.done.has(t.id) ? ' ✓' : ''}`}
                               style={{ width: 14, height: 14, borderRadius: 4, background: s.done.has(t.id) ? '#0F7A55' : '#E6E0D3' }} />
                           ))}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { actionLines, actionProgress, avgScore, fmtWhen, gcalUrl, istDate, mondayOf, SESSION_TYPES, SLOT_MINUTES, typeInfo, type Scores } from '@/lib/sessions-shared'
+import { actionLines, actionProgress, avgScore, fmtWhen, gcalUrl, istDate, mondayOf, ONE_ON_ONE_TYPES, SESSION_TYPES, SLOT_MINUTES, typeInfo, type Scores } from '@/lib/sessions-shared'
 import { Avatar } from '@/app/components/sessions/ui'
 import { BrandStyles } from '@/app/components/brand'
 import ActionChecklist from '@/app/components/sessions/ActionChecklist'
@@ -381,7 +381,7 @@ export default function DashboardPage() {
   ]
   const won = milestones.filter(m => m.have >= m.need).length
   const nextMilestone = milestones.find(m => m.have < m.need)
-  const curWeek = SESSION_TYPES.find(t => !doneSet.has(t.id))
+  const curWeek = ONE_ON_ONE_TYPES.find(t => !doneSet.has(t.id))
 
   return (
     <main className="bc db">
@@ -437,7 +437,7 @@ export default function DashboardPage() {
           <SectionHead label="01 · Overview" title="How far" mark="you've come." />
           <div className="db-bento" style={{ marginBottom: 14 }}>
             {member
-              ? <Stat value={member.total} label="1:1s done" sub={`${doneSet.size} of ${SESSION_TYPES.length} curriculum sessions`} tone="blue" />
+              ? <Stat value={member.total} label="1:1s done" sub={`${doneSet.size} of ${ONE_ON_ONE_TYPES.length} curriculum 1:1s`} tone="blue" />
               : <Stat value={daysSinceJoined + 1} label="Days on the journey" sub="Every day counts" tone="blue" />}
             <Stat value={callCount} label="Interview calls" sub={calls.length ? `${calls.length} compan${calls.length === 1 ? 'y' : 'ies'}` : 'The first one is the hardest'} tone="ink" />
             <Stat value={sentApps} label="Applications sent" sub={replyRate !== null ? `${replyRate}% got a response` : 'Log them in the tracker'} tone="green" />
@@ -510,7 +510,7 @@ export default function DashboardPage() {
         {/* ── 1:1 Mentorship ── */}
         <section id="mentorship" className="db-section">
           <SectionHead label="02 · 1:1 mentorship" title="Your" mark="mentor."
-            sub={member ? 'Eight sessions, one a week. Each one gets you a step closer.' : 'Personal 1:1s with a mentor are part of the cohort.'}
+            sub={member ? 'Seven 1:1s and a guest session, one a week. Each one gets you a step closer.' : 'Personal 1:1s with a mentor are part of the cohort.'}
             action={member && <Link href="/sessions" className="db-btn db-btn-primary">{member.next ? 'View my sessions →' : 'Book my next 1:1 →'}</Link>} />
 
           {member ? (
@@ -583,7 +583,7 @@ export default function DashboardPage() {
                 <div className="db-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
                     <div className="db-serif" style={{ fontSize: 24 }}>The 8 weeks</div>
-                    <span className="db-tag db-tag-blue">{doneSet.size}/{SESSION_TYPES.length} done</span>
+                    <span className="db-tag db-tag-blue">{doneSet.size}/{ONE_ON_ONE_TYPES.length} done</span>
                   </div>
                   <div className="db-weeks">
                     {SESSION_TYPES.map(t => (
@@ -597,7 +597,7 @@ export default function DashboardPage() {
                         <div style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: t === curWeek ? 800 : 600, color: doneSet.has(t.id) ? 'var(--ink2)' : 'var(--ink)' }}>
                           Week {t.week} · {t.label}
                         </div>
-                        {doneSet.has(t.id) ? <span className="db-tag db-tag-green">✓ Done</span> : t === curWeek ? <span className="db-tag db-tag-blue">Up next</span> : null}
+                        {doneSet.has(t.id) ? <span className="db-tag db-tag-green">✓ Done</span> : t === curWeek ? <span className="db-tag db-tag-blue">Up next</span> : t.group ? <span className="db-tag" style={{ background: 'var(--tint)', color: 'var(--ink2)' }}>Group</span> : null}
                       </div>
                     ))}
                   </div>

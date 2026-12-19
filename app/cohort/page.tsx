@@ -22,13 +22,13 @@ import { ENROLL_FORM_URL } from '@/lib/enroll'
 // What the student walks away with each week (curriculum ids come from SESSION_TYPES).
 const WEEK_OUTCOMES: Record<string, string> = {
   resume: 'A resume rewritten for the roles you want, line by line.',
-  profiles: 'LinkedIn and Naukri profiles recruiters can actually find.',
+  targeting: 'Research on 30 to 50 companies that fit you, and what each one looks for.',
   outreach: 'Your first batch of cold emails and DMs, reviewed before they go out.',
-  targeting: 'A list of 30 to 50 companies and the right people to contact at each.',
+  profiles: 'LinkedIn and Naukri profiles recruiters can actually find.',
   guesstimate: 'Live guesstimate practice with feedback on your structure.',
   case: 'A live case interview with feedback, the way firms run them.',
-  mock: 'A mock interview for a real interview call you have landed.',
-  offer: 'Help comparing offers, negotiating and deciding what to accept.',
+  hr: 'Strong answers to the HR and behavioural questions every interview asks.',
+  guest: 'A live group session with a guest from the industry.',
 }
 
 const INCLUDES = [
@@ -125,7 +125,7 @@ export default function CohortPage() {
             <div className="co-mock-next">
               <div>
                 <div className="bc-muted" style={{ fontSize: 12.5 }}>Next 1:1</div>
-                <b>Target list &amp; referrals</b>
+                <b>Company research</b>
                 <div className="bc-muted" style={{ fontSize: 13 }}>Thursday, 7:00 PM</div>
               </div>
               <span className="bc-chip bc-chip-blue" style={{ alignSelf: 'center' }}>Join call</span>

@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, emailBooked, emailCancelled } from '@/lib/sessions'
-import { actionLines, ALL_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
+import { actionLines, BOOKABLE_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
 
 const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
 
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
 
   if (body.action === 'book') {
     const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-    const type = ALL_TYPES.some(t => t.id === body.sessionType) ? String(body.sessionType) : null
+    const type = BOOKABLE_TYPES.some(t => t.id === body.sessionType) ? String(body.sessionType) : null
     if (!type) return NextResponse.json({ error: 'Pick what the session is for.' }, { status: 400 })
     if (typeof body.slotId !== 'string') return NextResponse.json({ error: 'Pick a slot.' }, { status: 400 })
     const topic = str(body.topic, 1000)

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ENROLL_FORM_URL } from '@/lib/enroll'
 import {
   fmtTime, fmtWhen, istDate, fmtDateLabel, sessionEnded, MENTEE_CANCEL_CUTOFF_HOURS,
-  SESSION_TYPES, OTHER_TYPE, typeInfo, doneTypes, suggestedType, gcalUrl, SLOT_MINUTES,
+  ONE_ON_ONE_TYPES, BOOKABLE_TYPES, typeInfo, doneTypes, suggestedType, gcalUrl, SLOT_MINUTES,
   type Booking, type Slot,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, CurriculumGrid } from '@/app/components/sessions/ui'
@@ -156,7 +156,7 @@ export default function SessionsPage() {
             <section style={{ marginBottom: 36 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 14 }}>
                 <h2 className="ss-h2" style={{ margin: 0 }}>Your curriculum 1:1s</h2>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#1D3AB5' }}>{done.size} / {SESSION_TYPES.length} done</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#1D3AB5' }}>{done.size} / {ONE_ON_ONE_TYPES.length} 1:1s done</span>
               </div>
               <CurriculumGrid done={done} />
             </section>
@@ -278,13 +278,13 @@ export default function SessionsPage() {
                       </div>
                       {b.scores && Object.keys(b.scores).length > 0 && (
                         <div style={{ marginTop: 14 }}>
-                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 8 }}>Your mentor&apos;s scores</div>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#1D3AB5', marginBottom: 8 }}>Your mentor&apos;s scores</div>
                           <ScoreBars scores={b.scores} />
                         </div>
                       )}
                       {b.action_items ? (
                         <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, background: '#EEF2FF', border: '1px solid #C9D5FF' }}>
-                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 6 }}>Your action items</div>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#1D3AB5', marginBottom: 6 }}>Your action items</div>
                           <ActionChecklist bookingId={b.id} text={b.action_items} done={b.action_done} />
                         </div>
                       ) : b.status !== 'no_show' && (
@@ -339,7 +339,7 @@ export default function SessionsPage() {
               <>
                 <div className="ss-label">What is this session for? *</div>
                 <div className="ss-types">
-                  {[...SESSION_TYPES, OTHER_TYPE].map(t => (
+                  {BOOKABLE_TYPES.map(t => (
                     <button key={t.id} type="button" className={`ss-type${form.type === t.id ? ' on' : ''}`} onClick={() => setForm(f => ({ ...f, type: t.id }))}>
                       <span style={{ fontSize: 16 }}>{t.icon}</span>
                       <span style={{ minWidth: 0 }}>

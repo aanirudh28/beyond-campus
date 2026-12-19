@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties, ReactNode } from 'react'
-import { initials, SESSION_TYPES, typeInfo } from '@/lib/sessions-shared'
+import { initials, ONE_ON_ONE_TYPES, SESSION_TYPES, typeInfo } from '@/lib/sessions-shared'
 
 export const SESSIONS_CSS = `
   .ss-page { --bg:#FBF8F1; --tint:#F4EFE4; --card:#FFFFFF; --ink:#121212; --ink2:#57534B; --line:#E6E0D3;
@@ -108,7 +108,7 @@ export function CurriculumGrid({ done }: { done: Set<string> }) {
   return (
     <>
       <div style={{ height: 8, borderRadius: 8, background: '#F4EFE4', overflow: 'hidden', marginBottom: 14 }}>
-        <div style={{ height: '100%', width: `${(done.size / SESSION_TYPES.length) * 100}%`, background: '#2B50E8', borderRadius: 8, transition: 'width .4s' }} />
+        <div style={{ height: '100%', width: `${(done.size / ONE_ON_ONE_TYPES.length) * 100}%`, background: '#2B50E8', borderRadius: 8, transition: 'width .4s' }} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
         {SESSION_TYPES.map(t => {
@@ -125,7 +125,7 @@ export function CurriculumGrid({ done }: { done: Set<string> }) {
                 fontSize: 11, fontWeight: 800,
                 background: ok ? '#0F7A55' : '#F4EFE4', color: ok ? '#FFFFFF' : '#57534B',
               }}>{ok ? '✓' : t.week}</span>
-              <span style={{ minWidth: 0 }}>{t.label}</span>
+              <span style={{ minWidth: 0 }}>{t.label}{t.group && <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#57534B' }}>Group session</span>}</span>
             </div>
           )
         })}

@@ -13,19 +13,29 @@ export const SLOT_MINUTES = 20
  * bookable but doesn't count towards the curriculum.
  * To rename/reorder: edit labels here (keep the ids — they're stored in the DB).
  */
+// The cohort curriculum, in order (Dec 2026). Ids are stored on bookings, so never rename one:
+// 'targeting' is the old "Target list" slot, now Company research. `group` = a cohort-wide
+// session (not booked 1:1), shown in the curriculum but not counted in 1:1 progress.
 export const SESSION_TYPES = [
-  { id: 'resume',     week: 1, icon: '📄', label: 'Resume review',                 hint: 'Line-by-line feedback on your resume' },
-  { id: 'profiles',   week: 2, icon: '🔗', label: 'LinkedIn & Naukri optimisation', hint: 'Make recruiters find you' },
-  { id: 'outreach',   week: 3, icon: '📧', label: 'Outreach review',               hint: 'Cold emails, LinkedIn DMs, follow-ups' },
-  { id: 'targeting',  week: 4, icon: '🎯', label: 'Target list & referrals',       hint: 'Which companies, which people, how to get in' },
-  { id: 'guesstimate',week: 5, icon: '🧮', label: 'Guesstimate practice',          hint: 'Live guesstimate with feedback' },
-  { id: 'case',       week: 6, icon: '🧩', label: 'Case practice',                 hint: 'Live case interview with feedback' },
-  { id: 'mock',       week: 7, icon: '🎤', label: 'Mock interview',                hint: 'For a real interview call you have' },
-  { id: 'offer',      week: 8, icon: '🏁', label: 'Offers & next steps',           hint: 'Negotiation, choosing offers, what next' },
+  { id: 'resume',     week: 1, icon: '📄', label: 'Resume review',                  hint: 'Line-by-line feedback on your resume', group: false },
+  { id: 'targeting',  week: 2, icon: '🔎', label: 'Company research',               hint: 'Which companies fit you, and what each one looks for', group: false },
+  { id: 'outreach',   week: 3, icon: '📧', label: 'Outreach review',                hint: 'Cold emails, LinkedIn DMs, follow-ups', group: false },
+  { id: 'profiles',   week: 4, icon: '🔗', label: 'LinkedIn & Naukri optimisation', hint: 'Make recruiters find you', group: false },
+  { id: 'guesstimate',week: 5, icon: '🧮', label: 'Guesstimate practice',           hint: 'Live guesstimate with feedback', group: false },
+  { id: 'case',       week: 6, icon: '🧩', label: 'Case practice',                  hint: 'Live case interview with feedback', group: false },
+  { id: 'hr',         week: 7, icon: '🤝', label: 'HR & behavioural prep',          hint: 'Tell me about yourself, strengths, why this company', group: false },
+  { id: 'guest',      week: 8, icon: '🎙️', label: 'Guest session',                  hint: 'Group session with a guest from the industry', group: true },
 ] as const
-export const OTHER_TYPE = { id: 'other', week: 0, icon: '💬', label: 'Something else', hint: 'Any other doubt' } as const
-export type SessionTypeId = (typeof SESSION_TYPES)[number]['id'] | 'other'
-export const ALL_TYPES = [...SESSION_TYPES, OTHER_TYPE]
+/** The curriculum sessions a student books 1:1 (progress is counted out of these). */
+export const ONE_ON_ONE_TYPES = SESSION_TYPES.filter(t => !t.group)
+/** Bookable any time, outside the weekly order. */
+export const MOCK_TYPE = { id: 'mock', week: 0, icon: '🎤', label: 'Mock interview', hint: 'For a real interview call you have', group: false } as const
+export const OTHER_TYPE = { id: 'other', week: 0, icon: '💬', label: 'Something else', hint: 'Any other doubt', group: false } as const
+// retired, kept so past bookings still show their name
+const LEGACY_TYPES = [{ id: 'offer', week: 0, icon: '🏁', label: 'Offers & next steps', hint: '', group: false }] as const
+export type SessionTypeId = (typeof SESSION_TYPES)[number]['id'] | 'mock' | 'other'
+export const BOOKABLE_TYPES = [...ONE_ON_ONE_TYPES, MOCK_TYPE, OTHER_TYPE]
+export const ALL_TYPES = [...SESSION_TYPES, MOCK_TYPE, ...LEGACY_TYPES, OTHER_TYPE]
 export function typeInfo(id: string | null | undefined) {
   return ALL_TYPES.find(t => t.id === id) || OTHER_TYPE
 }
@@ -134,8 +144,10 @@ export function countsAsDone(b: Pick<Booking, 'status' | 'mentor_slots'>): boole
 }
 
 /** Curriculum session ids this mentee has completed. */
+/** Curriculum 1:1s this student has completed (mock interviews and 'other' don't count). */
 export function doneTypes(bookings: Pick<Booking, 'status' | 'mentor_slots' | 'session_type'>[]): Set<string> {
-  return new Set(bookings.filter(countsAsDone).map(b => b.session_type || 'other').filter(t => t !== 'other'))
+  const ids = new Set<string>(ONE_ON_ONE_TYPES.map(t => t.id))
+  return new Set(bookings.filter(countsAsDone).map(b => b.session_type || 'other').filter(t => ids.has(t)))
 }
 
 /** 'HH:MM' (24h) wall-clock time in IST for an instant. */
@@ -183,7 +195,7 @@ export function icsFile(o: { uid: string; title: string; startsAt: string; minut
 
 /** First curriculum session not done yet (mock interviews need a real call, so never suggested). */
 export function suggestedType(done: Set<string>) {
-  return SESSION_TYPES.find(t => t.id !== 'mock' && !done.has(t.id)) || null
+  return ONE_ON_ONE_TYPES.find(t => !done.has(t.id)) || null
 }
 
 /** Split a mentor's action-items text into individual tickable lines (bullets / numbering stripped). */
