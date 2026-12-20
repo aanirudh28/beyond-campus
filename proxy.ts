@@ -24,7 +24,11 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // getClaims() verifies the session locally with the project's public ES256
+  // key (cached), so most page loads no longer call Supabase Auth at all. It
+  // still refreshes an expired session and writes the new cookies.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims?.sub ? claimsData.claims : null
 
   const { pathname } = request.nextUrl
   if (!user && (pathname.startsWith('/dashboard') || pathname.startsWith('/tracker') || pathname.startsWith('/practice') || pathname.startsWith('/sessions') || pathname.startsWith('/mentor'))) {
