@@ -33,8 +33,24 @@ export async function ensureBucket() {
   bucketReady = true
 }
 
-/** Files attached to each recording, keyed by recording id. `sign` adds a download link valid for `ttl` seconds. */
-export async function listMaterials(ids: string[], sign = false, ttl = 60 * 60 * 6): Promise<Record<string, Material[]>> {
+/**
+ * Files attached to each recording, keyed by recording id. `sign` adds a download link valid for `ttl` seconds.
+ * Gives up after `timeoutMs` and returns nothing, so a slow Storage service never stalls the dashboard
+ * or the mentor portal (they just render without file links that time).
+ */
+export async function listMaterials(ids: string[], sign = false, ttl = 60 * 60 * 6, timeoutMs = 3000): Promise<Record<string, Material[]>> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<Record<string, Material[]>>(resolve => { timer = setTimeout(() => resolve({}), timeoutMs) })
+  try {
+    return await Promise.race([loadMaterials(ids, sign, ttl), timeout])
+  } catch {
+    return {}
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function loadMaterials(ids: string[], sign: boolean, ttl: number): Promise<Record<string, Material[]>> {
   const out: Record<string, Material[]> = {}
   if (!ids.length) return out
   const store = serviceClient().storage.from(MATERIALS_BUCKET)
