@@ -343,7 +343,7 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
             {form.id && <button className="ss-btn ss-btn-ghost" onClick={() => setForm(EMPTY_FORM)}>Cancel</button>}
           </div>
           <p className="ss-muted" style={{ fontSize: 12, margin: '12px 0 0', lineHeight: 1.6 }}>
-            Site photos you can reuse: /founders/anirudh.png, /founders/sanya.png, /mentors/aditya.webp, /results/aman.webp, /mentors/reesa.webp, /mentors/suhani.webp
+            Site photos you can reuse: /founders/anirudh.png, /founders/sanya.png, /mentors/aditya.webp, /results/aman.webp, /mentors/reesa.webp, /mentors/suhani.webp, /mentors/chitranshi.webp
           </p>
         </div>
       </section>
