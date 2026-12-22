@@ -2,8 +2,11 @@
 // 1. Temporarily add as the first line of proxy() in proxy.ts (do NOT commit):
 //      if (process.env.NODE_ENV === 'development' && process.env.TOUR_DEMO === '1') return NextResponse.next()
 // 2. TOUR_DEMO=1 SUPABASE_SERVICE_ROLE_KEY=dummy ... npx next dev -p 3100
-// 3. PW_PATH=<path to a playwright package> node scripts/tour/record.js   -> out/*.webm
-// 4. node scripts/tour/tomp4.js <webm> <out.mp4> 1.6   (uses installed Chrome to make an H.264 MP4)
+// 3. pip install edge-tts; python scripts/tour/tts.py <voiceDir>   (Neerja voice clips from narration.json)
+// 4. OUT_DIR=<dir> VOICE_DIR=<voiceDir> PW_PATH=<playwright pkg> node scripts/tour/record.js
+//    -> <dir>/tour-voice.mp4 (H.264 + AAC, via installed Google Chrome). Runs in real time.
+//    Frames come from a CDP screencast of the tour page only (never screen capture);
+//    the voice and a soft synth music bed are played live into the same recording.
 // 5. Remove the proxy line again.
 // Records a guided tour of /dashboard and /sessions against a LOCAL dev server
 // with fully mocked data (fictional student "Riya Sharma"). No real student
@@ -127,6 +130,7 @@ async function mock(context) {
 // ---------- overlay: captions, cursor, title cards ----------
 const OVERLAY = `
 (() => {
+  if (location.pathname.startsWith('/__tour')) return;
   const css = \`
     #tour-cap { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); z-index:2147483646; max-width:880px;
       background:#121212; color:#FBF8F1; font:600 21px/1.4 'Instrument Sans', system-ui, sans-serif; padding:14px 24px 15px; border-radius:18px;
@@ -174,8 +178,73 @@ const OVERLAY = `
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
+
+const RECORDER_HTML = `<!doctype html><title>recorder</title><body style=margin:0><canvas id=c width=1280 height=720></canvas><script>
+let ctx, dest, voice, music, rec, parts = [], buf = {}, mime
+window.setup = async keys => {
+  ctx = new AudioContext({ sampleRate: 48000 }); dest = ctx.createMediaStreamDestination()
+  voice = ctx.createGain(); const comp = ctx.createDynamicsCompressor()
+  comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2
+  voice.connect(comp).connect(dest)
+  music = ctx.createGain(); music.gain.value = 0
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.4
+  music.connect(lp).connect(dest)
+  const dur = {}
+  for (const k of keys) { const a = await (await fetch('/__tour_voice/' + k + '.mp3')).arrayBuffer(); buf[k] = await ctx.decodeAudioData(a); dur[k] = buf[k].duration }
+  mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2'].find(t => MediaRecorder.isTypeSupported(t))
+  return { dur, mime }
+}
+const BED = 0.16, DUCK = 0.07
+function pads(t0, total) {
+  const chords = [[261.63, 329.63, 392.0, 523.25], [196.0, 246.94, 293.66, 392.0], [220.0, 261.63, 329.63, 440.0], [174.61, 220.0, 261.63, 349.23]]
+  const bass = [65.41, 49.0, 55.0, 43.65], step = 4.8
+  for (let t = 0, i = 0; t < total; t += step, i++) {
+    [...chords[i % 4].map(f => f / 2), bass[i % 4]].forEach((f, n) => {
+      const o = ctx.createOscillator(); o.type = n === 4 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = n % 2 ? 4 : -4
+      const g = ctx.createGain(), peak = n === 4 ? 0.22 : 0.11, s = t0 + t, e = s + step + 1.6
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(peak, s + 1.4); g.gain.setValueAtTime(peak, e - 1.8); g.gain.linearRampToValueAtTime(0, e)
+      o.connect(g).connect(music); o.start(s); o.stop(e + 0.05)
+    })
+  }
+}
+const cv = document.getElementById('c'), g2 = cv.getContext('2d')
+let seq = 0, drawn = 0
+window.frame = async (b64) => {
+  const my = ++seq
+  const img = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob())
+  if (my < drawn) return
+  drawn = my; g2.drawImage(img, 0, 0, 1280, 720)
+}
+window.start = async () => {
+  await ctx.resume()
+  const tr = cv.captureStream(30).getVideoTracks()[0]
+  const stream = new MediaStream([tr, ...dest.stream.getAudioTracks()])
+  rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000, audioBitsPerSecond: 160000 })
+  rec.ondataavailable = e => e.data.size && parts.push(e.data)
+  const t0 = ctx.currentTime + 0.05
+  pads(t0, 330)
+  music.gain.setValueAtTime(0, t0); music.gain.linearRampToValueAtTime(BED, t0 + 2.5)
+  rec.start(1000)
+  return JSON.stringify(tr.getSettings())
+}
+window.playCue = k => {
+  const s = ctx.currentTime + 0.02, e = s + buf[k].duration
+  music.gain.cancelScheduledValues(s); music.gain.setTargetAtTime(DUCK, s, 0.12); music.gain.setTargetAtTime(BED, e + 0.25, 0.5)
+  const src = ctx.createBufferSource(); src.buffer = buf[k]; src.connect(voice); src.start(s)
+}
+window.finish = async () => {
+  const s = ctx.currentTime; music.gain.cancelScheduledValues(s); music.gain.setTargetAtTime(0, s, 0.5)
+  await new Promise(r => setTimeout(r, 1800))
+  const done = new Promise(r => (rec.onstop = r)); rec.stop(); await done
+  const b = await new Blob(parts, { type: mime }).arrayBuffer()
+  let out = ''; const u = new Uint8Array(b)
+  for (let i = 0; i < u.length; i += 0x8000) out += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000))
+  return btoa(out)
+}
+<\/script></body>`
+
 ;(async () => {
-  const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
+  const browser = await chromium.launch({ channel: 'chrome', headless: process.env.HEADFUL ? false : true, args: ['--autoplay-policy=no-user-gesture-required'] })
   {
     const warm = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     await warm.addCookies([{ name: `sb-${REF}-auth-token`, value: 'base64-' + b64url(JSON.stringify(session)), domain: 'localhost', path: '/', sameSite: 'Lax' }])
@@ -187,13 +256,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   }
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'en-IN', timezoneId: 'Asia/Kolkata',
-    recordVideo: { dir: OUT, size: { width: 1280, height: 720 } },
   })
   await context.addCookies([{ name: `sb-${REF}-auth-token`, value: 'base64-' + b64url(JSON.stringify(session)), domain: 'localhost', path: '/', sameSite: 'Lax' }])
   await context.addInitScript(OVERLAY)
   await mock(context)
+  const fs = require('fs')
+  const VOICE = process.env.VOICE_DIR
+  await context.route(`${BASE}/__tour_rec`, r => r.fulfill({ body: RECORDER_HTML, contentType: 'text/html' }))
+  await context.route(`${BASE}/__tour_voice/**`, r => r.fulfill({ body: fs.readFileSync(path.join(VOICE, decodeURIComponent(r.request().url().split('/').pop()))), contentType: 'audio/mpeg' }))
+  const recPage = await context.newPage()
+  recPage.on('console', m => console.log('rec:', m.text()))
+  await recPage.goto(`${BASE}/__tour_rec`)
+  const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'narration.json'), 'utf8')).lines)
+  const setup = await recPage.evaluate(k => window.setup(k), keys)
+  console.log('mime', setup.mime)
   const page = await context.newPage()
-  const T0 = Date.now() // ~ first video frame
+  await page.bringToFront()
   page.on('pageerror', e => console.log('PAGEERR', e.message))
 
   let mouse = [640, 360]
@@ -211,18 +289,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   const navClick = async label => clickEl(page.locator('.db-nav').getByRole('button', { name: label, exact: true }).first())
 
   await page.goto(`${BASE}/dashboard`)
-  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div>`))
+  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4 · Quick tour</div><h1>Your <em>dashboard</em> &amp; booking your 1:1s</h1><p>A quick walkthrough. Everything you need to find your way around.</p>`))
   await page.waitForSelector('#overview', { timeout: 120000 })
-  await sleep(800)
+  await sleep(1200)
+  // Stream the tour page's own rendered frames (CDP screencast; this can only
+  // ever see this page) into the recorder canvas, then start recording.
+  const cdp = await context.newCDPSession(page)
+  let frames = 0
+  cdp.on('Page.screencastFrame', f => {
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
+    frames++; recPage.evaluate(d => window.frame(d), f.data).catch(() => {})
+  })
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 })
+  await sleep(700)
+  console.log('capture', await recPage.evaluate(() => window.start()))
+  await sleep(500)
 
   // ---- narration-driven timeline ----
   // say(key) starts a narration cue now (logged for the audio mux) and returns
   // a function that waits until the line has finished, plus a short breath.
-  const DUR = JSON.parse(require('fs').readFileSync(path.join(process.env.VOICE_DIR, 'durations.json'), 'utf8'))
-  const cues = []
+  const DUR = setup.dur
   const say = key => {
-    const at = (Date.now() - T0) / 1000
-    cues.push({ key, at })
+    recPage.evaluate(k => window.playCue(k), key)
     const until = Date.now() + (DUR[key] + 0.55) * 1000
     return async () => { const left = until - Date.now(); if (left > 0) await sleep(left) }
   }
@@ -350,9 +438,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   w = say('outro'); await w()
   await sleep(1200)
 
-  require('fs').writeFileSync(path.join(OUT, 'cues.json'), JSON.stringify(cues, null, 1))
-  const video = page.video()
+  console.log('frames', frames)
+  const b64 = await recPage.evaluate(() => window.finish())
+  await cdp.send('Page.stopScreencast').catch(() => {})
+  fs.mkdirSync(OUT, { recursive: true })
+  const outFile = path.join(OUT, 'tour-voice.mp4')
+  fs.writeFileSync(outFile, Buffer.from(b64, 'base64'))
+  console.log('MP4', outFile, fs.statSync(outFile).size)
   await context.close()
   await browser.close()
-  console.log('VIDEO', await video.path())
 })().catch(e => { console.error(e); process.exit(1) })
