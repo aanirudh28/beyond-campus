@@ -69,7 +69,15 @@ type ConsultationLead = {
   created_at: string
 }
 
-type Tab = 'leads' | 'resources' | 'jobs' | 'cases' | 'tracker' | 'roasts'
+type ManualAccess = {
+  id: string
+  email: string
+  access_type: string
+  granted_at: string
+  granted_by: string
+}
+
+type Tab = 'access' | 'leads' | 'resources' | 'jobs' | 'cases' | 'tracker' | 'roasts'
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState(false)
@@ -199,6 +207,49 @@ export default function AdminPage() {
   }
 
 
+  // ─── Manual Access State ─────────────────────────────────────────────────────
+  const [manualAccessList, setManualAccessList] = useState<ManualAccess[]>([])
+  const [manualAccessLoading, setManualAccessLoading] = useState(false)
+  const [manualAccessEmail, setManualAccessEmail] = useState('')
+  const [manualAccessType, setManualAccessType] = useState('Resource Pack (all resources)')
+  const [manualAccessSubmitting, setManualAccessSubmitting] = useState(false)
+  const [manualAccessError, setManualAccessError] = useState('')
+  const [manualAccessSuccess, setManualAccessSuccess] = useState('')
+
+  const fetchManualAccess = async () => {
+    setManualAccessLoading(true)
+    const { data } = await supabase.from('manual_access').select('*').order('granted_at', { ascending: false })
+    if (data) setManualAccessList(data)
+    setManualAccessLoading(false)
+  }
+
+  const grantAccess = async () => {
+    if (!manualAccessEmail.trim()) { setManualAccessError('Email is required'); return }
+    setManualAccessSubmitting(true)
+    setManualAccessError('')
+    setManualAccessSuccess('')
+    const { error } = await supabase.from('manual_access').upsert(
+      { email: manualAccessEmail.trim().toLowerCase(), access_type: manualAccessType, granted_by: 'admin' },
+      { onConflict: 'email' }
+    )
+    if (error) {
+      setManualAccessError('Failed to grant access: ' + error.message)
+    } else {
+      setManualAccessSuccess(`Access granted to ${manualAccessEmail.trim()}`)
+      setManualAccessEmail('')
+      await fetchManualAccess()
+    }
+    setManualAccessSubmitting(false)
+  }
+
+  const revokeAccess = async (id: string, email: string) => {
+    const { error } = await supabase.from('manual_access').delete().eq('id', id)
+    if (!error) {
+      setManualAccessList(prev => prev.filter(a => a.id !== id))
+      setManualAccessSuccess(`Access revoked for ${email}`)
+    }
+  }
+
   const fetchResources = async () => {
     setResourcesLoading(true)
     const [purchasesRes, leadsRes] = await Promise.all([
@@ -231,6 +282,7 @@ export default function AdminPage() {
       fetchWeeklyCases()
       fetchTrackerStats()
       fetchRoasts()
+      fetchManualAccess()
     } else {
       setError('Incorrect password')
     }
@@ -241,7 +293,7 @@ export default function AdminPage() {
   })
 
   const refreshAll = () => {
-    fetchConsultationLeads(); fetchResources(); fetchJobs(); fetchWeeklyCases(); fetchTrackerStats(); fetchRoasts()
+    fetchConsultationLeads(); fetchResources(); fetchJobs(); fetchWeeklyCases(); fetchTrackerStats(); fetchRoasts(); fetchManualAccess()
   }
 
   if (!authed) {
@@ -276,6 +328,7 @@ export default function AdminPage() {
     { key: 'cases', label: 'Weekly cases', count: weeklyCases.length },
     { key: 'tracker', label: 'Tracker', count: trackerStats?.totalUsers },
     { key: 'roasts', label: 'Roasts', count: roasts.length },
+    { key: 'access', label: 'Manual access', count: manualAccessList.length },
   ]
 
   return (
@@ -677,6 +730,95 @@ export default function AdminPage() {
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Manual Access Tab */}
+        {activeTab === 'access' && (
+          <div>
+            {/* Grant form */}
+            <div style={{ background: 'rgba(91,63,214,0.05)', border: '1px solid rgba(91,63,214,0.2)', borderRadius: 20, padding: 32, marginBottom: 32 }}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#121212', marginBottom: 6 }}>Grant Resource Access</div>
+              <div style={{ fontSize: 14, color: 'rgba(18,18,18,0.597)', marginBottom: 28 }}>
+                Give a specific person full access to all resources — useful for testers, partners, or community members. Cohort students (anyone added in /mentor) already get the pack and Tracker Pro automatically, so no need to add them here.</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <input
+                  type="email"
+                  placeholder="Email address"
+                  value={manualAccessEmail}
+                  onChange={e => { setManualAccessEmail(e.target.value); setManualAccessError(''); setManualAccessSuccess('') }}
+                  onKeyDown={e => e.key === 'Enter' && grantAccess()}
+                  style={{ width: '100%', padding: '13px 16px', borderRadius: 12, background: 'rgba(18,18,18,0.07)', border: '1px solid rgba(18,18,18,0.168)', color: '#121212', fontSize: 15, outline: 'none' }}
+                />
+                <select
+                  value={manualAccessType}
+                  onChange={e => setManualAccessType(e.target.value)}
+                  style={{ width: '100%', padding: '13px 16px', borderRadius: 12, background: 'rgba(18,18,18,0.07)', border: '1px solid rgba(18,18,18,0.168)', color: '#121212', fontSize: 15, outline: 'none', cursor: 'pointer' }}
+                >
+                  <option value="Resource Pack (all resources)">Resource Pack (all resources)</option>
+                  <option value="Cold Email Pack only">Cold Email Pack only</option>
+                  <option value="LinkedIn Scripts only">LinkedIn Scripts only</option>
+                </select>
+                {manualAccessError && <div style={{ color: '#B42318', fontSize: 13 }}>{manualAccessError}</div>}
+                {manualAccessSuccess && <div style={{ color: '#0F7A55', fontSize: 13 }}>{manualAccessSuccess}</div>}
+                <button
+                  onClick={grantAccess}
+                  disabled={manualAccessSubmitting}
+                  style={{ padding: '13px 24px', borderRadius: 12, background: manualAccessSubmitting ? 'rgba(91,63,214,0.3)' : '#2B50E8', color: '#FFFFFF', fontWeight: 700, fontSize: 15, border: 'none', cursor: manualAccessSubmitting ? 'not-allowed' : 'pointer' }}
+                >
+                  {manualAccessSubmitting ? 'Granting...' : 'Grant Access →'}
+                </button>
+              </div>
+            </div>
+
+            {/* Access list */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#121212' }}>Manually Granted Access</div>
+              <button onClick={fetchManualAccess} style={{ padding: '8px 16px', borderRadius: 100, background: 'rgba(91,63,214,0.1)', border: '1px solid rgba(91,63,214,0.25)', color: '#5B3FD6', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                ↻ Refresh
+              </button>
+            </div>
+            <div style={{ background: 'rgba(18,18,18,0.028)', border: '1px solid rgba(18,18,18,0.112)', borderRadius: 20, overflow: 'hidden' }}>
+              {manualAccessLoading ? (
+                <div style={{ padding: 60, textAlign: 'center', color: 'rgba(18,18,18,0.425)' }}>Loading...</div>
+              ) : manualAccessList.length === 0 ? (
+                <div style={{ padding: 60, textAlign: 'center', color: 'rgba(18,18,18,0.425)' }}>No manual access granted yet</div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Email</th>
+                        <th>Access Type</th>
+                        <th>Granted At</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {manualAccessList.map(a => (
+                        <tr key={a.id}>
+                          <td style={{ fontWeight: 500, color: '#121212' }}>{a.email}</td>
+                          <td>
+                            <span style={{ fontSize: 12, padding: '3px 10px', borderRadius: 100, background: 'rgba(91,63,214,0.12)', color: '#5B3FD6', border: '1px solid rgba(91,63,214,0.25)', fontWeight: 600 }}>
+                              {a.access_type}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: 12, color: 'rgba(18,18,18,0.54)' }}>{formatDate(a.granted_at)}</td>
+                          <td>
+                            <button
+                              onClick={() => revokeAccess(a.id, a.email)}
+                              style={{ padding: '6px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: '#B42318', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              Revoke
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}

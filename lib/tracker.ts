@@ -39,8 +39,8 @@ export async function getAuthedUser(): Promise<User | null> {
   }
 }
 
-// Does this email have the ₹299 pack, via a purchase or founder-granted manual
-// access? Case-insensitive (people type "Name@Gmail.com", Google returns
+// Does this email have the ₹299 pack, via a purchase, founder-granted manual
+// access, or cohort enrollment? Case-insensitive (people type "Name@Gmail.com", Google returns
 // lowercase) and tolerant of duplicate rows (a repeat purchase used to make
 // .single()/.maybeSingle() fail and silently deny access).
 export async function hasPackAccess(email: string | null | undefined): Promise<boolean> {
@@ -48,11 +48,13 @@ export async function hasPackAccess(email: string | null | undefined): Promise<b
   if (!e || e.length > 254) return false
   const pattern = e.replace(/[\\%_]/g, m => `\\${m}`)
   const svc = serviceClient()
-  const [{ data: manual }, { data: purchase }] = await Promise.all([
+  const [{ data: manual }, { data: purchase }, { data: cohort }] = await Promise.all([
     svc.from('manual_access').select('email').ilike('email', pattern).limit(1),
     svc.from('resource_purchases').select('email').ilike('email', pattern).limit(1),
+    // anyone enrolled in a cohort gets the resource pack (and Tracker Pro) automatically
+    svc.from('cohort_members').select('email').ilike('email', pattern).limit(1),
   ])
-  return !!manual?.length || !!purchase?.length
+  return !!manual?.length || !!purchase?.length || !!cohort?.length
 }
 
 // One-time pack buyers (resource_purchases / manual_access, email-keyed) get
