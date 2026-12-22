@@ -24,7 +24,7 @@ export type DebriefRow = {
   email: string; company: string; role: string | null; round: string | null; interview_date: string | null; questions: string[]
   difficulty: number | null; outcome: string; tips: string | null; share: boolean; created_at: string
 }
-export type TeamData = { mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; debriefs?: DebriefRow[]; recordings?: Recording[]; recordingsReady?: boolean; loadedAt: number }
+export type TeamData = { scope?: 'admin' | 'mentor'; mentors: Mentor[]; members: Member[]; openSlots: Slot[]; bookings: TeamBooking[]; placements?: PlacementRow[]; debriefs?: DebriefRow[]; recordings?: Recording[]; recordingsReady?: boolean; loadedAt: number }
 
 const NO_COHORT = 'No cohort'
 const startOf = (b: TeamBooking) => (b.mentor_slots ? new Date(b.mentor_slots.starts_at).getTime() : 0)
@@ -38,7 +38,8 @@ function csv(name: string, header: string[], rows: (string | number | null | und
   URL.revokeObjectURL(url)
 }
 
-/** Founders: every cohort member with their mentor, 1:1s and interview calls. */
+/** Founders: every cohort member with their mentor, 1:1s and interview calls (filter / group by mentor).
+ *  Mentors: the same view, read-only, for just the students allocated to them. */
 export default function StudentsTab({ post, busy, flash }: { post: Post; busy: boolean; flash: Flash }) {
   const [team, setTeam] = useState<TeamData | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -46,6 +47,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [attention, setAttention] = useState(false)
+  const [mentorFilter, setMentorFilter] = useState<string>('all') // 'all' | mentor id | 'none'
+  const [groupBy, setGroupBy] = useState<'cohort' | 'mentor'>('cohort')
   const reload = () => setReloadKey(k => k + 1)
 
   useEffect(() => {
@@ -91,19 +94,28 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   if (!team) return <div className="ss-muted" style={{ fontSize: 14 }}>Loading students…</div>
 
   type Student = (typeof students)[number]
+  const isAdmin = team.scope !== 'mentor'
   const mentorById = new Map(team.mentors.map(m => [m.id, m]))
+  const mentorName = (id: string | null) => (id ? mentorById.get(id)?.name || 'Removed mentor' : 'No mentor yet')
   const activeMentors = team.mentors.filter(m => m.active)
   const cohorts = [...new Set(students.map(s => s.cohortLabel))].sort()
   const q = search.trim().toLowerCase()
   const shown = students.filter(s =>
     (cohort === 'all' || s.cohortLabel === cohort) &&
-    (!attention || (s.quiet !== null && s.quiet >= QUIET_DAYS) || !s.mentor_id) &&
+    (mentorFilter === 'all' || (mentorFilter === 'none' ? !s.mentor_id : s.mentor_id === mentorFilter)) &&
+    (!attention || (s.quiet !== null && s.quiet >= QUIET_DAYS) || (isAdmin && !s.mentor_id)) &&
     (!q || `${s.name || ''} ${s.email} ${s.calls.map(c => c.company).join(' ')}`.toLowerCase().includes(q)))
-  const groups = cohorts.map(c => ({ cohort: c, list: shown.filter(s => s.cohortLabel === c) })).filter(g => g.list.length)
+  // mentors that actually have students, in team order, then "no mentor"
+  const mentorKeys = [...team.mentors.filter(m => students.some(s => s.mentor_id === m.id)).map(m => m.id),
+    ...(students.some(s => !s.mentor_id) ? ['none'] : [])]
+  const groups = groupBy === 'mentor' && isAdmin
+    ? mentorKeys.map(k => ({ cohort: k === 'none' ? 'No mentor yet' : mentorName(k), list: shown.filter(s => (k === 'none' ? !s.mentor_id : s.mentor_id === k)) })).filter(g => g.list.length)
+    : cohorts.map(c => ({ cohort: c, list: shown.filter(s => s.cohortLabel === c) })).filter(g => g.list.length)
   const memberEmails = new Set(team.members.map(m => m.email))
+  const shownEmails = new Set(shown.map(s => s.email))
   const interviews = team.bookings
     .filter(b => b.session_type === 'mock' && b.company && memberEmails.has(b.mentee_email))
-    .filter(b => cohort === 'all' || (team.members.find(m => m.email === b.mentee_email)?.cohort || NO_COHORT) === cohort)
+    .filter(b => shownEmails.has(b.mentee_email) || (!q && !attention && (cohort === 'all' || (team.members.find(m => m.email === b.mentee_email)?.cohort || NO_COHORT) === cohort) && mentorFilter === 'all'))
 
   const assign = async (s: Student, mentorId: string) => {
     if (await post('/api/mentor/team', { action: 'assign_mentor', email: s.email, mentorId })) {
@@ -126,8 +138,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
     if (!confirm(`Delete the ${p.company} offer reported by ${p.name || p.email}?`)) return
     if (await post('/api/mentor/team', { action: 'delete_placement', id: p.id })) { flash('Deleted.'); reload() }
   }
-  const quietCount = students.filter(s => (s.quiet !== null && s.quiet >= QUIET_DAYS) || !s.mentor_id).length
-  const shownPlacements = (team.placements || []).filter(p => cohort === 'all' || (team.members.find(m => m.email === p.email)?.cohort || NO_COHORT) === cohort)
+  const quietCount = students.filter(s => (s.quiet !== null && s.quiet >= QUIET_DAYS) || (isAdmin && !s.mentor_id)).length
+  const shownPlacements = (team.placements || []).filter(p => shownEmails.has(p.email) || (mentorFilter === 'all' && !q && !attention && (cohort === 'all' || (team.members.find(m => m.email === p.email)?.cohort || NO_COHORT) === cohort)))
 
   const exportBank = () => csv('interview-question-bank',
     ['Company', 'Role', 'Round', 'Interview date', 'Question', 'Difficulty (1-5)', 'Outcome', 'Tips', 'Student', 'Shared'],
@@ -154,7 +166,9 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
     ]))
 
   if (!team.members.length) {
-    return <Empty>No students yet. Add cohort members from the Team tab and they&apos;ll show up here, grouped by cohort.</Empty>
+    return isAdmin
+      ? <Empty>No students yet. Add cohort members from the Team tab and they&apos;ll show up here, grouped by cohort.</Empty>
+      : <Empty>No students are allocated to you yet. Once the founders allocate mentees to you, you&apos;ll see their progress here.</Empty>
   }
 
   return (
@@ -165,11 +179,39 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className={`ss-chip${cohort === 'all' ? ' on' : ''}`} onClick={() => setCohort('all')}>All cohorts</button>
           {cohorts.map(c => <button key={c} className={`ss-chip${cohort === c ? ' on' : ''}`} onClick={() => setCohort(c)}>{c}</button>)}
+          {!isAdmin && <span className="ss-muted" style={{ fontSize: 13, alignSelf: 'center' }}>Your {students.length} mentee{students.length === 1 ? '' : 's'}</span>}
           <button className={`ss-chip${attention ? ' on' : ''}`} onClick={() => setAttention(a => !a)}
             style={attention ? undefined : { borderColor: '#F5B451', color: '#B45309' }}>
             ⚠ Needs attention ({quietCount})
           </button>
         </div>
+        {isAdmin && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="st-k" style={{ marginRight: 2 }}>Mentor</span>
+            <button className={`ss-chip${mentorFilter === 'all' ? ' on' : ''}`} onClick={() => setMentorFilter('all')}>Everyone ({students.length})</button>
+            {mentorKeys.map(k => {
+              const n = students.filter(s => (k === 'none' ? !s.mentor_id : s.mentor_id === k)).length
+              const m = k === 'none' ? null : mentorById.get(k)
+              return (
+                <button key={k} className={`ss-chip${mentorFilter === k ? ' on' : ''}`} onClick={() => setMentorFilter(f => (f === k ? 'all' : k))}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, ...(k === 'none' && mentorFilter !== k ? { borderColor: '#F5B451', color: '#B45309' } : {}) }}>
+                  {m && <Avatar name={m.name} photo={m.photo_url} size={18} />}
+                  {k === 'none' ? 'No mentor' : m?.name.split(' ')[0]} ({n})
+                </button>
+              )
+            })}
+            <span style={{ flex: 1 }} />
+            <span className="st-k">Group by</span>
+            <div style={{ display: 'inline-flex', border: '1px solid #E6E0D3', borderRadius: 999, padding: 2, background: '#FFFFFF' }}>
+              {(['cohort', 'mentor'] as const).map(g => (
+                <button key={g} onClick={() => setGroupBy(g)}
+                  style={{ font: 'inherit', fontSize: 12.5, fontWeight: 700, border: 'none', cursor: 'pointer', borderRadius: 999, padding: '5px 12px', background: groupBy === g ? '#121212' : 'transparent', color: groupBy === g ? '#FBF8F1' : '#57534B' }}>
+                  {g === 'cohort' ? 'Cohort' : 'Mentor'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <input className="ss-input" style={{ flex: '1 1 240px' }} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email or company…" />
           <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={exportStudents}>Download CSV</button>
@@ -185,12 +227,12 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
           { k: 'Interview calls', v: g.list.reduce((n, s) => n + s.calls.length, 0) },
           { k: 'Placed', v: g.list.filter(s => s.offers.length).length, good: true },
           { k: `Quiet ${QUIET_DAYS}+ days`, v: g.list.filter(s => s.quiet !== null && s.quiet >= QUIET_DAYS).length, warn: true },
-          { k: 'No mentor yet', v: g.list.filter(s => !s.mentor_id).length, warn: true },
+          ...(isAdmin ? [{ k: 'No mentor yet', v: g.list.filter(s => !s.mentor_id).length, warn: true }] : []),
         ]
         return (
           <section key={g.cohort}>
             <h2 className="ss-h2">{g.cohort}</h2>
-            <div className="st-stats">
+            <div className="st-stats" style={{ ['--cols' as string]: stats.length }}>
               {stats.map(x => (
                 <div key={x.k} className="ss-card" style={{ padding: '14px 16px' }}>
                   <div style={{ fontSize: 24, fontWeight: 800, color: x.warn && x.v ? '#B45309' : 'good' in x && x.v ? '#0F7A55' : '#121212' }}>{x.v}</div>
@@ -225,14 +267,14 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                           </div>
                         </div>
                       </div>
-                      <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'light' }}
+                      {isAdmin ? <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'light' }}
                         value={s.mentor_id || ''} disabled={busy} onChange={e => assign(s, e.target.value)} aria-label="Allocated mentor">
                         <option value="">⚠ No mentor allocated</option>
                         {activeMentors.map(m => <option key={m.id} value={m.id}>Mentor: {m.name}</option>)}
                         {s.mentor_id && !activeMentors.some(m => m.id === s.mentor_id) && (
                           <option value={s.mentor_id}>Mentor: {mentorById.get(s.mentor_id)?.name || '?'} (removed)</option>
                         )}
-                      </select>
+                      </select> : <span className="ss-pill" style={{ background: '#F4EFE4', color: '#57534B', fontSize: 12 }}>{s.cohortLabel}</span>}
                     </div>
 
                     <div className="st-grid">
@@ -299,9 +341,11 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                             <StatusPill status={b.status === 'booked' ? (sessionEnded(b) ? 'completed' : 'booked') : b.status} />
                           </div>
                         ))}
-                        <button onClick={() => remove(s)} disabled={busy} style={{ marginTop: 8, background: 'none', border: 'none', color: '#B42318', cursor: 'pointer', fontSize: 12.5, padding: 0 }}>
-                          Remove from cohort
-                        </button>
+                        {isAdmin && (
+                          <button onClick={() => remove(s)} disabled={busy} style={{ marginTop: 8, background: 'none', border: 'none', color: '#B42318', cursor: 'pointer', fontSize: 12.5, padding: 0 }}>
+                            Remove from cohort
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -328,14 +372,14 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                   <div className="ss-muted" style={{ fontSize: 12.5 }}>{p.name || p.email} · {p.email} · {fmtWhen(p.created_at)}</div>
                   {p.quote && <div style={{ fontSize: 13, fontStyle: 'italic', color: '#121212', marginTop: 6, lineHeight: 1.6 }}>&ldquo;{p.quote}&rdquo;</div>}
                 </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                {isAdmin && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   {p.show_publicly ? (
                     p.approved
                       ? <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => approve(p, false)}>✓ On /results · Hide</button>
                       : <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => approve(p, true)}>Show on /results</button>
                   ) : <span className="ss-muted" style={{ fontSize: 12 }}>Private (didn&apos;t opt in)</span>}
                   <button onClick={() => deletePlacement(p)} disabled={busy} style={{ background: 'none', border: 'none', color: '#B42318', cursor: 'pointer', fontSize: 12.5 }}>Delete</button>
-                </div>
+                </div>}
               </div>
             ))}
           </div>
@@ -383,7 +427,7 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
 }
 
 const STUDENTS_CSS = `
-  .st-stats { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:14px; }
+  .st-stats { display:grid; grid-template-columns:repeat(var(--cols, 6), 1fr); gap:10px; margin-bottom:14px; }
   .st-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .st-grid { display:grid; grid-template-columns:120px 150px 1fr 1fr; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid #E6E0D3; }
   .st-k { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#57534B; }

@@ -14,9 +14,13 @@ async function requireAdmin() {
 }
 
 // Admin: all mentors, cohort members, and upcoming open slots (for the WhatsApp blast).
+// Mentor (non-admin): read-only view of just the students allocated to them.
 export async function GET() {
-  const gate = await requireAdmin()
-  if (gate.error) return gate.error
+  const user = await getAuthedUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const roles = await getRoles(user)
+  if (!roles.isAdmin && roles.mentor) return mentorView(roles.mentor.id)
+  if (!roles.isAdmin) return NextResponse.json({ error: 'Only founders can manage the team.' }, { status: 403 })
 
   const svc = serviceClient()
   const now = new Date().toISOString()
@@ -28,7 +32,7 @@ export async function GET() {
       .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
     // every non-cancelled booking: drives the interview-calls log + per-member progress
     svc.from('session_bookings')
-      .select('id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, action_items, action_done, scores, mentor_slots(starts_at, duration_min)')
+      .select(BOOKING_COLS)
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(5000),
     svc.from('placements').select('*').order('created_at', { ascending: false }).limit(1000),
     svc.from('interview_debriefs').select('email, company, role, round, interview_date, questions, difficulty, outcome, tips, share, created_at')
@@ -41,6 +45,7 @@ export async function GET() {
   for (const r of recs) r.materials = materials[r.id] || []
 
   return NextResponse.json({
+    scope: 'admin',
     mentors: mentors.data || [],
     members: members.data || [],
     openSlots: slots.data || [],
@@ -50,6 +55,42 @@ export async function GET() {
     recordings: recs,
     // null = the cohort_recordings table isn't created yet (SQL not run)
     recordingsReady: !recordings.error,
+  })
+}
+
+const BOOKING_COLS = 'id, mentor_id, mentee_email, mentee_name, session_type, company, role, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, status, created_at, action_items, action_done, scores, mentor_slots(starts_at, duration_min)'
+
+// Only this mentor's allocated students, their sessions (with any mentor),
+// offers and debrief counts. No other students, no team management data.
+async function mentorView(mentorId: string) {
+  const svc = serviceClient()
+  const [mentors, members] = await Promise.all([
+    svc.from('mentors').select('id, name, title, photo_url, active, email, meet_link').order('created_at'),
+    svc.from('cohort_members').select('*').eq('mentor_id', mentorId).order('created_at', { ascending: false }),
+  ])
+  const list = members.data || []
+  const emails = list.map(m => m.email as string)
+  if (!emails.length) {
+    return NextResponse.json({ scope: 'mentor', mentors: (mentors.data || []).filter(m => m.id === mentorId), members: [], openSlots: [], bookings: [], placements: [], debriefs: [] })
+  }
+  const [bookings, placements, debriefs] = await Promise.all([
+    svc.from('session_bookings').select(BOOKING_COLS).in('mentee_email', emails)
+      .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(3000),
+    svc.from('placements').select('*').in('email', emails).order('created_at', { ascending: false }).limit(500),
+    svc.from('interview_debriefs').select('email, company, role, round, interview_date, questions, difficulty, outcome, tips, share, created_at')
+      .in('email', emails).order('created_at', { ascending: false }).limit(1000),
+  ])
+  // names only for mentors referenced by these students' bookings (+ self)
+  const used = new Set([mentorId, ...((bookings.data || []) as { mentor_id: string }[]).map(b => b.mentor_id)])
+  const ms = (mentors.data || []).filter(m => used.has(m.id)).map(m => ({ ...m, email: '', meet_link: null }))
+  return NextResponse.json({
+    scope: 'mentor',
+    mentors: ms,
+    members: list,
+    openSlots: [],
+    bookings: bookings.data || [],
+    placements: placements.data || [],
+    debriefs: debriefs.data || [],
   })
 }
 

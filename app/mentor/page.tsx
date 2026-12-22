@@ -83,13 +83,13 @@ export default function MentorPortal() {
                   Bookings{pendingNotes > 0 && <span className="ss-pill" style={{ marginLeft: 7, background: '#2B50E8', color: '#FFFFFF' }}>{pendingNotes}</span>}
                 </button>
               )}
-              {data.isAdmin && <button className={`ss-tab${tab === 'students' ? ' on' : ''}`} onClick={() => setTab('students')}>Students</button>}
+              {(data.isAdmin || data.mentor) && <button className={`ss-tab${tab === 'students' ? ' on' : ''}`} onClick={() => setTab('students')}>{data.isAdmin ? 'Students' : 'My students'}</button>}
               {data.isAdmin && <button className={`ss-tab${tab === 'team' ? ' on' : ''}`} onClick={() => setTab('team')}>Team</button>}
             </div>
 
             {tab === 'week' && data.mentor && <WeekTab data={data} mentor={data.mentor} load={load} post={post} busy={busy} flash={flash} />}
             {tab === 'bookings' && data.mentor && <BookingsTab data={data} load={load} post={post} busy={busy} flash={flash} />}
-            {tab === 'students' && data.isAdmin && <StudentsTab post={post} busy={busy} flash={flash} />}
+            {tab === 'students' && (data.isAdmin || data.mentor) && <StudentsTab post={post} busy={busy} flash={flash} />}
             {tab === 'team' && data.isAdmin && <TeamTab post={post} busy={busy} flash={flash} onMentorsChanged={() => load(data.week)} />}
           </>
         )}
