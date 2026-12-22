@@ -2,8 +2,8 @@ export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
-import { getRoles, cleanUrl, emailBooked, emailCancelled } from '@/lib/sessions'
-import { actionLines, BOOKABLE_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor } from '@/lib/sessions-shared'
+import { getRoles, cleanUrl, emailBooked, emailCancelled, emailUrgentToMentor } from '@/lib/sessions'
+import { actionLines, BOOKABLE_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor, type Slot, type UrgentRequest } from '@/lib/sessions-shared'
 
 const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
 
@@ -16,14 +16,16 @@ export async function GET() {
 
   const svc = serviceClient()
   const horizon = new Date(Date.now() + 28 * 86_400_000).toISOString()
-  const [mentorsRes, slotsRes, bookingsRes, memberRes] = await Promise.all([
+  const [mentorsRes, slotsRes, bookingsRes, memberRes, urgentRes] = await Promise.all([
     svc.from('mentors').select('*').order('created_at'),
-    svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
+    svc.from('mentor_slots').select('*')
       .eq('status', 'open').gt('starts_at', new Date().toISOString()).lt('starts_at', horizon)
       .order('starts_at'),
     svc.from('session_bookings').select(BOOKING_SELECT).eq('mentee_email', roles.email)
       .order('created_at', { ascending: false }).limit(50),
     svc.from('cohort_members').select('mentor_id').eq('email', roles.email).maybeSingle(),
+    // errors (table not created yet) just mean no request
+    svc.from('urgent_requests').select('*').eq('email', roles.email).eq('status', 'open').order('created_at', { ascending: false }).limit(1),
   ])
 
   const allMentors = (mentorsRes.data || []) as Mentor[]
@@ -48,8 +50,12 @@ export async function GET() {
     email: roles.email,
     unallocated: restricted && !mentors.length,
     mentors: mentors.map(m => ({ id: m.id, name: m.name, title: m.title, photo_url: m.photo_url })),
-    slots: (slotsRes.data || []).filter(s => visible.has(s.mentor_id)),
+    // slots a mentor reserved for someone else are hidden; ones reserved for you are flagged
+    slots: ((slotsRes.data || []) as Slot[])
+      .filter(s => visible.has(s.mentor_id) && (!s.reserved_for || s.reserved_for.toLowerCase() === roles.email))
+      .map(s => ({ id: s.id, mentor_id: s.mentor_id, starts_at: s.starts_at, duration_min: s.duration_min, status: s.status, reserved: !!s.reserved_for })),
     bookings,
+    urgent: (!urgentRes.error && urgentRes.data?.[0]) || null,
   })
 }
 
@@ -88,6 +94,9 @@ export async function POST(req: NextRequest) {
       const { data: target } = await svc.from('mentor_slots').select('mentor_id').eq('id', body.slotId).maybeSingle()
       if (!target || target.mentor_id !== member.mentor_id) return NextResponse.json({ error: 'You can only book slots with your allocated mentor.' }, { status: 403 })
     }
+    const { data: slotRow } = await svc.from('mentor_slots').select('*').eq('id', body.slotId).maybeSingle()
+    const reservedFor = (slotRow as Slot | null)?.reserved_for
+    if (reservedFor && reservedFor.toLowerCase() !== roles.email) return NextResponse.json({ error: 'This slot is no longer available.' }, { status: 409 })
 
     const { data: bookingId, error } = await svc.rpc('book_mentor_slot', {
       p_slot_id: body.slotId, p_user_id: user.id, p_email: roles.email, p_name: name,
@@ -104,6 +113,8 @@ export async function POST(req: NextRequest) {
     }
     if (isMock && bookingId) {
       await svc.from('session_bookings').update({ interviewer_name: interviewerName, recruiter_name: recruiterName }).eq('id', bookingId)
+      // a mock got booked, so any open urgent request is taken care of
+      await svc.from('urgent_requests').update({ status: 'handled' }).eq('email', roles.email).eq('status', 'open')
     }
 
     const { data: slot } = await svc.from('mentor_slots').select('starts_at, duration_min, mentors(name, email, meet_link)').eq('id', body.slotId).single()
@@ -114,6 +125,36 @@ export async function POST(req: NextRequest) {
         sessionType: type, company, role, interviewerLinkedin: interviewer, jdLink: jd, interviewerName, recruiterName,
       })
     }
+    return NextResponse.json({ ok: true })
+  }
+
+  // No slot works and the interview is soon: tell the allocated mentor so they can open time.
+  if (body.action === 'urgent') {
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+    const company = str(body.company, 120), role = str(body.role, 120)
+    const interviewerName = str(body.interviewerName, 120), recruiterName = str(body.recruiterName, 120)
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(str(body.interviewDate, 10)) ? str(body.interviewDate, 10) : ''
+    if (!company || !role || !interviewerName || !recruiterName || !date) {
+      return NextResponse.json({ error: 'Add the company, role, interviewer, recruiter and interview date.' }, { status: 400 })
+    }
+    const { data: member } = await svc.from('cohort_members').select('name, mentor_id').eq('email', roles.email).maybeSingle()
+    if (!member?.mentor_id) return NextResponse.json({ error: 'You have not been allocated a mentor yet. Message us on WhatsApp.' }, { status: 403 })
+    const { data: mentor } = await svc.from('mentors').select('name, email').eq('id', member.mentor_id).maybeSingle()
+    if (!mentor) return NextResponse.json({ error: 'Could not find your mentor. Message us on WhatsApp.' }, { status: 404 })
+
+    const req: Omit<UrgentRequest, 'id' | 'status' | 'created_at'> = {
+      mentor_id: member.mentor_id, email: roles.email, name: member.name || null, company, role,
+      interviewer_name: interviewerName, recruiter_name: recruiterName,
+      interviewer_linkedin: cleanUrl(body.interviewerLinkedin), jd_link: cleanUrl(body.jdLink),
+      interview_date: date, interview_time: str(body.interviewTime, 20) || null,
+      notes: str(body.notes, 1000) || null, resume_link: cleanUrl(body.resumeLink),
+    }
+    const { data: open } = await svc.from('urgent_requests').select('id, created_at').eq('email', roles.email).eq('status', 'open')
+      .gt('created_at', new Date(Date.now() - 6 * 3_600_000).toISOString()).limit(1)
+    if (open?.length) return NextResponse.json({ error: 'You already sent an urgent request in the last few hours. Your mentor has it. For anything more, message them on WhatsApp.' }, { status: 429 })
+    const { data: saved, error } = await svc.from('urgent_requests').insert(req).select('*').single()
+    if (error) console.error('[sessions] urgent request not stored (run sessions-v8.sql?)', error)
+    await emailUrgentToMentor(mentor, (saved as UrgentRequest) || { ...req, id: '', status: 'open', created_at: new Date().toISOString() })
     return NextResponse.json({ ok: true })
   }
 

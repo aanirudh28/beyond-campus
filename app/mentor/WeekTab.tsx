@@ -226,6 +226,7 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 12, color: '#57534B' }}>
           <span><i className="wk-key open" /> Open for booking</span>
           <span><i className="wk-key booked" /> Booked</span>
+          <span><i className="wk-key reserved" /> 🔒 Reserved for one student</span>
           <span><i className="wk-key" /> Not available</span>
         </div>
       </div>
@@ -253,14 +254,16 @@ function Row({ hm, dates, stateOf, editable, slotByCell, bookingBySlot, draft, o
         const b = slot && st === 'booked' ? bookingBySlot.get(slot.id) : undefined
         const offGrid = slot && istHM(slot.starts_at) !== hm ? istHM(slot.starts_at) : null
         const label = `${fmtDateLabel(d)} ${shortTime(hm)}`
+        const reservedFor = st === 'open' && !draft.has(key) ? slot?.reserved_for : null
         return (
           <button key={d} type="button"
-            className={`wk-cell ${st}${draft.has(key) ? ' pending' : ''}${can ? '' : ' locked'}`}
+            className={`wk-cell ${st}${reservedFor ? ' reserved' : ''}${draft.has(key) ? ' pending' : ''}${can ? '' : ' locked'}`}
             onPointerDown={e => onDown(e, d, hm)} onPointerEnter={() => onEnter(d, hm)} onClick={() => onClick(d, hm)}
             aria-label={`${label}: ${st === 'booked' ? 'booked' : st === 'open' ? 'open, tap to remove' : 'tap to open'}`}
-            title={b ? `${b.mentee_name || b.mentee_email} · ${typeInfo(b.session_type).label}` : label}>
+            title={b ? `${b.mentee_name || b.mentee_email} · ${typeInfo(b.session_type).label}` : reservedFor ? `Reserved for ${reservedFor} (tap to remove)` : label}>
             {st === 'booked'
               ? <span className="wk-cell-txt">{typeInfo(b?.session_type).icon}<span className="wk-desk-only"> {(b?.mentee_name || b?.mentee_email || '').split(/[ @]/)[0]}</span></span>
+              : reservedFor ? <span className="wk-cell-txt">🔒<span className="wk-desk-only"> {reservedFor.split('@')[0].slice(0, 8)}</span></span>
               : st === 'open' ? <span className="wk-cell-txt">{offGrid ? shortTime(offGrid) : '✓'}</span> : null}
           </button>
         )
@@ -279,6 +282,9 @@ const GRID_CSS = `
   .wk-cell:hover:not(.locked) { border-color:#2B50E8; background:#DCE4FF; }
   .wk-cell.open { background:#2B50E8; border-color:#2B50E8; color:#FFFFFF; }
   .wk-cell.open:hover:not(.locked) { background:#1D3AB5; }
+  .wk-cell.open.reserved { background:#FFF1DC; border-color:#F5B451; color:#B45309; }
+  .wk-cell.open.reserved:hover:not(.locked) { background:#FBE1B6; }
+  .wk-key.reserved { background:#FFF1DC; border-color:#F5B451; }
   .wk-cell.booked { background:#DDF3E6; border-color:#9FD9BC; color:#0F7A55; cursor:default; }
   .wk-cell.pending { opacity:.6; }
   .wk-cell.locked:not(.booked) { cursor:not-allowed; background:repeating-linear-gradient(45deg, #F4EFE4 0 4px, #FBF8F1 4px 8px); }

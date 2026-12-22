@@ -4,9 +4,9 @@ import { Resend } from 'resend'
 import type { User } from '@supabase/supabase-js'
 import { serviceClient } from '@/lib/tracker'
 import {
-  addDays, doneTypes, fmtWhen, gcalUrl, icsFile, istDate, istToIso, QUIET_DAYS, quietDays, SESSIONS_URL, SLOT_MINUTES,
+  addDays, doneTypes, fmtDateLabel, fmtWhen, gcalUrl, icsFile, istDate, istToIso, QUIET_DAYS, quietDays, SESSIONS_URL, SLOT_MINUTES,
   suggestedType, typeInfo,
-  type Booking, type Mentor,
+  type Booking, type Mentor, type UrgentRequest,
 } from '@/lib/sessions-shared'
 
 export type Roles = {
@@ -90,9 +90,9 @@ type MailCtx = {
 
 type Attachment = { filename: string; content: string }
 
-async function send(to: string, subject: string, html: string, attachments?: Attachment[]) {
+async function send(to: string, subject: string, html: string, attachments?: Attachment[], replyTo?: string) {
   try {
-    await resend.emails.send({ from: FROM, to, subject, html, ...(attachments ? { attachments } : {}) })
+    await resend.emails.send({ from: FROM, to, subject, html, ...(attachments ? { attachments } : {}), ...(replyTo ? { replyTo } : {}) })
   } catch (e) {
     console.error('[sessions] email failed', to, e)
   }
@@ -188,6 +188,47 @@ export async function emailActionItems(c: MailCtx, items: string) {
     <p style="color:rgba(255,255,255,0.5);font-size:13px;margin:16px 0 0;">They're also saved on <a href="${SESSIONS_URL}" style="color:#93BBFF;">your sessions page</a>.</p>`))
 }
 
+/** Mentor opened times just for this student (after a reschedule or an urgent request). */
+export async function emailTimesOffered(o: {
+  mentorName: string; menteeEmail: string; menteeName: string; times: string[]; note: string | null
+  reason: 'reschedule' | 'urgent'; oldStartsAt?: string | null
+}) {
+  const first = (o.menteeName || '').split(' ')[0] || 'there'
+  const mentorFirst = o.mentorName.split(' ')[0]
+  const list = o.times.map(t => `<li style="margin:0 0 6px;">${esc(fmtWhen(t))} IST</li>`).join('')
+  const intro = o.reason === 'reschedule'
+    ? `${esc(mentorFirst)} needs to move your session${o.oldStartsAt ? ` on <b>${esc(fmtWhen(o.oldStartsAt))} IST</b>` : ''}. Your old booking is cancelled, so please pick a new time.`
+    : `${esc(mentorFirst)} saw your urgent interview request and opened time to prep you.`
+  const times = o.times.length
+    ? `<p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 8px;">These times are <b style="color:#fff;">reserved only for you</b>:</p><ul style="color:#fff;font-size:15px;line-height:1.6;padding-left:20px;margin:0 0 16px;">${list}</ul>`
+    : `<p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 16px;">Pick any open slot on your sessions page.</p>`
+  const note = o.note ? `<div style="white-space:pre-wrap;color:#fff;font-size:14px;line-height:1.7;background:rgba(79,124,255,0.08);border:1px solid rgba(79,124,255,0.2);border-radius:12px;padding:14px;margin:0 0 16px;">${esc(o.note)}<div style="color:rgba(255,255,255,0.45);font-size:12.5px;margin-top:6px;">${esc(o.mentorName)}</div></div>` : ''
+  const subject = o.reason === 'reschedule'
+    ? `${mentorFirst} needs to reschedule your 1:1. Pick a new time`
+    : `${mentorFirst} opened time for your interview prep`
+  await send(o.menteeEmail, subject, shell(o.reason === 'reschedule' ? `Let's find a new time, ${esc(first)}` : `Time for your mock, ${esc(first)}`, `
+    <p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 14px;">${intro}</p>
+    ${times}${note}
+    ${btn(SESSIONS_URL, o.times.length ? 'Book one of these times →' : 'Pick a new time →', true)}`))
+}
+
+/** Student asked for urgent time: details go to their mentor (replies go to the student). */
+export async function emailUrgentToMentor(mentor: Pick<Mentor, 'name' | 'email'>, r: UrgentRequest) {
+  const who = r.name || r.email
+  const when = [r.interview_date ? fmtDateLabel(r.interview_date) : null, r.interview_time].filter(Boolean).join(' · ') || 'Not given'
+  await send(mentor.email, `⚡ Urgent: ${who} has an interview at ${r.company} (${when})`, shell('A student has an urgent interview', `
+    <p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 14px;">
+      ${esc(who)} has a real interview coming up and none of your open slots work. Please open a couple of times for them (you can reserve them only for ${esc(who.split(' ')[0])}).
+    </p>
+    <table style="width:100%;border-collapse:collapse;">
+      ${row('Student', `${esc(who)} (${esc(r.email)})`)}${row('Interview', `${esc(r.role)} @ ${esc(r.company)}`)}${row('When', esc(when))}
+      ${row('Interviewer', `${esc(r.interviewer_name || '—')}${r.interviewer_linkedin ? ` · ${link(r.interviewer_linkedin, 'LinkedIn')}` : ''}`)}${row('Recruiter', esc(r.recruiter_name || '—'))}
+      ${row('JD', link(r.jd_link, 'Open JD'))}${row('Resume', link(r.resume_link, 'Open resume'))}${r.notes ? row('Notes', esc(r.notes)) : ''}
+    </table>
+    <div style="margin-top:18px;">${btn('https://www.beyond-campus.in/mentor', 'Open times for them →', true)}</div>
+    <p style="color:rgba(255,255,255,0.45);font-size:12.5px;margin:10px 0 0;">Reply to this email to reach ${esc(who.split(' ')[0])} directly.</p>`), undefined, r.email)
+}
+
 // ── Slots ─────────────────────────────────────────────────────────────
 
 /**
@@ -195,7 +236,7 @@ export async function emailActionItems(c: MailCtx, items: string) {
  * past times and anything that would overlap an existing (or another new) slot.
  * Existing slots are checked with their own stored length (older ones are 30 min).
  */
-export async function insertSlots(mentorId: string, starts: string[]) {
+export async function insertSlots(mentorId: string, starts: string[], reservedFor?: string) {
   const svc = serviceClient()
   const now = Date.now()
   const gap = SLOT_MINUTES * 60_000
@@ -210,11 +251,11 @@ export async function insertSlots(mentorId: string, starts: string[]) {
     const start = new Date(e.starts_at).getTime()
     return { start, end: start + (e.duration_min || SLOT_MINUTES) * 60_000 }
   })
-  const rows: { mentor_id: string; starts_at: string; duration_min: number }[] = []
+  const rows: { mentor_id: string; starts_at: string; duration_min: number; reserved_for?: string }[] = []
   for (const t of wanted) {
     if (taken.some(x => t < x.end && x.start < t + gap)) continue
     taken.push({ start: t, end: t + gap })
-    rows.push({ mentor_id: mentorId, starts_at: new Date(t).toISOString(), duration_min: SLOT_MINUTES })
+    rows.push({ mentor_id: mentorId, starts_at: new Date(t).toISOString(), duration_min: SLOT_MINUTES, ...(reservedFor ? { reserved_for: reservedFor } : {}) })
   }
   if (!rows.length) return 0
   const { error } = await svc.from('mentor_slots').insert(rows)
@@ -224,9 +265,10 @@ export async function insertSlots(mentorId: string, starts: string[]) {
 
 /** Copies a mentor's live slots in [fromIso, toIso) forward by `days`. */
 export async function copySlots(mentorId: string, fromIso: string, toIso: string, days: number) {
-  const { data } = await serviceClient().from('mentor_slots').select('starts_at')
+  const { data } = await serviceClient().from('mentor_slots').select('*')
     .eq('mentor_id', mentorId).neq('status', 'closed').gte('starts_at', fromIso).lt('starts_at', toIso)
-  const starts = (data || []).map(p => new Date(new Date(p.starts_at).getTime() + days * 86_400_000).toISOString())
+  // one-off slots opened for a single student are not part of the weekly pattern
+  const starts = ((data || []) as { starts_at: string; reserved_for?: string | null }[]).filter(p => !p.reserved_for).map(p => new Date(new Date(p.starts_at).getTime() + days * 86_400_000).toISOString())
   return starts.length ? insertSlots(mentorId, starts) : 0
 }
 

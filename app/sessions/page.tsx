@@ -6,7 +6,7 @@ import { ENROLL_FORM_URL } from '@/lib/enroll'
 import {
   fmtTime, fmtWhen, istDate, fmtDateLabel, sessionEnded, MENTEE_CANCEL_CUTOFF_HOURS,
   ONE_ON_ONE_TYPES, BOOKABLE_TYPES, typeInfo, doneTypes, suggestedType, gcalUrl, SLOT_MINUTES,
-  type Booking, type Slot,
+  type Booking, type Slot, type UrgentRequest,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, CurriculumGrid } from '@/app/components/sessions/ui'
 import ActionChecklist from '@/app/components/sessions/ActionChecklist'
@@ -16,8 +16,10 @@ type MentorLite = { id: string; name: string; title: string | null; photo_url: s
 type MyBooking = Booking & { mentor: (Omit<MentorLite, 'id'> & { meet_link: string | null }) | null }
 type Data =
   | { member: false; email: string }
-  | { member: true; email: string; unallocated?: boolean; mentors: MentorLite[]; slots: Slot[]; bookings: MyBooking[] }
+  | { member: true; email: string; unallocated?: boolean; mentors: MentorLite[]; slots: OpenSlot[]; bookings: MyBooking[]; urgent?: UrgentRequest | null }
+type OpenSlot = Slot & { reserved?: boolean }
 
+const EMPTY_URGENT = { company: '', role: '', interviewerName: '', recruiterName: '', interviewDate: '', interviewTime: '', interviewer: '', jd: '', notes: '', resume: '' }
 const EMPTY_FORM = { type: '', company: '', role: '', interviewerName: '', recruiterName: '', interviewer: '', jd: '', topic: '', resume: '' }
 
 const BOOK_CSS = `
@@ -40,7 +42,10 @@ export default function SessionsPage() {
   const [data, setData] = useState<Data | null>(null)
   const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState<string>('all')
-  const [picked, setPicked] = useState<Slot | null>(null)
+  const [picked, setPicked] = useState<OpenSlot | null>(null)
+  const [urgentOpen, setUrgentOpen] = useState(false)
+  const [uform, setUform] = useState(EMPTY_URGENT)
+  const uset = (k: keyof typeof EMPTY_URGENT) => (e: { target: { value: string } }) => setUform(f => ({ ...f, [k]: e.target.value }))
   const [form, setForm] = useState(EMPTY_FORM)
   const [showAll, setShowAll] = useState(false)
   const set = (k: keyof typeof EMPTY_FORM) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }))
@@ -82,15 +87,39 @@ export default function SessionsPage() {
   const suggested = useMemo(() => suggestedType(done), [done])
   const lastResume = member?.bookings.find(b => b.resume_link)?.resume_link || ''
 
-  const openSlot = (s: Slot) => {
+  const urgent = member?.urgent || null
+  const reservedCount = (member?.slots || []).filter(s => s.reserved).length
+
+  const openSlot = (s: OpenSlot) => {
     setPicked(s)
     setShowAll(!suggested)
+    // a slot your mentor opened after your urgent request: pre-fill the mock with what you sent
+    if (s.reserved && urgent) {
+      setForm({ ...EMPTY_FORM, type: 'mock', company: urgent.company, role: urgent.role, interviewerName: urgent.interviewer_name || '',
+        recruiterName: urgent.recruiter_name || '', interviewer: urgent.interviewer_linkedin || '', jd: urgent.jd_link || '',
+        topic: urgent.notes || '', resume: urgent.resume_link || lastResume })
+      return
+    }
     setForm({ ...EMPTY_FORM, type: suggested?.id || '', resume: lastResume })
+  }
+
+  const openUrgent = () => { setUform({ ...EMPTY_URGENT, resume: lastResume }); setUrgentOpen(true) }
+
+  const sendUrgent = async () => {
+    if ([uform.company, uform.role, uform.interviewerName, uform.recruiterName, uform.interviewDate].some(v => !v.trim())) {
+      flash('Fill in the company, role, interviewer, recruiter and interview date.', 'err'); return
+    }
+    const ok = await post({
+      action: 'urgent', company: uform.company, role: uform.role, interviewerName: uform.interviewerName, recruiterName: uform.recruiterName,
+      interviewDate: uform.interviewDate, interviewTime: uform.interviewTime, interviewerLinkedin: uform.interviewer, jdLink: uform.jd,
+      notes: uform.notes, resumeLink: uform.resume,
+    })
+    if (ok) { setUrgentOpen(false); flash('Sent! Your mentor has been emailed and will open time for you.') }
   }
 
   const days = useMemo(() => {
     const slots = (member?.slots || []).filter(s => filter === 'all' || s.mentor_id === filter)
-    const map = new Map<string, Slot[]>()
+    const map = new Map<string, OpenSlot[]>()
     for (const s of slots) {
       const d = istDate(s.starts_at)
       map.set(d, [...(map.get(d) || []), s])
@@ -219,9 +248,14 @@ export default function SessionsPage() {
                 </div>
               )}
 
+              {reservedCount > 0 && (
+                <div style={{ padding: '12px 16px', borderRadius: 14, background: '#FFF1DC', border: '1px solid #F5B451', color: '#7A3E06', fontSize: 14, fontWeight: 600, marginBottom: 16 }}>
+                  🔒 Your mentor opened {reservedCount} time{reservedCount === 1 ? '' : 's'} just for you. Book one below.
+                </div>
+              )}
               {upcoming && (
                 <div className="ss-muted" style={{ fontSize: 13, marginBottom: 14 }}>
-                  You can book your next slot after your upcoming session.
+                  You can book your next slot after your upcoming session{reservedCount > 0 ? ' (times reserved for you can still be booked)' : ''}.
                 </div>
               )}
 
@@ -241,14 +275,15 @@ export default function SessionsPage() {
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
                         {slots.map(s => {
                           const m = mentorById.get(s.mentor_id)
+                          const blocked = !!upcoming && !s.reserved
                           return (
-                            <button key={s.id} disabled={!!upcoming || busy} onClick={() => openSlot(s)}
-                              className="ss-card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: upcoming ? 'not-allowed' : 'pointer', opacity: upcoming ? 0.5 : 1, textAlign: 'left', font: 'inherit', color: '#121212' }}>
+                            <button key={s.id} disabled={blocked || busy} onClick={() => openSlot(s)}
+                              className="ss-card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: blocked ? 'not-allowed' : 'pointer', opacity: blocked ? 0.5 : 1, textAlign: 'left', font: 'inherit', color: '#121212', ...(s.reserved ? { background: '#FFF1DC', borderColor: '#F5B451' } : {}) }}>
                               <Avatar name={m?.name || '?'} photo={m?.photo_url} size={38} />
                               <span style={{ minWidth: 0 }}>
                                 <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{fmtTime(s.starts_at)}</span>
                                 <span className="ss-muted" style={{ display: 'block', fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  with {m?.name.split(' ')[0]}
+                                  {s.reserved ? '🔒 Reserved for you' : `with ${m?.name.split(' ')[0]}`}
                                 </span>
                               </span>
                             </button>
@@ -260,6 +295,32 @@ export default function SessionsPage() {
                 </div>
               )}
             </section>
+
+            {!member.unallocated && (
+              <section style={{ marginBottom: 40 }}>
+                {urgent ? (
+                  <div className="ss-card" style={{ background: '#FFF7F5', borderColor: '#F5B4A8' }}>
+                    <div style={{ fontWeight: 800, fontSize: 15.5, marginBottom: 4 }}>⚡ Urgent request sent</div>
+                    <div className="ss-muted" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+                      Your mentor has the details of your <b style={{ color: '#121212' }}>{urgent.role} @ {urgent.company}</b> interview
+                      {urgent.interview_date ? <> on <b style={{ color: '#121212' }}>{fmtDateLabel(urgent.interview_date)}</b></> : ''}.
+                      You&apos;ll get an email as soon as they open time for you, and it will show up above as reserved for you.
+                    </div>
+                  </div>
+                ) : (
+                  <div className="ss-card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 28 }}>⚡</div>
+                    <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: 15.5 }}>Urgent interview and no slot works?</div>
+                      <div className="ss-muted" style={{ fontSize: 13.5, lineHeight: 1.6, marginTop: 2 }}>
+                        Send your interview details to your mentor. They&apos;ll get an email and open time just for you.
+                      </div>
+                    </div>
+                    <button className="ss-btn" disabled={busy} onClick={openUrgent}>I have an urgent interview</button>
+                  </div>
+                )}
+              </section>
+            )}
 
             {past.length > 0 && (
               <section>
@@ -401,6 +462,58 @@ export default function SessionsPage() {
             <p className="ss-muted" style={{ fontSize: 12, margin: '14px 0 0', lineHeight: 1.6 }}>
               You can cancel up to {MENTEE_CANCEL_CUTOFF_HOURS} hours before. The join link comes by email and shows on this page.
             </p>
+          </div>
+        </div>
+      )}
+
+      {urgentOpen && (
+        <div className="ss-modal-bg" onClick={() => !busy && setUrgentOpen(false)}>
+          <style>{BOOK_CSS}</style>
+          <div className="ss-card ss-glow ss-modal" onClick={e => e.stopPropagation()}>
+            <div style={{ fontFamily: 'var(--display)', fontWeight: 800, letterSpacing: '-0.03em', fontSize: 22, marginBottom: 6 }}>⚡ I have an urgent interview</div>
+            <p className="ss-muted" style={{ fontSize: 13.5, lineHeight: 1.6, margin: '0 0 6px' }}>
+              Your mentor gets these details by email and opens a time just for you. You&apos;ll get an email when it&apos;s ready.
+            </p>
+            <div className="ss-mock">
+              <div className="ss-2col">
+                <div>
+                  <label className="ss-label" htmlFor="u-company">Company *</label>
+                  <input id="u-company" className="ss-input" value={uform.company} onChange={uset('company')} placeholder="e.g. ZS Associates" />
+                </div>
+                <div>
+                  <label className="ss-label" htmlFor="u-role">Role *</label>
+                  <input id="u-role" className="ss-input" value={uform.role} onChange={uset('role')} placeholder="e.g. Business Analyst" />
+                </div>
+                <div>
+                  <label className="ss-label" htmlFor="u-iname">Interviewer&apos;s name *</label>
+                  <input id="u-iname" className="ss-input" value={uform.interviewerName} onChange={uset('interviewerName')} placeholder="Who will interview you" />
+                </div>
+                <div>
+                  <label className="ss-label" htmlFor="u-rname">Recruiter&apos;s name *</label>
+                  <input id="u-rname" className="ss-input" value={uform.recruiterName} onChange={uset('recruiterName')} placeholder="HR who set it up" />
+                </div>
+                <div>
+                  <label className="ss-label" htmlFor="u-date">Interview date *</label>
+                  <input id="u-date" type="date" className="ss-input" min={istDate()} value={uform.interviewDate} onChange={uset('interviewDate')} />
+                </div>
+                <div>
+                  <label className="ss-label" htmlFor="u-time">Interview time <span className="ss-muted">(optional)</span></label>
+                  <input id="u-time" type="time" className="ss-input" value={uform.interviewTime} onChange={uset('interviewTime')} />
+                </div>
+              </div>
+              <label className="ss-label" htmlFor="u-li" style={{ marginTop: 12 }}>Interviewer&apos;s LinkedIn <span className="ss-muted">(optional)</span></label>
+              <input id="u-li" className="ss-input" value={uform.interviewer} onChange={uset('interviewer')} placeholder="linkedin.com/in/…" />
+              <label className="ss-label" htmlFor="u-jd" style={{ marginTop: 12 }}>Job description link <span className="ss-muted">(optional)</span></label>
+              <input id="u-jd" className="ss-input" value={uform.jd} onChange={uset('jd')} placeholder="Link to the JD or job post" />
+            </div>
+            <label className="ss-label" htmlFor="u-notes" style={{ marginTop: 16 }}>Anything your mentor should know? <span className="ss-muted">(optional)</span></label>
+            <textarea id="u-notes" className="ss-input" rows={2} value={uform.notes} onChange={uset('notes')} placeholder="e.g. Second round, case-based. I'm free any evening before it." style={{ resize: 'vertical', marginBottom: 14 }} />
+            <label className="ss-label" htmlFor="u-resume">Resume link <span className="ss-muted">(optional)</span></label>
+            <input id="u-resume" className="ss-input" value={uform.resume} onChange={uset('resume')} placeholder="https://drive.google.com/…" style={{ marginBottom: 20 }} />
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className="ss-btn" style={{ flex: 1 }} disabled={busy} onClick={sendUrgent}>{busy ? 'Sending…' : 'Send to my mentor'}</button>
+              <button className="ss-btn ss-btn-ghost" disabled={busy} onClick={() => setUrgentOpen(false)}>Back</button>
+            </div>
           </div>
         </div>
       )}

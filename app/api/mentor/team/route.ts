@@ -28,7 +28,7 @@ export async function GET() {
   const [mentors, members, slots, bookings, placements, debriefs, recordings] = await Promise.all([
     svc.from('mentors').select('*').order('created_at'),
     svc.from('cohort_members').select('*').order('created_at', { ascending: false }),
-    svc.from('mentor_slots').select('id, mentor_id, starts_at, duration_min, status')
+    svc.from('mentor_slots').select('*')
       .eq('status', 'open').gt('starts_at', now).lt('starts_at', horizon).order('starts_at'),
     // every non-cancelled booking: drives the interview-calls log + per-member progress
     svc.from('session_bookings')
@@ -48,7 +48,8 @@ export async function GET() {
     scope: 'admin',
     mentors: mentors.data || [],
     members: members.data || [],
-    openSlots: slots.data || [],
+    // slots reserved for one student aren't advertised to the cohort
+    openSlots: ((slots.data || []) as { reserved_for?: string | null }[]).filter(x => !x.reserved_for),
     bookings: bookings.data || [],
     placements: placements.data || [],
     debriefs: debriefs.data || [],

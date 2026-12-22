@@ -57,6 +57,28 @@ export type Slot = {
   starts_at: string
   duration_min: number
   status: 'open' | 'booked' | 'closed'
+  /** set when a mentor opened this slot for one student only (reschedule / urgent interview) */
+  reserved_for?: string | null
+}
+
+/** A student's "urgent interview, no slot works" request to their mentor. */
+export type UrgentRequest = {
+  id: string
+  mentor_id: string | null
+  email: string
+  name: string | null
+  company: string
+  role: string
+  interviewer_name: string | null
+  recruiter_name: string | null
+  interviewer_linkedin: string | null
+  jd_link: string | null
+  interview_date: string | null
+  interview_time: string | null
+  notes: string | null
+  resume_link: string | null
+  status: 'open' | 'handled'
+  created_at: string
 }
 
 export type BookingStatus = 'booked' | 'completed' | 'no_show' | 'cancelled'

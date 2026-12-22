@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  actionProgress, fmtWhen, isScoredType, sessionEnded, SESSIONS_URL,
-  type Booking, type Mentor, type Slot,
+  actionProgress, addDays, fmtDateLabel, fmtWhen, istDate, istToIso, isScoredType, sessionEnded, SESSIONS_URL, SLOT_MINUTES,
+  type Booking, type Mentor, type Slot, type UrgentRequest,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/components/sessions/ui'
 import { ScoreInput } from '@/app/components/sessions/Scores'
@@ -12,7 +12,7 @@ import StudentsTab, { type TeamData, type Post, type Flash } from './StudentsTab
 import WeekTab from './WeekTab'
 import RecordingsAdmin from './RecordingsAdmin'
 
-type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[] }
+type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[]; urgent?: UrgentRequest[] }
 
 export default function MentorPortal() {
   const [data, setData] = useState<PortalData | null>(null)
@@ -33,7 +33,7 @@ export default function MentorPortal() {
     if (res.status === 403) { setDenied(json.email || ''); return }
     if (!res.ok) { flash('Could not load. Please refresh.', 'err'); return }
     setData(json)
-    setTab(t => t ?? (json.mentor ? 'week' : 'students'))
+    setTab(t => t ?? (json.mentor ? (json.urgent?.length ? 'bookings' : 'week') : 'students'))
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -81,6 +81,7 @@ export default function MentorPortal() {
               {data.mentor && (
                 <button className={`ss-tab${tab === 'bookings' ? ' on' : ''}`} onClick={() => setTab('bookings')}>
                   Bookings{pendingNotes > 0 && <span className="ss-pill" style={{ marginLeft: 7, background: '#2B50E8', color: '#FFFFFF' }}>{pendingNotes}</span>}
+                  {(data.urgent?.length || 0) > 0 && <span className="ss-pill" style={{ marginLeft: 7, background: '#B42318', color: '#FFFFFF' }}>⚡ {data.urgent!.length}</span>}
                 </button>
               )}
               {(data.isAdmin || data.mentor) && <button className={`ss-tab${tab === 'students' ? ' on' : ''}`} onClick={() => setTab('students')}>{data.isAdmin ? 'Students' : 'My students'}</button>}
@@ -105,6 +106,8 @@ function BookingsTab({ data, load, post, busy, flash }: {
   data: PortalData; load: (w?: string) => Promise<void>; post: Post; busy: boolean; flash: Flash
 }) {
   const [notes, setNotes] = useState<Record<string, string>>({})
+  const [offer, setOffer] = useState<OfferTarget | null>(null)
+  const urgent = data.urgent || []
   const start = (b: Booking) => (b.mentor_slots ? new Date(b.mentor_slots.starts_at).getTime() : 0)
   const upcoming = data.bookings.filter(b => b.status === 'booked' && !sessionEnded(b)).sort((a, b) => start(a) - start(b))
   const past = data.bookings.filter(b => b.status !== 'cancelled' && !(b.status === 'booked' && !sessionEnded(b))).sort((a, b) => start(b) - start(a))
@@ -132,8 +135,56 @@ function BookingsTab({ data, load, post, busy, flash }: {
     </div>
   )
 
+  const resolve = async (u: UrgentRequest) => {
+    if (!confirm(`Mark ${u.name || u.email}'s request as handled? Do this if you sorted it out on WhatsApp.`)) return
+    if (await post('/api/mentor', { action: 'resolve_urgent', urgentId: u.id })) { flash('Marked as handled.'); refresh() }
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 30 }}>
+      {offer && <OfferTimes target={offer} post={post} busy={busy} onClose={() => setOffer(null)}
+        onDone={msg => { setOffer(null); flash(msg); refresh() }} />}
+
+      {urgent.length > 0 && (
+        <section>
+          <h2 className="ss-h2">⚡ Urgent interview requests</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {urgent.map(u => {
+              const who = u.name || u.email
+              const when = [u.interview_date ? fmtDateLabel(u.interview_date) : null, u.interview_time].filter(Boolean).join(' · ')
+              return (
+                <div key={u.id} className="ss-card" style={{ borderColor: '#F5B4A8', background: '#FFF7F5' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <Avatar name={who} size={38} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 15 }}>{who}</div>
+                      <div className="ss-muted" style={{ fontSize: 12.5 }}>{u.email} · asked {fmtWhen(u.created_at)}</div>
+                    </div>
+                    <span className="ss-pill" style={{ background: '#B42318', color: '#FFFFFF' }}>Interview {when || 'soon'}</span>
+                  </div>
+                  <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #F1D5CF' }}>
+                    <div style={{ fontSize: 15, fontWeight: 700 }}>{u.role} @ {u.company}</div>
+                    <div className="ss-muted" style={{ fontSize: 13, marginTop: 4 }}>
+                      Interviewer: <b style={{ color: '#121212' }}>{u.interviewer_name || '—'}</b> · Recruiter: <b style={{ color: '#121212' }}>{u.recruiter_name || '—'}</b>
+                    </div>
+                    {u.notes && <div style={{ fontSize: 14, lineHeight: 1.6, marginTop: 8, whiteSpace: 'pre-wrap' }}>{u.notes}</div>}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+                    <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => setOffer({ kind: 'urgent', email: u.email, name: who, urgentId: u.id, hint: u.interview_date })}>
+                      Open times for {who.split(' ')[0]}
+                    </button>
+                    {u.resume_link && <a href={u.resume_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Resume ↗</a>}
+                    {u.interviewer_linkedin && <a href={u.interviewer_linkedin} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Interviewer&apos;s LinkedIn ↗</a>}
+                    {u.jd_link && <a href={u.jd_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Job description ↗</a>}
+                    <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => resolve(u)}>Mark handled</button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       <section>
         <h2 className="ss-h2">Upcoming</h2>
         {upcoming.length === 0 ? <Empty>No upcoming bookings yet.</Empty> : (
@@ -147,6 +198,7 @@ function BookingsTab({ data, load, post, busy, flash }: {
                   {b.resume_link && <a href={b.resume_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Open resume ↗</a>}
                   {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Interviewer&apos;s LinkedIn ↗</a>}
                   {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Job description ↗</a>}
+                  <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => setOffer({ kind: 'reschedule', email: b.mentee_email, name: b.mentee_name || b.mentee_email, bookingId: b.id, oldStartsAt: b.mentor_slots?.starts_at })}>Reschedule</button>
                   <button className="ss-btn ss-btn-danger ss-btn-sm" disabled={busy} onClick={() => cancel(b)}>Cancel session</button>
                 </div>
               </div>
@@ -210,6 +262,113 @@ function BookingsTab({ data, load, post, busy, flash }: {
           </div>
         )}
       </section>
+    </div>
+  )
+}
+
+/* ─────────── Open times for one student (reschedule / urgent) ─────────── */
+
+type OfferTarget =
+  | { kind: 'reschedule'; email: string; name: string; bookingId: string; oldStartsAt?: string }
+  | { kind: 'urgent'; email: string; name: string; urgentId: string; hint?: string | null }
+
+const TIME_OPTIONS = (() => {
+  const out: string[] = []
+  for (let m = 7 * 60; m < 24 * 60; m += SLOT_MINUTES) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  return out
+})()
+const timeLabel = (hm: string) => {
+  const [h, m] = hm.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+function OfferTimes({ target, post, busy, onClose, onDone }: {
+  target: OfferTarget; post: Post; busy: boolean; onClose: () => void; onDone: (msg: string) => void
+}) {
+  const first = target.name.split(/[ @]/)[0]
+  const today = istDate()
+  const [rows, setRows] = useState<{ date: string; time: string }[]>([{ date: addDays(today, 1), time: '19:00' }])
+  const [note, setNote] = useState('')
+  const [useTimes, setUseTimes] = useState(true)
+
+  const setRow = (i: number, k: 'date' | 'time', v: string) => setRows(r => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
+  const times = useTimes ? rows.filter(r => r.date && r.time).map(r => istToIso(r.date, r.time)) : []
+  // past dates can't be picked (min=today); a past time today is rejected by the server
+  const past = rows.some(r => useTimes && r.date < today)
+
+  const submit = async () => {
+    if (past) return
+    const res = await post('/api/mentor', {
+      action: 'offer_slots', email: target.email, times, note,
+      ...(target.kind === 'reschedule' ? { bookingId: target.bookingId } : { urgentId: target.urgentId }),
+    })
+    if (!res) return
+    const skipped = Number(res.skipped) || 0
+    onDone(target.kind === 'reschedule'
+      ? `Rescheduled. ${first} got an email${times.length ? ' with your new times' : ' to pick a new slot'}.${skipped ? ` ${skipped} time${skipped === 1 ? '' : 's'} skipped (overlap).` : ''}`
+      : `Times opened and ${first} has been emailed.${skipped ? ` ${skipped} skipped (overlap).` : ''}`)
+  }
+
+  return (
+    <div className="ss-modal-bg" onClick={() => !busy && onClose()}>
+      <div className="ss-card ss-glow ss-modal" onClick={e => e.stopPropagation()}>
+        <div style={{ fontFamily: 'var(--display)', fontWeight: 800, letterSpacing: '-0.03em', fontSize: 22, marginBottom: 6 }}>
+          {target.kind === 'reschedule' ? `Reschedule ${first}'s session` : `Open times for ${first}`}
+        </div>
+        <p className="ss-muted" style={{ fontSize: 13.5, lineHeight: 1.6, margin: '0 0 16px' }}>
+          {target.kind === 'reschedule'
+            ? <>Their session{target.oldStartsAt ? <> on <b style={{ color: '#121212' }}>{fmtWhen(target.oldStartsAt)}</b></> : ''} will be cancelled and they&apos;ll get an email to pick a new time.</>
+            : <>Interview{target.hint ? <> on <b style={{ color: '#121212' }}>{fmtDateLabel(target.hint)}</b></> : ' coming up'}. Pick times that work for you before it.</>}
+        </p>
+
+        {target.kind === 'reschedule' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
+            <button type="button" className={`ss-chip${useTimes ? ' on' : ''}`} style={{ justifyContent: 'flex-start' }} onClick={() => setUseTimes(true)}>
+              🔒 Offer new times only {first} can book
+            </button>
+            <button type="button" className={`ss-chip${!useTimes ? ' on' : ''}`} style={{ justifyContent: 'flex-start' }} onClick={() => setUseTimes(false)}>
+              Let {first} pick from my open slots
+            </button>
+          </div>
+        )}
+
+        {useTimes && (
+          <>
+            <div className="ss-label">Times (IST) · {SLOT_MINUTES} min each · only {first} will see these</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {rows.map((r, i) => (
+                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input type="date" className="ss-input" style={{ flex: 1 }} min={today} value={r.date} onChange={e => setRow(i, 'date', e.target.value)} />
+                  <select className="ss-input" style={{ flex: 1 }} value={r.time} onChange={e => setRow(i, 'time', e.target.value)}>
+                    {TIME_OPTIONS.map(t => <option key={t} value={t}>{timeLabel(t)}</option>)}
+                  </select>
+                  {rows.length > 1 && (
+                    <button type="button" className="ss-btn ss-btn-ghost ss-btn-sm" aria-label="Remove time" onClick={() => setRows(x => x.filter((_, j) => j !== i))}>✕</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {rows.length < 6 && (
+              <button type="button" onClick={() => setRows(x => [...x, { date: x[x.length - 1]?.date || addDays(today, 1), time: '20:00' }])}
+                style={{ font: 'inherit', background: 'none', border: 'none', color: '#2B50E8', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: '8px 0 0' }}>
+                + Add another time
+              </button>
+            )}
+            {past && <div style={{ color: '#B42318', fontSize: 12.5, marginTop: 6 }}>One of these times is already in the past.</div>}
+          </>
+        )}
+
+        <label className="ss-label" style={{ marginTop: 14 }}>Note to {first} <span className="ss-muted">(optional)</span></label>
+        <textarea className="ss-input" rows={2} value={note} onChange={e => setNote(e.target.value)} style={{ resize: 'vertical' }}
+          placeholder={target.kind === 'reschedule' ? 'e.g. Sorry, something came up at work. Any of these work?' : 'e.g. Let’s do a full mock. Bring the JD.'} />
+
+        <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+          <button className="ss-btn" style={{ flex: 1 }} disabled={busy || past || (useTimes && !times.length)} onClick={submit}>
+            {busy ? 'Saving…' : target.kind === 'reschedule' ? (useTimes ? 'Reschedule & send times' : 'Cancel & ask them to rebook') : 'Open times & email them'}
+          </button>
+          <button className="ss-btn ss-btn-ghost" disabled={busy} onClick={onClose}>Back</button>
+        </div>
+      </div>
     </div>
   )
 }
