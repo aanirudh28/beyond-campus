@@ -13,7 +13,7 @@ const { chromium } = require(process.env.PW_PATH)
 
 const BASE = 'http://localhost:3100'
 const REF = 'jpznmvkngoeoeprrckiv'
-const OUT = path.join(__dirname, 'out')
+const OUT = process.env.OUT_DIR || path.join(__dirname, 'out')
 
 const DAY = 86400000
 const now = Date.now()
@@ -193,6 +193,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   await context.addInitScript(OVERLAY)
   await mock(context)
   const page = await context.newPage()
+  const T0 = Date.now() // ~ first video frame
   page.on('pageerror', e => console.log('PAGEERR', e.message))
 
   let mouse = [640, 360]
@@ -214,94 +215,142 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   await page.waitForSelector('#overview', { timeout: 120000 })
   await sleep(800)
 
+  // ---- narration-driven timeline ----
+  // say(key) starts a narration cue now (logged for the audio mux) and returns
+  // a function that waits until the line has finished, plus a short breath.
+  const DUR = JSON.parse(require('fs').readFileSync(path.join(process.env.VOICE_DIR, 'durations.json'), 'utf8'))
+  const cues = []
+  const say = key => {
+    const at = (Date.now() - T0) / 1000
+    cues.push({ key, at })
+    const until = Date.now() + (DUR[key] + 0.55) * 1000
+    return async () => { const left = until - Date.now(); if (left > 0) await sleep(left) }
+  }
+
   // ---- 1. Title ----
-  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4 · Quick tour</div><h1>Your <em>dashboard</em> &amp; booking your 1:1s</h1><p>Two minutes. Everything you need to find your way around.</p>`))
-  await sleep(3800)
+  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4 · Quick tour</div><h1>Your <em>dashboard</em> &amp; booking your 1:1s</h1><p>A quick walkthrough. Everything you need to find your way around.</p>`))
+  await sleep(900)
+  let w = say('intro'); await w()
   await page.evaluate(() => window.__card(''))
-  await sleep(600)
+  await sleep(700)
 
   // ---- 2. Overview ----
+  w = say('ov1')
   await cap('Log in at <b>beyond-campus.in/dashboard</b> with the email you enrolled with. This is your home base.', 'Overview')
-  await moveTo(420, 260); await sleep(4200)
-  await cap('Up top: your journey stage, outreach numbers and what to do <b>today</b>.', 'Overview')
-  await moveTo(900, 330); await sleep(3800)
+  await moveTo(420, 260, 40); await w()
+  w = say('ov2')
+  await cap('Up top: your journey stage and what to do <b>today</b>.', 'Overview')
+  await moveTo(900, 330, 40); await sleep(2500); await moveTo(1060, 470, 30); await w()
+  w = say('ov3')
   await scrollBy(420, 1600)
-  await cap('Your progress at a glance: applications, reply rate, interview calls and your streak.', 'Overview')
-  await sleep(4200)
+  await cap('Your progress at a glance: 1:1s, interview calls, applications and your streak.', 'Overview')
+  await w()
 
   // ---- 3. Navigation ----
   await scrollBy(-2000, 900)
+  w = say('nav')
   await hl('.db-nav')
   await cap('Use this menu to <b>jump to any section</b>. It stays with you as you scroll.', 'Getting around')
   const nb = await page.locator('.db-nav').boundingBox()
-  await moveTo(nb.x + 60, nb.y + nb.height / 2); await sleep(3600)
-  await hl('')
+  await moveTo(nb.x + 60, nb.y + nb.height / 2, 40); await sleep(1500); await moveTo(nb.x + 520, nb.y + nb.height / 2, 50)
+  await w(); await hl('')
 
   // ---- 4. Mentorship ----
-  await navClick('1:1 Mentorship'); await sleep(700)
-  await cap('<b>1:1 Mentorship</b>: your mentor, which of the 7 sessions you have done, and what comes next.', '1:1 Mentorship')
-  await sleep(4600)
+  w = say('men1')
+  await navClick('1:1 Mentorship'); await sleep(500)
+  await cap('<b>1:1 Mentorship</b>: your mentor, the 7 curriculum sessions, and what you have done.', '1:1 Mentorship')
+  await sleep(2200); await moveTo(1100, 300, 40)
+  await w()
+  w = say('men2')
   await scrollBy(330, 1500)
   await cap('After each session your mentor leaves <b>action items</b>. Tick them off as you go.', '1:1 Mentorship')
-  await sleep(4200)
-  await scrollBy(-330, 900)
+  await w()
+  await scrollBy(-330, 700)
 
   // ---- 5. Recordings ----
   if (await page.locator('#recordings').count()) {
-    await navClick('Recordings'); await sleep(700)
-    await cap('Missed a class or want a recap? <b>Every class recording</b> lives here, with the slides to download.', 'Recordings')
-    await sleep(5000)
+    w = say('rec')
+    await navClick('Recordings'); await sleep(500)
+    await cap('Every <b>class recording</b> lives here, with the slides to download.', 'Recordings')
+    await sleep(2500); await moveTo(500, 380, 40)
+    await w()
   }
 
   // ---- 6. Interviews / job hunt / resources / check-in ----
-  await navClick('Interview calls'); await sleep(700)
-  await cap('<b>Interview calls</b>: get a prep kit for each one and book a mock interview with your mentor.', 'Interview calls')
-  await sleep(4200)
-  await navClick('Job hunt'); await sleep(700)
+  w = say('int')
+  await navClick('Interview calls'); await sleep(500)
+  await cap('<b>Interview calls</b>: a prep kit for each one, and mock interviews with your mentor.', 'Interview calls')
+  await w()
+  w = say('job')
+  await navClick('Job hunt'); await sleep(500)
   await cap('<b>Job hunt</b>: your applications from the Job Tracker, stage by stage.', 'Job hunt')
-  await sleep(4000)
-  await navClick('Resources'); await sleep(700)
+  await w()
+  w = say('res')
+  await navClick('Resources'); await sleep(500)
   await cap('<b>Resources</b>: templates, scripts and tools, all in one place.', 'Resources')
-  await sleep(3600)
-  await navClick('Weekly check-in'); await sleep(700)
-  await cap('Every week, a <b>30-second check-in</b> so we can see how you are doing and step in early.', 'Weekly check-in')
-  await sleep(4200)
+  await w()
+  w = say('chk')
+  await navClick('Weekly check-in'); await sleep(500)
+  await cap('A <b>30-second weekly check-in</b>, so we can help early.', 'Weekly check-in')
+  await w()
 
-  // ---- 7. Go book a session ----
-  await navClick('1:1 Mentorship'); await sleep(1500)
+  // ---- 7. Book a session ----
+  w = say('bk1')
+  await navClick('1:1 Mentorship'); await sleep(500)
   const bookBtn = page.locator('#mentorship').getByRole('link', { name: /Book my next 1:1/ }).first()
   await cap('Ready for your next session? Click <b>Book my next 1:1</b>.', 'Booking a 1:1')
-  await clickEl(bookBtn, { pause: 900 })
-  await page.waitForSelector('.ss-h1'); await sleep(1200)
+  const bb0 = await bookBtn.boundingBox(); await moveTo(bb0.x + bb0.width / 2, bb0.y + bb0.height / 2, 45)
+  await w()
+  await clickEl(bookBtn, { pause: 200 })
+  await page.waitForSelector('.ss-h1'); await sleep(900)
 
-  await cap('You only see <b>your own mentor\'s</b> open slots for the next four weeks. Each 1:1 is 20 minutes.', 'Booking a 1:1')
-  await moveTo(640, 420); await sleep(4200)
+  w = say('bk2')
+  await cap('You see <b>your own mentor\'s</b> open slots for the next four weeks. Each 1:1 is 20 minutes.', 'Booking a 1:1')
+  await moveTo(640, 420, 40)
   const firstSlot = page.locator('main button:not([disabled])').filter({ hasText: /\d{1,2}:\d{2}/ }).first()
-  await firstSlot.scrollIntoViewIfNeeded(); await sleep(600)
+  await sleep(1500); await firstSlot.scrollIntoViewIfNeeded()
+  await w()
+  w = say('bk3')
   await cap('Pick any time that works for you.', 'Booking a 1:1')
-  await clickEl(firstSlot, { pause: 800 })
-  await page.waitForSelector('.ss-modal'); await sleep(1000)
-  await cap('We pre-select the <b>next session in your curriculum</b>, so you always book the right one.', 'Booking a 1:1', true)
-  await sleep(4400)
-  await cap('Add any links your mentor should see, then hit <b>Confirm booking</b>.', 'Booking a 1:1', true)
-  await sleep(2200)
-  await clickEl(page.getByRole('button', { name: 'Confirm booking' }), { pause: 800 })
-  await sleep(1800)
-  await cap('Done! You get an email with the <b>Google Meet link</b>, plus a reminder on the morning of your session.', 'Booked')
+  const fb = await firstSlot.boundingBox(); await moveTo(fb.x + fb.width / 2, fb.y + fb.height / 2, 40)
+  await w()
+  await clickEl(firstSlot, { pause: 150 })
+  await page.waitForSelector('.ss-modal'); await sleep(700)
+  w = say('bk4')
+  await cap('The <b>next session in your curriculum</b> is already selected.', 'Booking a 1:1', true)
+  await w()
+  w = say('bk5')
+  await cap('Add anything your mentor should know, then hit <b>Confirm booking</b>.', 'Booking a 1:1', true)
+  const cb = page.getByRole('button', { name: 'Confirm booking' })
+  const cbb = await cb.boundingBox(); await moveTo(cbb.x + cbb.width / 2, cbb.y + cbb.height / 2, 45)
+  await w()
+  await clickEl(cb, { pause: 150 })
+  await sleep(900)
+
+  w = say('ok1')
+  await cap('Booked! You get an email with the <b>Google Meet link</b>, plus a reminder that morning.', 'Booked')
   await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'smooth' }))
   await sleep(1200)
-  { const c = page.getByRole('link', { name: /Join call/ }).first(); if (await c.count()) { const bb = await c.boundingBox(); await moveTo(bb.x + bb.width / 2, bb.y + bb.height / 2) } }
-  await sleep(3800)
-  await cap('Your upcoming session shows here with the Meet link and <b>Add to calendar</b>. One upcoming session at a time.', 'Booked')
-  await sleep(5000)
-  await cap('Can\'t make it? Cancel from the same card <b>at least 12 hours before</b>, so someone else can take the slot.', 'Booked')
-  await sleep(4400)
+  await w()
+  w = say('ok2')
+  await cap('Your upcoming session: <b>Join call</b> and <b>Add to calendar</b>, right here.', 'Booked')
+  { const c = page.getByRole('link', { name: /Join call/ }).first(); if (await c.count()) { const bb = await c.boundingBox(); await moveTo(bb.x + bb.width / 2, bb.y + bb.height / 2, 40) } }
+  await sleep(2600)
+  { const c = page.getByRole('link', { name: /Add to calendar/ }).first(); if (await c.count()) { const bb = await c.boundingBox(); await moveTo(bb.x + bb.width / 2, bb.y + bb.height / 2, 30) } }
+  await w()
+  w = say('ok3')
+  await cap('Can\'t make it? Cancel <b>at least 12 hours before</b>, so someone else can take the slot.', 'Booked')
+  { const c = page.getByRole('button', { name: 'Cancel' }).first(); if (await c.count()) { const bb = await c.boundingBox(); await moveTo(bb.x + bb.width / 2, bb.y + bb.height / 2, 35) } }
+  await w()
   await cap('')
 
   // ---- 8. Outro ----
-  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">That's it</div><h1>See you in your <em>first 1:1</em></h1><p>beyond-campus.in/dashboard · Questions? Reply on your mentor WhatsApp group.</p>`))
-  await sleep(4500)
+  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">That's it</div><h1>See you in your <em>first 1:1</em></h1><p>beyond-campus.in/dashboard · Questions? Ask in your mentor WhatsApp group.</p>`))
+  await sleep(500)
+  w = say('outro'); await w()
+  await sleep(1200)
 
+  require('fs').writeFileSync(path.join(OUT, 'cues.json'), JSON.stringify(cues, null, 1))
   const video = page.video()
   await context.close()
   await browser.close()

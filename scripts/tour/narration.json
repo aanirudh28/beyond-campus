@@ -1,0 +1,27 @@
+{
+  "voice": "en-IN-NeerjaNeural",
+  "rate": "-4%",
+  "lines": {
+    "intro": "Hi, and welcome to Beyond Campus! In the next few minutes, I'll show you around your dashboard, and how to book your one-on-one sessions with your mentor.",
+    "ov1": "To get started, log in at beyond-campus dot in, slash dashboard, using the same email you enrolled with. This is your home base.",
+    "ov2": "Right at the top, you'll see your journey stage, and a short list of things to do today. Knock them off, one by one.",
+    "ov3": "Scroll down, and you'll see your progress at a glance. Your one-on-ones, interview calls, applications, and your streak.",
+    "nav": "This menu lets you jump to any section. And it stays with you as you scroll, so you never get lost.",
+    "men1": "Under one-on-one mentorship, you'll find your mentor, the seven sessions in your curriculum, and which ones you've already done.",
+    "men2": "After every session, your mentor leaves you a few action items. Tick them off as you complete them.",
+    "rec": "Missed a class, or want a quick recap? Every class recording lives here, along with the slides you can download.",
+    "int": "Got an interview call? Open a prep kit for that company, and book a mock interview with your mentor.",
+    "job": "Job hunt shows every application from your job tracker, stage by stage.",
+    "res": "Resources has all your templates, scripts and tools, in one place.",
+    "chk": "And once a week, fill in a quick thirty-second check-in, so we know how you're doing, and can help you early.",
+    "bk1": "Now, let's book a session. Go to one-on-one mentorship, and click, Book my next one-on-one.",
+    "bk2": "You'll see open slots from your own mentor, for the next four weeks. Each session is twenty minutes long.",
+    "bk3": "Just pick any time that works for you.",
+    "bk4": "We've already selected the next session in your curriculum, so you always book the right one.",
+    "bk5": "Add anything your mentor should know, and click, Confirm booking.",
+    "ok1": "And that's it, you're booked! You'll get an email with the Google Meet link, plus a reminder on the morning of your session.",
+    "ok2": "Your upcoming session shows up right here, with the Meet link, and a button to add it to your calendar.",
+    "ok3": "If you can't make it, please cancel at least twelve hours before, so someone else can take the slot.",
+    "outro": "That's your dashboard! If you have any questions, just ask in your mentor WhatsApp group. See you in your first one-on-one!"
+  }
+}
