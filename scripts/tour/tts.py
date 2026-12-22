@@ -1,5 +1,5 @@
 """Generate narration clips with edge-tts (Microsoft neural voices).
-Usage: python scripts/tour/tts.py <out_dir>
+Usage: python scripts/tour/tts.py <out_dir> [narration file, default narration.json]
 Writes <key>.mp3 per line plus durations.json ({key: seconds}).
 Only the narration text in narration.json is sent to the speech service.
 """
@@ -7,8 +7,8 @@ import asyncio, json, os, sys
 import edge_tts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-cfg = json.load(open(os.path.join(HERE, 'narration.json'), encoding='utf-8'))
 out = sys.argv[1]
+cfg = json.load(open(os.path.join(HERE, sys.argv[2] if len(sys.argv) > 2 else 'narration.json'), encoding='utf-8'))
 os.makedirs(out, exist_ok=True)
 
 

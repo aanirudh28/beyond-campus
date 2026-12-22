@@ -1,0 +1,12 @@
+{
+  "voice": "en-IN-NeerjaNeural",
+  "rate": "+12%",
+  "lines": {
+    "s_intro": "Your Beyond Campus dashboard, in thirty seconds.",
+    "s_prog": "Your progress, your mentor, and what to do today. All in one place.",
+    "s_rec": "Missed a class? Every recording and slide deck is right here.",
+    "s_book": "To book a one-on-one, tap Book my next one-on-one, and pick any slot.",
+    "s_mock": "Got a real interview? Always choose, I have a real interview, I want a mock, and add the company details. That's how every mock gets logged.",
+    "s_done": "Confirm, and the Meet link lands in your inbox. See you there!"
+  }
+}

@@ -112,7 +112,7 @@ async function mock(context) {
         const body = JSON.parse(req.postData() || '{}')
         if (body.action === 'book') {
           const s = slots.find(x => x.id === body.slotId)
-          state.booked = { id: 'b-new', slot_id: s.id, mentor_id: SANYA.id, mentee_email: EMAIL, mentee_name: 'Riya Sharma', topic: body.topic || '', resume_link: body.resumeLink || null, status: 'booked', cancelled_by: null, action_items: null, action_done: [], session_type: body.sessionType, company: null, role: null, interviewer_linkedin: null, jd_link: null, scores: null, created_at: iso(Date.now()), mentor_slots: { starts_at: s.starts_at, duration_min: 20 } }
+          state.booked = { id: 'b-new', slot_id: s.id, mentor_id: SANYA.id, mentee_email: EMAIL, mentee_name: 'Riya Sharma', topic: body.topic || '', resume_link: body.resumeLink || null, status: 'booked', cancelled_by: null, action_items: null, action_done: [], session_type: body.sessionType, company: body.company || null, role: body.role || null, interviewer_linkedin: null, jd_link: null, scores: null, created_at: iso(Date.now()), mentor_slots: { starts_at: s.starts_at, duration_min: 20 } }
         }
         return route.fulfill({ json: { ok: true } })
       }
@@ -267,7 +267,7 @@ window.finish = async () => {
   const recPage = await context.newPage()
   recPage.on('console', m => console.log('rec:', m.text()))
   await recPage.goto(`${BASE}/__tour_rec`)
-  const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'narration.json'), 'utf8')).lines)
+  const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, process.env.NARRATION || 'narration.json'), 'utf8')).lines)
   const setup = await recPage.evaluate(k => window.setup(k), keys)
   console.log('mime', setup.mime)
   const page = await context.newPage()
@@ -289,7 +289,9 @@ window.finish = async () => {
   const navClick = async label => clickEl(page.locator('.db-nav').getByRole('button', { name: label, exact: true }).first())
 
   await page.goto(`${BASE}/dashboard`)
-  await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4 · Quick tour</div><h1>Your <em>dashboard</em> &amp; booking your 1:1s</h1><p>A quick walkthrough. Everything you need to find your way around.</p>`))
+  await page.evaluate(short => window.__card(short
+    ? `<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4</div><h1>Your dashboard in <em>30 seconds</em></h1>`
+    : `<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4 · Quick tour</div><h1>Your <em>dashboard</em> &amp; booking your 1:1s</h1><p>A quick walkthrough. Everything you need to find your way around.</p>`), process.env.TOUR === 'short')
   await page.waitForSelector('#overview', { timeout: 120000 })
   await sleep(1200)
   // Stream the tour page's own rendered frames (CDP screencast; this can only
@@ -305,16 +307,79 @@ window.finish = async () => {
   console.log('capture', await recPage.evaluate(() => window.start()))
   await sleep(500)
 
+  const SHORT = process.env.TOUR === 'short'
   // ---- narration-driven timeline ----
   // say(key) starts a narration cue now (logged for the audio mux) and returns
   // a function that waits until the line has finished, plus a short breath.
   const DUR = setup.dur
   const say = key => {
     recPage.evaluate(k => window.playCue(k), key)
-    const until = Date.now() + (DUR[key] + 0.55) * 1000
+    const until = Date.now() + (DUR[key] + (SHORT ? 0.08 : 0.55)) * 1000
     return async () => { const left = until - Date.now(); if (left > 0) await sleep(left) }
   }
 
+  if (SHORT) {
+    const fast = (x, y) => moveTo(x, y, 12)
+    const quick = async loc => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); await fast(b.x + b.width / 2, b.y + b.height / 2); await sleep(120); await page.mouse.down(); await sleep(60); await page.mouse.up() }
+    const qnav = label => quick(page.locator('.db-nav').getByRole('button', { name: label, exact: true }).first())
+
+    let w = say('s_intro')
+    await sleep(1400)
+    await page.evaluate(() => window.__card(''))
+    await sleep(300)
+    await cap('Your <b>dashboard</b>: start here', 'Dashboard')
+    await fast(900, 330)
+    await w()
+
+    w = say('s_prog')
+    await cap('Your <b>progress</b>, your mentor, today\'s to-dos', 'Dashboard')
+    await scrollBy(430, 800)
+    await fast(760, 300)
+    await sleep(700)
+    await qnav('1:1 Mentorship'); await sleep(600)
+    await fast(1100, 320)
+    await w()
+
+    w = say('s_rec')
+    if (await page.locator('#recordings').count()) await qnav('Recordings')
+    await sleep(300)
+    await cap('Every <b>class recording</b> + slides', 'Recordings')
+    await fast(500, 380)
+    await w()
+
+    w = say('s_book')
+    await qnav('1:1 Mentorship'); await sleep(500)
+    await cap('Tap <b>Book my next 1:1</b>, pick a slot', 'Book a 1:1')
+    await quick(page.locator('#mentorship').getByRole('link', { name: /Book my next 1:1/ }).first())
+    await page.waitForSelector('.ss-h1'); await sleep(500)
+    const slot = page.locator('main button:not([disabled])').filter({ hasText: /\d{1,2}:\d{2}/ }).first()
+    await quick(slot)
+    await page.waitForSelector('.ss-modal')
+    await w()
+
+    w = say('s_mock')
+    await cap('Real interview? Pick <b>"I want a mock"</b> + add details', 'Log every mock', true)
+    await sleep(500)
+    await quick(page.getByRole('button', { name: /I have a real interview, I want a mock/ }))
+    await sleep(400)
+    const typeIn = async (sel, text, delay) => { const l = page.locator(sel); await quick(l); await l.pressSequentially(text, { delay }) }
+    await typeIn('#company', 'KPMG', 45)
+    await typeIn('#role', 'Analyst', 35)
+    await typeIn('#iname', 'Rahul Mehta', 25)
+    await typeIn('#rname', 'Priya Nair', 25)
+    await w()
+
+    w = say('s_done')
+    await cap('Confirm: the <b>Meet link</b> lands in your inbox', 'Booked', true)
+    await quick(page.getByRole('button', { name: 'Confirm booking' }))
+    await sleep(800)
+    await cap('Booked! Check your <b>email</b> for the Meet link', 'Booked')
+    await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'smooth' }))
+    await w()
+    await cap('')
+    await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><h1>See you in your <em>first 1:1</em></h1>`))
+    await sleep(1300)
+  } else {
   // ---- 1. Title ----
   await page.evaluate(() => window.__card(`<div class="logo"><i>B</i>Beyond Campus</div><div class="k">Cohort 4 · Quick tour</div><h1>Your <em>dashboard</em> &amp; booking your 1:1s</h1><p>A quick walkthrough. Everything you need to find your way around.</p>`))
   await sleep(900)
@@ -438,11 +503,12 @@ window.finish = async () => {
   w = say('outro'); await w()
   await sleep(1200)
 
+  }
   console.log('frames', frames)
   const b64 = await recPage.evaluate(() => window.finish())
   await cdp.send('Page.stopScreencast').catch(() => {})
   fs.mkdirSync(OUT, { recursive: true })
-  const outFile = path.join(OUT, 'tour-voice.mp4')
+  const outFile = path.join(OUT, process.env.OUT_NAME || 'tour-voice.mp4')
   fs.writeFileSync(outFile, Buffer.from(b64, 'base64'))
   console.log('MP4', outFile, fs.statSync(outFile).size)
   await context.close()
