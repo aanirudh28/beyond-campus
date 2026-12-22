@@ -32,7 +32,10 @@ export async function GET(req: NextRequest) {
   let jobsSync: SourceReport[] = []
   try { jobsSync = await syncSources({ maxSources: 4, maxNewPostings: 40 }) } catch { /* sync failure must not block reminders */ }
 
-  if (!due || due.length === 0) return NextResponse.json({ sent: 0, jobsSync, sessions })
+  // Tracker follow-up reminder emails are switched off (founder, Dec 2026): they
+  // spent Resend quota with little return. Flip to true to bring them back.
+  const FOLLOW_UP_EMAILS_ON = false
+  if (!FOLLOW_UP_EMAILS_ON || !due || due.length === 0) return NextResponse.json({ sent: 0, jobsSync, sessions })
 
   const userIds = [...new Set(due.map(d => d.user_id))]
   const { data: profiles } = await svc
