@@ -118,6 +118,10 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
     .filter(b => shownEmails.has(b.mentee_email) || (!q && !attention && (cohort === 'all' || (team.members.find(m => m.email === b.mentee_email)?.cohort || NO_COHORT) === cohort) && mentorFilter === 'all'))
 
   const assign = async (s: Student, mentorId: string) => {
+    // always confirm: the list regroups after a move, which makes stray taps on the next card easy
+    const from = s.mentor_id ? mentorById.get(s.mentor_id)?.name || 'their mentor' : 'no mentor'
+    const to = mentorId ? mentorById.get(mentorId)?.name || 'the new mentor' : 'no mentor'
+    if (!confirm(`Move ${s.name || s.email} from ${from} to ${to}?`)) { reload(); return }
     if (await post('/api/mentor/team', { action: 'assign_mentor', email: s.email, mentorId })) {
       flash(mentorId ? `${s.name || s.email} → ${mentorById.get(mentorId)?.name}` : 'Mentor removed.')
       reload()
