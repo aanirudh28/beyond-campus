@@ -21,6 +21,7 @@ interface FormData {
   phone: string; email: string; linkedin: string; city: string
   summary: string
   experiences: Experience[]
+  pg: Education2
   education2: Education2
   education3: Education2
   education4: Education2
@@ -35,6 +36,7 @@ const defaultFormData: FormData = {
   name: '', college: '', degree: '', year: '', cgpa: '', phone: '', email: '', linkedin: '', city: '',
   summary: '',
   experiences: [{ company: '', role: '', duration: '', location: '', bullets: ['', '', '', ''] }],
+  pg: { college: '', degree: '', year: '', cgpa: '' },
   education2: { college: '', degree: '', year: '', cgpa: '' },
   education3: { college: '', degree: '', year: '', cgpa: '' },
   education4: { college: '', degree: '', year: '', cgpa: '' },
@@ -77,6 +79,7 @@ const EXAMPLE_DATA: FormData = {
     { company: 'College Finance Society', role: 'Research Analyst', duration: 'Aug 2023\u2013Present', location: '',
       bullets: ['Prepared weekly market research reports on 3 sectors, distributed to 200+ members', 'Co-authored a 12-page report on FMCG sector trends; presented to faculty panel of 5', '', ''] },
   ],
+  pg: { college: '', degree: '', year: '', cgpa: '' },
   education2: { college: '', degree: '', year: '', cgpa: '' },
   education3: { college: '', degree: '', year: '', cgpa: '' },
   projects: [{ name: 'Competitive Analysis — EdTech Sector', context: 'College Strategy Course',
@@ -166,7 +169,7 @@ function calculatePageFit(f: FormData): number {
   let c = 80
   if (f.summary) c += f.summary.length / 1.8
   f.experiences.forEach(exp => { c += 60; exp.bullets.filter(Boolean).forEach(b => { c += b.length + 20 }) })
-  c += 50 * (1 + (f.education2?.college ? 1 : 0) + (f.education3?.college ? 1 : 0))
+  c += 50 * (1 + (f.pg?.college ? 1 : 0) + (f.education2?.college ? 1 : 0) + (f.education3?.college ? 1 : 0))
   f.projects.forEach(proj => { c += 60; proj.bullets.filter(Boolean).forEach(b => { c += b.length + 20 }) })
   c += Math.min((f.skills?.join(', ').length || 0), 120)
   if (f.certifications?.length) c += f.certifications.filter(cert => cert.name).length * 40
@@ -175,8 +178,8 @@ function calculatePageFit(f: FormData): number {
 }
 
 function generateLinkedInHeadline(f: FormData, domain: string): string {
-  const degree = f.degree || 'Student'
-  const college = f.college || 'College'
+  const degree = f.pg?.degree || f.degree || 'Student'
+  const college = f.pg?.college || f.college || 'College'
   const yearLabel = f.year ? (f.year >= '2025' ? 'Final Year' : `${f.year} Year`) : 'Final Year'
   const domainLabel: Record<string, string> = {
     'Consulting': 'Consulting & Strategy', 'Finance': 'Finance & FP&A',
@@ -187,8 +190,8 @@ function generateLinkedInHeadline(f: FormData, domain: string): string {
 }
 
 function generateSummary(f: FormData, domain: string): string {
-  const degree = f.degree || '[Degree]'
-  const college = f.college || '[College]'
+  const degree = f.pg?.degree || f.degree || '[Degree]'
+  const college = f.pg?.college || f.college || '[College]'
   const hasExp = f.experiences?.some(e => e.company)
   const expText = hasExp ? `with hands-on experience in ${domain.toLowerCase()} roles` : 'seeking my first internship experience'
   const context: Record<string, string> = {
@@ -241,7 +244,8 @@ function statusColor(st: SectionStatus): string {
 ───────────────────────────────────────────── */
 function LivePreview({ f, zoom, recruiterView, elementId = 'resume-print-target' }: { f: FormData; zoom: number; recruiterView?: boolean; elementId?: string }) {
   const contactParts = [f.phone, f.email, f.linkedin, f.city].filter(Boolean)
-  const hasEdu  = f.college || f.degree || f.year
+  const hasPg   = !!(f.pg?.college || f.pg?.degree)
+  const hasEdu  = hasPg || f.college || f.degree || f.year
   const hasExp  = f.experiences.some(e => e.company || e.role)
   const hasProj = f.projects.some(p => p.name)
   const hasEdu2 = f.education2.college || f.education2.degree
@@ -310,13 +314,22 @@ function LivePreview({ f, zoom, recruiterView, elementId = 'resume-print-target'
       {hasEdu && (
         <div data-section="education">
           {sectionHeading('Education')}
-          <div style={{ marginBottom: 6 }}>
+          {hasPg && (
+            <div style={{ marginBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ fontWeight: 'bold' }}>{f.pg.college}</span>
+                {f.pg.year && <span>{f.pg.year}</span>}
+              </div>
+              <div>{[f.pg.degree, f.pg.cgpa && `CGPA: ${f.pg.cgpa}`].filter(Boolean).join(' \u00B7 ')}</div>
+            </div>
+          )}
+          {(f.college || f.degree || f.year) && <div style={{ marginBottom: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ fontWeight: 'bold' }}>{f.college}</span>
               {f.year && <span>{f.year}</span>}
             </div>
             <div>{[f.degree, f.cgpa && `CGPA: ${f.cgpa}`].filter(Boolean).join(' \u00B7 ')}</div>
-          </div>
+          </div>}
           {hasEdu2 && (
             <div style={{ marginBottom: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -541,6 +554,7 @@ export default function ResumeBuilderPage() {
   const [showPopup, setShowPopup]             = useState(false)
   const [zoom, setZoom]                       = useState(90)
   const [showTips, setShowTips]               = useState(false)
+  const [showPg, setShowPg]                   = useState(false)
   const [showEdu2, setShowEdu2]               = useState(false)
   const [showEdu3, setShowEdu3]               = useState(false)
   const [showEdu4, setShowEdu4]               = useState(false)
@@ -576,6 +590,7 @@ export default function ResumeBuilderPage() {
           )
         }
         setFormData({ ...defaultFormData, ...parsed })
+        if (parsed.pg?.college || parsed.pg?.degree) setShowPg(true)
         if (parsed.education2?.college || parsed.education2?.degree) setShowEdu2(true)
         if (parsed.education3?.college || parsed.education3?.degree) setShowEdu3(true)
         if (parsed.education4?.college || parsed.education4?.degree) setShowEdu4(true)
@@ -676,6 +691,7 @@ export default function ResumeBuilderPage() {
     setFormData(defaultFormData)
     localStorage.removeItem('resumeDraft')
     setSavedTime(null)
+    setShowPg(false)
     setShowEdu2(false)
     setShowEdu3(false)
     setShowEdu4(false)
@@ -967,8 +983,8 @@ export default function ResumeBuilderPage() {
             <div style={{ gridColumn: mobile ? '1' : '1 / -1' }}>{renderInput('Full Name', formData.name, v => setField('name', v), 'Rahul Mehta')}</div>
             {renderInput('Phone', formData.phone, v => setField('phone', v), '+91 98XXX XXXXX')}
             {renderInput('Email', formData.email, v => setField('email', v), 'you@email.com')}
-            {renderInput('College', formData.college, v => setField('college', v), '[Your College], Delhi')}
-            {renderInput('Degree', formData.degree, v => setField('degree', v), 'BBA (Honours)')}
+            {renderInput('UG College', formData.college, v => setField('college', v), '[Your College], Delhi')}
+            {renderInput('UG Degree', formData.degree, v => setField('degree', v), 'BBA (Honours)')}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, gridColumn: mobile ? '1' : '1 / -1' }}>
               {renderInput('Year', formData.year, v => setField('year', v), '2025')}
               {renderInput('CGPA', formData.cgpa, v => setField('cgpa', v), '8.1', 'Omit if below 7.5')}
@@ -1054,15 +1070,34 @@ export default function ResumeBuilderPage() {
       <div ref={el => { sectionRefs.current['education'] = el }}>
         <SectionCard id={mobile ? 'education-m' : 'education'} icon="🎓" title="Education" status={sectionStatus('education', formData)} expanded={expandedSections.has('education')} onToggle={() => toggleSection('education')}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20 }}>
-            {renderInput('College', formData.college, v => setField('college', v), '[Your College], Delhi')}
-            {renderInput('Degree', formData.degree, v => setField('degree', v), 'BBA (Honours)')}
+            {renderInput('UG College', formData.college, v => setField('college', v), '[Your College], Delhi')}
+            {renderInput('UG Degree', formData.degree, v => setField('degree', v), 'BBA (Honours)')}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {renderInput('Year', formData.year, v => setField('year', v), '2025')}
               {renderInput('CGPA', formData.cgpa, v => setField('cgpa', v), '8.1')}
             </div>
           </div>
+          {!showPg && (
+            <button onClick={() => setShowPg(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0, display: 'block' }}>+ Add PG College (MBA / PGDM / M.Com), skip if you are in UG</button>
+          )}
+          {showPg && (
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div style={{ ...labelStyle, marginBottom: 0 }}>Postgraduate (PG)</div>
+                <button aria-label="Remove PG college" onClick={() => { setShowPg(false); setField('pg', { college: '', degree: '', year: '', cgpa: '' }) }} style={{ background: 'none', border: 'none', color: '#B42318', fontSize: 16, cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>×</button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
+                {renderInput('PG College', formData.pg.college, v => setField('pg', { ...formData.pg, college: v }), '[Your B-School], Pune')}
+                {renderInput('PG Degree', formData.pg.degree, v => setField('pg', { ...formData.pg, degree: v }), 'MBA (Finance) / PGDM / M.Com')}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  {renderInput('Year', formData.pg.year, v => setField('pg', { ...formData.pg, year: v }), '2026')}
+                  {renderInput('CGPA', formData.pg.cgpa, v => setField('pg', { ...formData.pg, cgpa: v }), '7.8')}
+                </div>
+              </div>
+            </div>
+          )}
           {!showEdu2 && (
-            <button onClick={() => setShowEdu2(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Class XII / School</button>
+            <button onClick={() => setShowEdu2(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0, display: 'block' }}>+ Add Class XII / School</button>
           )}
           {showEdu2 && (
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
@@ -1094,7 +1129,7 @@ export default function ResumeBuilderPage() {
             </div>
           )}
           {!showEdu4 && (
-            <button onClick={() => setShowEdu4(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0 }}>+ Add Professional Qualification (CFA / CA / CMA)</button>
+            <button onClick={() => setShowEdu4(true)} style={{ background: 'none', border: 'none', color: '#2B50E8', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12, padding: 0, display: 'block' }}>+ Add Professional Qualification (CFA / CA / CMA)</button>
           )}
           {showEdu4 && (
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
