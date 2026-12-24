@@ -80,7 +80,7 @@ Avoid: "Request for internship opportunity" (instant delete), "Dear Sir/Madam" e
 
 - **Send Tuesday-Thursday, 9-11 AM.** Monday inboxes are war zones; Friday emails die over the weekend.
 - **5 companies a day beats 35 on Sunday.** Quality of personalization drops fast after the fifth.
-- **Track everything:** who, when, which template, follow-up date. By application 30 you cannot hold this in your head, and a missed follow-up is a lost offer. The [free Job Tracker](/job-tracker) does the reminders for you and can draft the outreach with AI.
+- **Track everything:** who, when, which template, follow-up date. By application 30 you cannot hold this in your head, and a missed follow-up is a lost offer. The [free Job Tracker](/job-tracker) does the reminders for you and can draft the outreach with AI, or grab the [free tracker spreadsheet template](/guides/job-application-tracker).
 
 ## The mistakes that kill otherwise good emails
 

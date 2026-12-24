@@ -225,6 +225,10 @@ export default function JobTrackerLanding() {
           <Link href="/guides/how-to-get-an-off-campus-internship-in-india" style={{ color: '#2B50E8', textDecoration: 'none' }}>
             Read the free playbook first →
           </Link>
+          {' · '}
+          <Link href="/guides/job-application-tracker" style={{ color: '#2B50E8', textDecoration: 'none' }}>
+            Prefer a spreadsheet? Get the free template →
+          </Link>
         </p>
       </section>
 

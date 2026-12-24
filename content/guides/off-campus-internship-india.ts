@@ -66,7 +66,7 @@ For every company on the list, the sequence is:
 3. **Day 2-3, send a LinkedIn connection request** with a note to a second person at the company. Different person, different channel: this is not spam, it's coverage.
 4. **Day 6-7, follow up once** on email. A polite 2-line bump. Roughly half of all replies come from the follow-up, and almost nobody sends it.
 
-Run 5 companies per day, 5 days a week. That's 25 companies a week through the full sequence and 50+ touchpoints. Most students lose track of this by day four, which is exactly why we built a [free job tracker](/job-tracker) with automatic follow-up reminders.
+Run 5 companies per day, 5 days a week. That's 25 companies a week through the full sequence and 50+ touchpoints. Most students lose track of this by day four, which is exactly why we built a [free job tracker](/job-tracker) with automatic follow-up reminders. Prefer a spreadsheet? Use our [free job application tracker template](/guides/job-application-tracker).
 
 ## Step 5: Prepare for the interviews you're about to get
 
