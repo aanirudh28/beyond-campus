@@ -5,6 +5,7 @@ import { getPublicTopics, getSeoQuestionSlugs } from '@/lib/apti-public'
 import { COMPANIES } from '@/lib/apti-companies'
 import { VENDORS } from '@/lib/apti-vendors'
 import { CASEBOOKS, casebookPath } from '@/lib/casebooks'
+import { FIRMS } from '@/lib/hiring'
 
 export const revalidate = 21600 // every 6h so newly published jobs appear without a redeploy
 
@@ -16,6 +17,7 @@ const STATIC_ROUTES: [string, 'daily' | 'weekly' | 'monthly', number][] = [
   ['', 'weekly', 1.0],
   ['/jobs', 'daily', 0.9],
   ['/guides', 'weekly', 0.9],
+  ['/hiring', 'weekly', 0.8],
   ['/summer', 'weekly', 0.9],
   ['/book', 'weekly', 0.9],
   ['/cohort', 'weekly', 0.9],
@@ -64,6 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const d of JOB_DOMAINS) {
     entries.push({ url: `${BASE}/jobs/${d.slug}`, changeFrequency: 'daily', priority: 0.8 })
+  }
+  for (const f of FIRMS) {
+    entries.push({ url: `${BASE}/hiring/${f.slug}`, changeFrequency: 'weekly', priority: 0.8 })
   }
 
   // aptitude SEO families (topic hubs · company pages · curated questions);

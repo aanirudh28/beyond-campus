@@ -175,7 +175,7 @@ export function BrandFooter() {
             </div>
             <div>
               <div className="bc-footer-h">Learn</div>
-              <Link href="/guides">Career guides</Link><Link href="/jobs">Jobs feed</Link><Link href="/resources/consulting">Consulting casebooks</Link><Link href="/free">All free resources</Link>
+              <Link href="/guides">Career guides</Link><Link href="/hiring">Hiring guides</Link><Link href="/jobs">Jobs feed</Link><Link href="/resources/consulting">Consulting casebooks</Link><Link href="/free">All free resources</Link>
             </div>
           </div>
         </div>
