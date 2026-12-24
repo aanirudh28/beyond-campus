@@ -1,16 +1,18 @@
 import type React from 'react'
 // Firm hiring guides (/hiring/[firm]) + the cohort-only forum behind them
-// (/hiring/[firm]/forum). Guide content lives here as plain data so the founder's
+// (/hiring/[firm]/forum, the members' room). Guide content lives here as plain data so the founder's
 // edits are one-file changes; forum posts live in the hiring_posts table
 // (supabase/hiring-forum.sql). Shared by server and client, so no server imports.
 // Copy rules: no em dashes, only facts we can source (each guide lists its sources).
 
-export type FirmFact = { label: string; value: string }
-export type FirmStep = { title: string; detail: string; when?: string; source?: 'official' | 'reported' }
+// A short stat for the hero card: value is the big line, sub the small one.
+export type FirmGlance = { label: string; value: string; sub?: string }
+// Who can apply, per role track.
+export type FirmTrack = { title: string; need: string; points: string[] }
+export type FirmStep = { title: string; when?: string; detail: string }
 // Optional firm colours for the guide page (the guide stays a Beyond Campus page,
 // with a clear "not affiliated" line; the logo identifies the firm being described).
 export type FirmTheme = { logo?: string; primary: string; primaryDark: string; accent: string; accentSoft: string; highlight?: string }
-export type FirmQA = { q: string; a: string }
 
 export type Firm = {
   slug: string
@@ -19,17 +21,19 @@ export type Firm = {
   short: string // one line for cards
   seoTitle: string
   seoDescription: string
-  intro: string
+  intro: string // two sentences at most
   status: { open: boolean; text: string }
-  deadline?: string // shown as a ribbon in the hero, e.g. 'Last date to apply: 10 Jan 2027'
-  asOf: string // human date the guide was last checked
-  facts: FirmFact[]
+  updated: string // human date the guide was last updated
+  glance: FirmGlance[] // 4 items, shown in the hero card
+  tracks?: FirmTrack[]
+  notEligible?: string
   steps: FirmStep[]
+  stepsNote?: string
+  keyDates?: { iso: string; label: string }[] // drives the countdown in the room
   lookFor: string[]
   tips: { title: string; detail: string }[]
-  faq: FirmQA[] // written by Anirudh; shown on the guide and pinned in the forum
   sources: { label: string; url?: string }[]
-  // Cohort-only downloads, shown inside the forum. Files live in the private
+  // Cohort-only downloads, shown inside the room. Files live in the private
   // `cohort-files` Storage bucket in a hiring/<firm> folder (any capitalisation,
   // e.g. Hiring/Samagra), never in this public repo, and are served by
   // /api/hiring/file after a membership check.
@@ -55,115 +59,57 @@ export const FIRMS: Firm[] = [
     seoDescription:
       'Samagra is hiring Associates, Sr Associates, Consultants and Emerging Leaders. Eligibility (12+ months of experience), last date 10 Jan 2027, all five rounds with dates, and how to prepare.',
     intro:
-      'Samagra is a governance consulting firm that works with state governments on large public programs. It is hiring Associates, Senior Associates, Consultants and Emerging Leaders, and applications close on 10 January 2027. Here is who can apply, every round with its date, and how to prepare.',
-    status: {
-      open: true,
-      text: 'Applications open till 10 Jan 2027. Recruitment talk on 4 Jan 2027, 7:30 PM (Zoom).',
-    },
-    deadline: 'Last date to apply: 10 Jan 2027',
-    asOf: '24 Dec 2026',
-    facts: [
-      { label: 'Last date to apply', value: '10 January 2027' },
-      { label: 'Who can apply', value: '12+ months of full-time work experience, and not currently pursuing a UG degree' },
-      { label: 'Roles open', value: 'Associate, Sr Associate, Consultant, Emerging Leader' },
-      { label: 'Apply with', value: 'One-page resume (PDF, max 3 MB) + 90-second video' },
-      { label: 'Process length', value: 'About 5 weeks: 24 Dec to 29 Jan' },
-      { label: 'Emerging Leader', value: '34+ months of experience, incl. 24+ in consulting, FMCG sales, startup leadership or as a founder' },
+      'Samagra works with state governments on large public programs in education, health, agriculture and more. It is hiring Associates to Consultants, plus Emerging Leaders.',
+    status: { open: true, text: 'Applications open · Recruitment talk 4 Jan, 7:30 PM on Zoom' },
+    updated: '24 Dec 2026',
+    glance: [
+      { label: 'Last date', value: '10 Jan 2027' },
+      { label: 'Experience', value: '12+ months', sub: 'full-time work' },
+      { label: 'Apply with', value: '1-page resume', sub: '90-second video' },
+      { label: 'Rounds', value: '5 rounds', sub: 'offers on 29 Jan' },
     ],
+    tracks: [
+      {
+        title: 'Associate to Consultant',
+        need: '12+ months of full-time work',
+        points: ['Any sector: consulting or development experience is not required', 'Your level is decided by your experience', 'Not open to current UG students'],
+      },
+      {
+        title: 'Emerging Leader',
+        need: '34+ months of work',
+        points: ['24+ of those months in consulting, FMCG sales, startup leadership or as a founder'],
+      },
+    ],
+    notEligible: 'Freshers and current UG students can\'t apply this cycle.',
     steps: [
-      {
-        title: 'Round 1: resume + 90-second video',
-        when: '24 Dec 2026 to 10 Jan 2027',
-        detail:
-          'Apply on samagragovernance.in/joinus with a one-page resume (PDF) and a 90-second video answering "Why do you think you are a good fit for Samagra?". The form also asks your UG college and CGPA, months of work experience, current CTC and notice period.',
-        source: 'official',
-      },
-      {
-        title: 'Round 2: governance case interview',
-        when: '16 and 17 Jan 2027',
-        detail:
-          'A case built on a real governance problem from one of Samagra\'s projects. It tests logical reasoning, problem solving and how clearly you communicate.',
-        source: 'official',
-      },
-      {
-        title: 'Round 3: governance case interview',
-        when: '21 and 22 Jan 2027',
-        detail: 'A second governance case interview. Prepare across sectors, since Samagra\'s programs span education, health, agriculture and employment.',
-        source: 'official',
-      },
-      {
-        title: 'Round 4: case interview with leadership',
-        when: '27 and 28 Jan 2027',
-        detail:
-          'A case with Samagra\'s leadership, along with motivation and fit: why governance, why Samagra, and how you work. Applicants from Delhi-NCR are interviewed in person at the Delhi office.',
-        source: 'official',
-      },
-      {
-        title: 'Round 5: closure discussion, then offer',
-        when: '29 Jan 2027',
-        detail: 'A final discussion, after which offer letters are rolled out. Designation and salary are decided during the interview stage, based on your experience.',
-        source: 'official',
-      },
+      { title: 'Resume + video', when: '24 Dec to 10 Jan', detail: 'Apply on Samagra\'s site. The video answers one question: why are you a good fit for Samagra?' },
+      { title: 'Governance case interview', when: '16 to 17 Jan', detail: 'A case built on a real governance problem from a Samagra project.' },
+      { title: 'Governance case interview', when: '21 to 22 Jan', detail: 'A second case. Prepare across sectors, since Samagra works in many.' },
+      { title: 'Case with leadership', when: '27 to 28 Jan', detail: 'A case plus fit: why governance, why Samagra. Delhi-NCR applicants meet in person.' },
+      { title: 'Closure discussion', when: '29 Jan', detail: 'A final conversation, then offers roll out.' },
+    ],
+    stepsNote: 'Dates from Samagra\'s official hiring announcement.',
+    keyDates: [
+      { iso: '2027-01-04', label: 'Recruitment talk (Zoom)' },
+      { iso: '2027-01-10', label: 'Last date to apply' },
+      { iso: '2027-01-16', label: 'Round 2: case interview' },
+      { iso: '2027-01-21', label: 'Round 3: case interview' },
+      { iso: '2027-01-27', label: 'Round 4: leadership case' },
+      { iso: '2027-01-29', label: 'Closure and offers' },
     ],
     lookFor: [
-      'Problem solving with an on-ground implementation lens',
-      'A record of leadership in college or at work',
-      'Analysis, both qualitative and quantitative',
-      'Strong written and spoken communication',
-      'Ability to build rapport with government officials',
-      'Resilience, and willingness to travel and stay in tier 2 cities',
+      'Problem solving with an on-ground lens',
+      'Leadership at college or work',
+      'Qualitative and quantitative analysis',
+      'Clear writing and speaking',
+      'Rapport with government officials',
+      'Resilience and willingness to travel',
     ],
     tips: [
-      {
-        title: 'Make the video specific, not inspirational',
-        detail:
-          'In 90 seconds: one real moment that pulled you towards governance, one thing you have done at work that proves you can solve messy problems, and why Samagra in particular. Practise until it fits without rushing.',
-      },
-      {
-        title: 'Fit everything on one page',
-        detail:
-          'The form rejects anything longer. Lead with numbers from your work: what you changed, for how many people, by how much.',
-      },
-      {
-        title: 'Start case practice before you apply',
-        detail:
-          'Three case rounds fall within 13 days (16 to 28 Jan). If you wait for the shortlist email, you will have less than a week to prepare for the first one.',
-      },
-      {
-        title: 'Think implementation, not policy slogans',
-        detail:
-          'Governance cases reward answers about who does what at district level, how you would know it is working, and what breaks first. Read up on a few large schemes in education, health and agriculture and how they are actually delivered.',
-      },
-    ],
-    faq: [
-      {
-        q: 'What is the last date to apply to Samagra?',
-        a: '10 January 2027. Round 1 (resume and video) runs from 24 December 2026 to 10 January 2027, and the first interviews are on 16 and 17 January.',
-      },
-      {
-        q: 'Who is eligible?',
-        a: 'You need 12+ months of full-time work experience, and you must not be pursuing a UG degree currently. The Emerging Leader program needs 34+ months of experience, including 24+ months in consulting, FMCG sales, a startup leadership role or as a co-founder.',
-      },
-      {
-        q: 'Can I apply as a fresher or a college student?',
-        a: 'Not this cycle. Freshers without 12 months of full-time work experience and current UG students are not eligible. If you are a student now, use this year to build that experience; Samagra hires in regular cycles and the process stays largely the same.',
-      },
-      {
-        q: 'Do I need consulting or development sector experience?',
-        a: 'No. You need 12+ months of full-time work experience, but Samagra says it does not have to be in development or consulting. Your designation is decided based on your experience.',
-      },
-      {
-        q: 'How many rounds are there?',
-        a: 'Five: the resume and video application, two governance case interviews, a case interview with leadership, and a closure discussion on 29 January 2027, after which offers are rolled out.',
-      },
-      {
-        q: 'Where will I work, and what is the salary?',
-        a: 'Delhi is the base, with teams placed in state capitals and frequent travel to tier 2 cities. For Associate to Consultant, designation and salary are decided during the process; the firm covers stay, food and local travel at program locations outside Delhi. The Emerging Leader JD lists total compensation of INR 40 LPA.',
-      },
-      {
-        q: 'Are the interviews online?',
-        a: 'Mostly. Applicants from Delhi-NCR are interviewed in person at Samagra\'s Delhi office. Candidates bear their own travel expenses for the process.',
-      },
+      { title: 'Make the video specific', detail: 'One real moment, one proof from work, one reason for Samagra. Ninety seconds, unrushed.' },
+      { title: 'Keep it to one page', detail: 'Lead with numbers: what you changed, for how many people, by how much.' },
+      { title: 'Start cases now', detail: 'Three case rounds fall within 13 days. Don\'t wait for the shortlist email.' },
+      { title: 'Think implementation', detail: 'Who does what at district level, how you\'d know it works, and what breaks first.' },
     ],
     sources: [
       { label: 'Samagra: Join us (application form)', url: 'https://samagragovernance.in/joinus/' },
@@ -176,7 +122,7 @@ export const FIRMS: Firm[] = [
       {
         id: 'governance-case-booklet',
         title: 'Governance Consulting Case Booklet',
-        note: 'Samagra\'s own prep booklet for candidates: what the case round tests, the four parts of the interview, and worked public-sector cases. Read this first.',
+        note: 'Samagra\'s own prep booklet: what the case round tests, its four parts, five worked cases and four to practise. Start here.',
         credit: 'Samagra Governance',
         match: 'governance',
         downloadName: 'Samagra-Governance-Consulting-Case-Booklet.pdf',
@@ -184,7 +130,7 @@ export const FIRMS: Firm[] = [
       {
         id: 'impact-case-booklet',
         title: 'Impact Consulting Casebook (Case Nexus Part I)',
-        note: 'Nine solved impact and development cases (education, health, agriculture, justice). Good volume practice for Rounds 2 to 4.',
+        note: 'Nine solved impact cases across education, health, agriculture and justice. Volume practice for Rounds 2 to 4.',
         credit: 'ISB Mohali Net Impact Club',
         match: 'impact',
         downloadName: 'Impact-Consulting-Casebook-Case-Nexus-Part-I.pdf',
@@ -199,61 +145,24 @@ export const FIRMS: Firm[] = [
     seoDescription:
       'How Dalberg hires consultants in India: the application, written and aptitude stages, development-focused case interviews and fit rounds, and how to prepare.',
     intro:
-      'Dalberg is a strategy consulting firm that works on development and social impact for governments, foundations and companies. Its interviews look like regular consulting case interviews, set in development problems. Here is what we know.',
-    status: {
-      open: false,
-      text: 'No India cycle confirmed right now. Watch Dalberg\'s careers page; this guide is updated when one opens.',
-    },
-    asOf: '24 Dec 2026',
-    facts: [
-      { label: 'Interview format', value: 'Case interviews + fit, by video for India' },
-      { label: 'Number of rounds', value: 'Usually 3 to 4, each eliminative (reported)' },
-      { label: 'Case style', value: 'Like other consulting cases, with a development focus' },
+      'Dalberg is a strategy consulting firm working on development and social impact. Its interviews are regular consulting cases, set in development problems.',
+    status: { open: false, text: 'No India cycle confirmed right now. This guide is updated when one opens.' },
+    updated: '24 Dec 2026',
+    glance: [
+      { label: 'Status', value: 'No cycle open', sub: 'watch this page' },
+      { label: 'Rounds', value: '3 to 4', sub: 'each eliminative' },
+      { label: 'Format', value: 'Case + fit', sub: 'by video for India' },
+      { label: 'Case focus', value: 'Development', sub: 'programs and outcomes' },
     ],
     steps: [
-      {
-        title: 'Application',
-        detail: 'Resume and application through Dalberg\'s careers site for the specific office and role.',
-        source: 'official',
-      },
-      {
-        title: 'Written or aptitude stage (some offices)',
-        detail:
-          'Some offices run an aptitude test (numbers, logic, reading comprehension) or a timed written or slide assignment before interviews.',
-        source: 'reported',
-      },
-      {
-        title: 'Case and fit interviews',
-        detail:
-          'Typically 3 to 4 rounds of about an hour, each mixing a case with questions on your interests and experience. India interviews are held by video.',
-        source: 'official',
-      },
+      { title: 'Application', detail: 'Resume and application on Dalberg\'s careers site, for a specific office and role.' },
+      { title: 'Written or aptitude stage', detail: 'Some offices add an aptitude test or a timed written assignment first (reported by candidates).' },
+      { title: 'Case and fit interviews', detail: 'Three to four rounds of about an hour, each a case plus questions on your interests.' },
     ],
-    lookFor: [
-      'Structured problem solving in development contexts',
-      'Comfort with numbers and estimates',
-      'A real, specific interest in impact work',
-    ],
+    lookFor: ['Structured problem solving', 'Comfort with numbers and estimates', 'A specific interest in impact work'],
     tips: [
-      {
-        title: 'Practise standard cases, then add the development lens',
-        detail:
-          'Market sizing, program design and "should this foundation fund X" style cases come up. Think about beneficiaries, delivery and measurement, not only profit.',
-      },
-      {
-        title: 'Prepare your impact story',
-        detail: 'Have two or three concrete examples of work that helped people, with numbers, ready for the fit questions.',
-      },
-    ],
-    faq: [
-      {
-        q: 'How many interview rounds does Dalberg have?',
-        a: 'Usually 3 to 4 rounds of case and fit interviews, and each round is eliminative. Some offices add a written or aptitude stage first.',
-      },
-      {
-        q: 'Are Dalberg cases different from MBB cases?',
-        a: 'Dalberg says its cases are similar to other management consultancies but focused on international development, so expect problems around programs, funding and public outcomes.',
-      },
+      { title: 'Add the development lens', detail: 'Think beneficiaries, delivery and measurement, not only profit.' },
+      { title: 'Prepare your impact story', detail: 'Two or three examples of work that helped people, with numbers.' },
     ],
     sources: [
       { label: 'Dalberg: Join our team FAQs', url: 'https://dalberg.com/join-our-team/faqs/' },
@@ -283,6 +192,34 @@ export type HiringPost = {
   pinned: boolean
   created_at: string
   mine?: boolean
+}
+
+// Posts are stored as one text: "[Flair] Title" on the first line, details after
+// a blank line. Older single-paragraph posts have no title.
+export const FLAIRS = ['Eligibility', 'Application', 'Case prep', 'Interview', 'Other'] as const
+export function parsePost(body: string): { flair: string | null; title: string | null; text: string } {
+  const m = body.match(/^\[([A-Za-z ]{2,20})\]\s*/)
+  const flair = m ? m[1] : null
+  const rest = m ? body.slice(m[0].length) : body
+  const nl = rest.indexOf('\n')
+  const first = (nl === -1 ? rest : rest.slice(0, nl)).trim()
+  if (first.length > 0 && first.length <= 160 && (nl !== -1 || m)) return { flair, title: first, text: nl === -1 ? '' : rest.slice(nl).trim() }
+  return { flair, title: null, text: rest.trim() }
+}
+export function composePost(flair: string | null, title: string, text: string) {
+  return `${flair ? `[${flair}] ` : ''}${title.trim()}${text.trim() ? `\n\n${text.trim()}` : ''}`
+}
+
+// Members-only prep kit, sent by /api/hiring to members (never in the page bundle).
+export type RoomKit = {
+  plan: { when: string; title: string; tasks: string[] }[]
+  tests: { title: string; detail: string }[]
+  parts: { title: string; detail: string; example: string }[]
+  practice: { title: string; sector: string; worked: boolean }[]
+  video: { time: string; title: string; detail: string }[]
+  videoChecks: string[]
+  reading: { sector: string; items: string[] }[]
+  readingNote: string
 }
 
 export const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/HUe0nBmwKLWBIgnHaA6Pp0'

@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles } from '@/lib/sessions'
-import { firmBySlug, type HiringPost } from '@/lib/hiring'
+import { firmBySlug, composePost, type HiringPost } from '@/lib/hiring'
+import { ROOM_KITS, SEED_THREADS, SEED_EMAIL } from '@/lib/hiring-room'
 
 // Cohort-only firm forums. Members, mentors and admins can read, ask and reply;
 // admins can pin and hide; authors can hide their own posts.
@@ -26,6 +27,33 @@ function esc(s: string) {
   return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 }
 
+// Posts each firm's starter threads once (question by the team, answer by the
+// mentor team). Hidden seeds still count, so removing one keeps it removed.
+const seeded = new Set<string>()
+async function ensureSeeds(firm: string) {
+  const seeds = SEED_THREADS[firm]
+  if (!seeds?.length || seeded.has(firm)) return
+  const svc = serviceClient()
+  const { count, error } = await svc.from('hiring_posts').select('id', { count: 'exact', head: true })
+    .eq('firm', firm).eq('author_email', SEED_EMAIL)
+  if (error) return
+  seeded.add(firm)
+  if (count) return
+  const now = Date.now()
+  for (const [i, s] of seeds.entries()) {
+    const at = new Date(now - (i + 1) * 3600_000)
+    const { data: q } = await svc.from('hiring_posts').insert({
+      firm, author_email: SEED_EMAIL, author_name: 'Beyond Campus', author_role: 'team',
+      body: composePost(s.flair, s.title, s.text || ''), pinned: !!s.pinned, created_at: at.toISOString(),
+    }).select('id').single()
+    if (!q) continue
+    await svc.from('hiring_posts').insert({
+      firm, parent_id: q.id, author_email: SEED_EMAIL, author_name: 'Mentor team', author_role: 'mentor',
+      body: s.answer, created_at: new Date(at.getTime() + 600_000).toISOString(),
+    })
+  }
+}
+
 async function context() {
   const user = await getAuthedUser()
   if (!user) return null
@@ -40,14 +68,17 @@ export async function GET(req: NextRequest) {
   if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!ctx.roles.isMember) return NextResponse.json({ member: false })
 
+  await ensureSeeds(firm.slug)
+
   const { data, error } = await serviceClient()
     .from('hiring_posts').select('*')
     .eq('firm', firm.slug).eq('hidden', false)
     .order('created_at', { ascending: true }).limit(1000)
-  if (error) return NextResponse.json({ member: true, isAdmin: ctx.roles.isAdmin, posts: [], setupNeeded: true })
+  const kit = ROOM_KITS[firm.slug] || null
+  if (error) return NextResponse.json({ member: true, isAdmin: ctx.roles.isAdmin, posts: [], kit, setupNeeded: true })
 
   const posts = ((data || []) as Row[]).map(r => publicPost(r, ctx.roles.email))
-  return NextResponse.json({ member: true, isAdmin: ctx.roles.isAdmin, posts })
+  return NextResponse.json({ member: true, isAdmin: ctx.roles.isAdmin, posts, kit })
 }
 
 export async function POST(req: NextRequest) {
