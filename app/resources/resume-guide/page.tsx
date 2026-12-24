@@ -6,6 +6,7 @@ import { BrandStyles } from '@/app/components/brand'
 import { refreshResourceAccess } from '@/lib/resourceAccess'
 import { useState, useEffect, useRef } from 'react'
 import UnlockPopup from '../../components/UnlockPopup'
+import { ResumeGuideExplainer } from '../ResumeExplainers'
 
 /* ─────────────────────────────────────────────
    TYPES
@@ -1159,6 +1160,8 @@ export default function ResumeGuidePage() {
           </div>
         </div>
       </div>
+
+      <ResumeGuideExplainer />
 
       {/* ── BOTTOM CTA ── */}
       <section style={{ borderTop: '1px solid var(--line)', padding: '64px 24px 80px', textAlign: 'center' }}>
