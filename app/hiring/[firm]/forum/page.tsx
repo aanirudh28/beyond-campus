@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { BrandStyles, BrandNav, Label } from '@/app/components/brand'
-import { firmBySlug, WHATSAPP_COMMUNITY_URL, type HiringPost } from '@/lib/hiring'
+import { firmBySlug, firmThemeStyle, WHATSAPP_COMMUNITY_URL, type HiringPost } from '@/lib/hiring'
 import { HIRING_CSS } from '../../styles'
 
 type Data =
@@ -97,7 +97,7 @@ export default function FirmForumPage() {
   )
 
   return (
-    <div className="bc">
+    <div className={`bc${firm.theme ? ' hg-themed' : ''}`} style={firmThemeStyle(firm)}>
       <BrandStyles />
       <style>{HIRING_CSS}</style>
       <BrandNav
@@ -105,6 +105,10 @@ export default function FirmForumPage() {
         cta={<Link href="/dashboard" className="bc-btn bc-btn-outline bc-btn-sm">Dashboard</Link>}
       />
       <div className="fr-wrap">
+        {firm.theme?.logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={firm.theme.logo} alt={`${firm.name} logo`} className="hg-firmlogo" style={{ height: 36, marginBottom: 18 }} />
+        )}
         <Label>Cohort members only</Label>
         <h1 className="bc-h3" style={{ fontSize: 'clamp(30px, 4vw, 44px)', marginBottom: 10 }}>{firm.name} forum</h1>
         <p className="bc-muted" style={{ fontSize: 16, lineHeight: 1.6, marginBottom: 24 }}>

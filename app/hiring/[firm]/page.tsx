@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BrandStyles, BrandNav, BrandFaq, BrandFooter, Label } from '@/app/components/brand'
-import { FIRMS, firmBySlug, WHATSAPP_COMMUNITY_URL } from '@/lib/hiring'
+import { FIRMS, firmBySlug, firmThemeStyle, WHATSAPP_COMMUNITY_URL } from '@/lib/hiring'
 import { HIRING_CSS } from '../styles'
 
 export function generateStaticParams() {
@@ -32,7 +32,7 @@ export default async function FirmGuidePage({ params }: { params: Promise<{ firm
   }
 
   return (
-    <div className="bc">
+    <div className={`bc${firm.theme ? ' hg-themed' : ''}`} style={firmThemeStyle(firm)}>
       <BrandStyles />
       <style>{HIRING_CSS}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
@@ -42,6 +42,10 @@ export default async function FirmGuidePage({ params }: { params: Promise<{ firm
       />
 
       <header className="bc-wrap hg-hero">
+        {firm.theme?.logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={firm.theme.logo} alt={`${firm.name} logo`} className="hg-firmlogo" />
+        )}
         <Label>Hiring guide · checked {firm.asOf}</Label>
         <h1 className="hg-h1">How <span className="bc-mark">{firm.name}</span> hires</h1>
         <p className="bc-lead" style={{ maxWidth: 680 }}>{firm.intro}</p>
@@ -49,9 +53,10 @@ export default async function FirmGuidePage({ params }: { params: Promise<{ firm
           {firm.status.open ? <span className="bc-live" aria-hidden /> : <span className="hg-dot-off" aria-hidden />}
           <span>{firm.status.text}</span>
         </div>
+        {firm.deadline && <div><span className="hg-deadline">{firm.deadline}</span></div>}
         <div className="bc-cta-row">
           <Link href={forumHref} className="bc-btn bc-btn-primary bc-btn-lg">Ask your doubts in the {firm.name} forum</Link>
-          <a href={firm.sources[0].url} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-outline bc-btn-lg">Official careers page</a>
+          <a href={firm.sources[0].url} target="_blank" rel="noopener noreferrer" className="bc-btn bc-btn-outline bc-btn-lg">Apply on {firm.name}&apos;s site</a>
         </div>
         <p className="bc-fine">The forum is for Beyond Campus cohort members.</p>
       </header>
@@ -74,6 +79,7 @@ export default async function FirmGuidePage({ params }: { params: Promise<{ firm
             <div key={s.title} className="bc-card hg-step">
               <div className="hg-num">{i + 1}</div>
               <div>
+                {s.when && <span className="hg-when">{s.when}</span>}
                 <h3>
                   {s.title}
                   {s.source === 'official' && <span className="hg-tag hg-tag-official">From {firm.name}</span>}
@@ -126,8 +132,9 @@ export default async function FirmGuidePage({ params }: { params: Promise<{ firm
         <div className="hg-sources">
           <strong>Sources.</strong> Steps marked &quot;From {firm.name}&quot; come from the firm&apos;s own pages; others are reported by past candidates and may change between cycles.{' '}
           {firm.sources.map((s, i) => (
-            <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>
+            <span key={s.label}>{i > 0 && ' · '}{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a> : s.label}</span>
           ))}
+          <p className="hg-disclaimer">This is an independent guide written by Beyond Campus. We are not affiliated with or endorsed by {firm.name}; the {firm.name} name and logo belong to {firm.name} and are used only to identify the firm. Apply only through {firm.name}&apos;s official site.</p>
         </div>
       </section>
 

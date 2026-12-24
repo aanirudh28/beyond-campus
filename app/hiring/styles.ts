@@ -1,6 +1,11 @@
 // Styles shared by the hiring guides and forums (light 2026 brand, on top of BRAND_CSS).
 export const HIRING_CSS = `
   .hg-hero { padding-top:72px; padding-bottom:40px; }
+  .hg-themed .bc-logo-mark { background:#2B50E8; }
+  .hg-firmlogo { height:44px; width:auto; display:block; margin-bottom:26px; }
+  .hg-when { display:inline-block; font-size:12.5px; font-weight:700; padding:4px 12px; border-radius:100px; background:var(--hg-accent, var(--brand)); color:#fff; margin-bottom:8px; }
+  .hg-deadline { display:inline-block; margin-top:14px; background:var(--hg-highlight, var(--brand)); color:#fff; font-weight:700; font-size:15px; padding:8px 18px; clip-path:polygon(0 0, 100% 0, 96% 100%, 0 100%); padding-right:28px; }
+  .hg-disclaimer { font-size:13px; color:var(--ink2); margin-top:10px; }
   .hg-h1 { font-family:var(--display); font-weight:800; font-size:clamp(40px, 6vw, 76px); line-height:.96; letter-spacing:-0.045em; margin:6px 0 20px; }
   .hg-status { display:inline-flex; align-items:flex-start; gap:10px; margin-top:22px; padding:12px 16px; border-radius:16px; background:var(--card); border:1px solid var(--line); font-size:15px; line-height:1.5; max-width:640px; }
   .hg-status .bc-live { margin-top:7px; flex-shrink:0; }
@@ -30,7 +35,7 @@ export const HIRING_CSS = `
   .hg-tip { padding:20px; }
   .hg-tip h3 { font-size:16.5px; font-weight:700; margin-bottom:6px; }
   .hg-h2 { font-family:var(--display); font-weight:800; font-size:clamp(28px, 3.6vw, 42px); line-height:1; letter-spacing:-0.035em; margin-bottom:22px; }
-  .hg-band { background:var(--brand); color:#fff; border-radius:28px; padding:40px 36px; }
+  .hg-band { background:var(--brand); color:#fff; border-radius:28px; padding:40px 36px; border-bottom:8px solid var(--hg-accent, var(--brand-dark)); }
   .hg-band p { opacity:.85; font-size:17px; line-height:1.55; max-width:620px; margin-top:12px; }
   .hg-sources { font-size:14px; color:var(--ink2); line-height:1.9; }
   .hg-sources a { text-decoration:underline; text-underline-offset:3px; }
