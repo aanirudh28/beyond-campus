@@ -68,5 +68,12 @@ export const HIRING_CSS = `
   .fr-faq details { border-bottom:1px solid var(--line); }
   .fr-faq details:last-child { border-bottom:none; }
   .fr-faq p { color:var(--ink2); font-size:15px; line-height:1.6; padding-bottom:14px; }
+  .fr-files { display:grid; gap:10px; margin-top:12px; }
+  .fr-file { display:flex; gap:14px; align-items:flex-start; padding:14px; border:1px solid var(--line); border-radius:12px; text-decoration:none; color:inherit; transition:border-color .15s, background .15s; }
+  .fr-file:hover { border-color:var(--brand); background:var(--brand-soft); }
+  .fr-file strong { display:block; font-size:15.5px; }
+  .fr-file-icon { flex:none; font:700 11px/1 var(--font-geist-mono, monospace); color:#fff; background:var(--brand); border-radius:6px; padding:8px 7px; margin-top:2px; }
+  .fr-file-note { display:block; color:var(--ink2); font-size:14.5px; line-height:1.55; margin-top:4px; }
+  .fr-file-credit { display:block; color:var(--ink3, var(--ink2)); font-size:12.5px; margin-top:6px; }
   .fr-err { color:#B42318; font-size:14px; }
 `

@@ -141,6 +141,24 @@ export default function FirmForumPage() {
               ))}
             </div>
 
+            {firm.resources && firm.resources.length > 0 && (
+              <div className="fr-card" style={{ marginBottom: 16 }}>
+                <Label>Prep material · cohort only</Label>
+                <div className="fr-files">
+                  {firm.resources.map(r => (
+                    <a key={r.id} className="fr-file" href={`/api/hiring/file?firm=${firm.slug}&id=${r.id}`} target="_blank" rel="noopener noreferrer">
+                      <span className="fr-file-icon" aria-hidden>PDF</span>
+                      <span>
+                        <strong>{r.title}</strong>
+                        <span className="fr-file-note">{r.note}</span>
+                        {r.credit && <span className="fr-file-credit">By {r.credit}. Shared for your personal prep, please don&apos;t repost.</span>}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {data.setupNeeded ? (
               <div className="fr-card">
                 {isAdmin

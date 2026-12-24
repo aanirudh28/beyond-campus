@@ -29,6 +29,19 @@ export type Firm = {
   tips: { title: string; detail: string }[]
   faq: FirmQA[] // written by Anirudh; shown on the guide and pinned in the forum
   sources: { label: string; url?: string }[]
+  // Cohort-only downloads, shown inside the forum. Files live in the private
+  // `cohort-files` Storage bucket at hiring/<slug>/<file> (never in this public
+  // repo) and are served by /api/hiring/file after a membership check.
+  resources?: FirmResource[]
+}
+
+export type FirmResource = {
+  id: string // URL id, e.g. 'governance-case-booklet'
+  title: string
+  note: string // one line on what it is and how to use it
+  credit?: string // who made it, when it is not ours
+  file: string // filename inside cohort-files/hiring/<slug>/
+  downloadName: string
 }
 
 export const FIRMS: Firm[] = [
@@ -157,6 +170,24 @@ export const FIRMS: Firm[] = [
       { label: 'Samagra JD: Associate / Sr Associate / Consultant', url: 'https://drive.google.com/file/d/1gAv1SBA1LSR1vszi2D2KGCgl2xrHVCi6/view' },
       { label: 'Samagra JD: Emerging Leader', url: 'https://drive.google.com/file/d/1o6ScmX9wT8RnQqC7MR0m8p27t1QO6AAC/view' },
       { label: 'Samagra\'s "We Are Hiring" announcement (Dec 2026)' },
+    ],
+    resources: [
+      {
+        id: 'governance-case-booklet',
+        title: 'Governance Consulting Case Booklet',
+        note: 'Samagra\'s own prep booklet for candidates: what the case round tests, the four parts of the interview, and worked public-sector cases. Read this first.',
+        credit: 'Samagra Governance',
+        file: 'governance-case-booklet.pdf',
+        downloadName: 'Samagra-Governance-Consulting-Case-Booklet.pdf',
+      },
+      {
+        id: 'impact-case-booklet',
+        title: 'Impact Consulting Casebook (Case Nexus Part I)',
+        note: 'Nine solved impact and development cases (education, health, agriculture, justice). Good volume practice for Rounds 2 to 4.',
+        credit: 'ISB Mohali Net Impact Club',
+        file: 'impact-case-booklet.pdf',
+        downloadName: 'Impact-Consulting-Casebook-Case-Nexus-Part-I.pdf',
+      },
     ],
   },
   {
