@@ -3,14 +3,16 @@ import type { Guide } from '@/lib/guides'
 export const foundersOfficeGuide: Guide = {
   slug: 'founders-office-roles-for-freshers',
   title: "Founder's Office Roles: What They Are, What They Pay, and How Freshers Get In",
-  seoTitle: "Founder's Office Jobs for Freshers: Role, Salary, How to Get In (India)",
+  seoTitle: "What Is a Founder's Office Role? Meaning, Work and Salary (India)",
   description:
-    "Founder's Office is one of the highest-leverage first jobs for ambitious non-tech freshers in India. What the role actually involves, realistic pay, who gets hired, and the exact way in.",
+    "A Founder's Office role means working directly with a startup founder on their top problems: special projects, analysis and operations. What the work looks like, pay in India, and how freshers get in.",
   category: 'CAREER PATH',
   datePublished: '2026-06-12',
-  dateModified: '2026-06-12',
+  dateModified: '2026-12-24',
   readMinutes: 7,
   md: String.raw`
+**Founder's Office meaning, in one line:** a Founder's Office role is a generalist job where you work directly with a startup's founder or CXO on their highest-priority problems, from special projects and analysis to operations that have no other owner. Freshers in India typically earn ₹6-12 LPA full-time, or ₹15K-40K a month as interns.
+
 "Founder's Office" is the most misunderstood job title in Indian startups, and for an ambitious fresher it's arguably the single best first job you can get. Here's the unvarnished version of what it is, what it pays, and how people actually land it.
 
 ## What a Founder's Office role actually is

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const company = COMPANIES.find((c) => c.slug === slug)
   if (!company) return { title: 'Company Aptitude Prep | Beyond Campus' }
   return {
-    title: `${company.name} Aptitude Test Pattern ${YEAR}: Syllabus, Cutoffs & Practice | Apti`,
+    title: `${company.name} Aptitude Test ${YEAR}: Syllabus, Pattern and Cutoffs`,
     description: `${company.name} aptitude round explained: ${company.sectionsLine}. Vendor: ${company.vendor}. The exact skills to drill, with free adaptive practice and a live readiness score.`,
     alternates: { canonical: `${SITE}/aptitude/companies/${company.slug}` },
     openGraph: {

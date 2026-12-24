@@ -71,7 +71,7 @@ export const JOB_DOMAINS: JobDomainInfo[] = [
     slug: 'founders-office',
     domain: 'founders_office',
     label: "Founder's Office",
-    title: "Founder's Office Jobs for Freshers in India",
+    title: "Founder's Office Internships and Jobs for Freshers in India",
     blurb:
       "Founder's Office and Chief of Staff style roles. The highest-leverage entry point for ambitious non-tech freshers.",
   },
