@@ -29,12 +29,12 @@ export const FIRMS: Firm[] = [
   {
     slug: 'samagra',
     name: 'Samagra',
-    short: 'Governance consulting with state and central governments. Applications are open now.',
+    short: 'Governance consulting with state governments. Applications are open now, for candidates with 1+ year of work experience.',
     seoTitle: 'Samagra Hiring Process 2027: Rounds, Video, Case Interview and Prep',
     seoDescription:
       'How Samagra hires Associates and Consultants: the one-page resume and 90-second video, the governance case interviews, timelines for the January 2027 rounds, and how to prepare.',
     intro:
-      'Samagra is a governance consulting firm that works with state and central governments on large public programs. It hires Associates, Senior Associates and Consultants through one common process, and the bar is high. Here is everything we know about how it works and how to prepare.',
+      'Samagra is a governance consulting firm that works with state and central governments on large public programs. This cycle it hires Associates, Senior Associates and Consultants (for people with at least a year of full-time work experience) and Emerging Leaders (for experienced professionals). Freshers and current students are not eligible this time. Here is how the process works and how to prepare.',
     status: {
       open: true,
       text: 'Applications are open. Recruitment talk on 4 Jan 2027, 7:30 PM (Zoom). Round 2 dates on the form: 16 or 17 Jan 2027.',
@@ -42,11 +42,11 @@ export const FIRMS: Firm[] = [
     asOf: '24 Dec 2026',
     facts: [
       { label: 'Roles open', value: 'Associate / Sr Associate / Consultant, and Emerging Leader' },
+      { label: 'Who can apply', value: '1+ year of full-time work experience. Not open to freshers this cycle.' },
       { label: 'Apply with', value: 'One-page resume (PDF, max 3 MB) + 90-second video' },
       { label: 'Deadline', value: 'Not stated on the site. Apply early.' },
       { label: 'Process length', value: 'Up to 8 weeks' },
-      { label: 'Base location', value: 'Delhi, with travel to client states' },
-      { label: 'Team size', value: '3 to 5 Associates and Consultants per program' },
+      { label: 'Emerging Leader', value: '34+ months of experience, incl. 24+ in consulting, FMCG sales, startup leadership or as a founder' },
     ],
     steps: [
       {
@@ -75,10 +75,12 @@ export const FIRMS: Firm[] = [
       },
     ],
     lookFor: [
-      'Strong logical reasoning and problem solving',
-      'Clear written and spoken communication',
-      'Genuine motivation for public impact',
-      'Prior development or consulting experience is not mandatory',
+      'Problem solving with an on-ground implementation lens',
+      'A record of leadership in college or at work',
+      'Analysis, both qualitative and quantitative',
+      'Strong written and spoken communication',
+      'Ability to build rapport with government officials',
+      'Resilience, and willingness to travel and stay in tier 2 cities',
     ],
     tips: [
       {
@@ -109,11 +111,11 @@ export const FIRMS: Firm[] = [
       },
       {
         q: 'Do I need consulting or development sector experience?',
-        a: 'No. Samagra says prior development or consulting experience is not mandatory. What they test is reasoning, problem solving and communication.',
+        a: 'No. You need a year or more of full-time work experience, but Samagra says it does not have to be in development or consulting. Your level (Associate, Senior Associate or Consultant) is decided at the interview stage based on your experience.',
       },
       {
-        q: 'Can I apply as a BBA or BCom student or fresher?',
-        a: 'The form only requires your undergraduate details; PG details are optional. One listing for an earlier cycle asked for final-year PG students, recent PG alumni or 18+ months of work experience, so read the JD for the role you apply to.',
+        q: 'Can I apply as a fresher or a final-year student?',
+        a: 'Not this cycle. Associate, Senior Associate and Consultant roles need at least 1 year (12+ months) of full-time work experience, and the Emerging Leader program needs 34+ months. If you are a student now, use this year to build that experience: Samagra runs hiring cycles regularly, and the process below stays largely the same.',
       },
       {
         q: 'What happens in the case interview?',
@@ -121,7 +123,7 @@ export const FIRMS: Firm[] = [
       },
       {
         q: 'Where will I work, and what is the salary?',
-        a: 'Delhi is the base for all programs, with teams working at client sites. Samagra discusses compensation before the final offer; it depends on your experience, education and role.',
+        a: 'Delhi is the base, with teams placed in state capitals and frequent travel to tier 2 cities. For Associate to Consultant, designation and salary are decided at the interview stage; the firm covers stay, food and local travel at program locations outside Delhi. The Emerging Leader JD lists total compensation of INR 40 LPA.',
       },
       {
         q: 'How long does the whole process take?',
@@ -135,6 +137,8 @@ export const FIRMS: Firm[] = [
     sources: [
       { label: 'Samagra: Join us (application form)', url: 'https://samagragovernance.in/joinus/' },
       { label: 'Samagra: Careers and FAQs', url: 'https://samagragovernance.in/careers/' },
+      { label: 'Samagra JD: Associate / Sr Associate / Consultant', url: 'https://drive.google.com/file/d/1gAv1SBA1LSR1vszi2D2KGCgl2xrHVCi6/view' },
+      { label: 'Samagra JD: Emerging Leader', url: 'https://drive.google.com/file/d/1o6ScmX9wT8RnQqC7MR0m8p27t1QO6AAC/view' },
       { label: 'DevInfo: earlier Samagra listing with round structure', url: 'https://devinfo.in/job/samagra-delhi-19-openings-samagra/' },
       { label: 'Glassdoor: Samagra interview reviews', url: 'https://www.glassdoor.co.in/Interview/Samagra-Development-Associates-Interview-Questions-E2146793.htm' },
     ],
