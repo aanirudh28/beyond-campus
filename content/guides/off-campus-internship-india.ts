@@ -11,7 +11,7 @@ export const offCampusInternshipGuide: Guide = {
   dateModified: '2026-06-12',
   readMinutes: 9,
   md: String.raw`
-If your college doesn't get McKinsey, EY, or hot startups on campus, nobody is coming to hand you an internship. That's the bad news. The good news: **off-campus hiring is bigger than campus hiring.** Most startups and mid-size firms never visit any campus at all. They hire whoever shows up well.
+If your college doesn't get McKinsey, EY, or hot startups on campus, nobody is coming to hand you an internship. That's the bad news. The good news: **off-campus hiring is bigger than campus hiring.** Most startups and mid-size firms never visit any campus at all. They hire whoever shows up well. (Final year and after a full-time job? Read the [off-campus placement guide](/guides/how-to-get-off-campus-placement).)
 
 This is the exact system we run with students at Beyond Campus. It has produced offers at EY, Times of India, Blinkit, Gain.pro and dozens of startups, almost all from tier-2 and tier-3 colleges. No referrals from rich uncles required.
 

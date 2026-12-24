@@ -4,6 +4,7 @@ import { consultingWithoutIimGuide } from '@/content/guides/consulting-internshi
 import { foundersOfficeGuide } from '@/content/guides/founders-office-roles-freshers'
 import { readYourEmailGuide } from '@/content/guides/how-to-know-if-someone-read-your-email'
 import { jobApplicationTrackerGuide } from '@/content/guides/job-application-tracker'
+import { offCampusPlacementGuide } from '@/content/guides/off-campus-placement-india'
 
 /* ----------------------------------------------------------------------------
    Guides are TS modules exporting frontmatter + a markdown body (no fs reads,
@@ -30,6 +31,7 @@ const GUIDES: Guide[] = [
   foundersOfficeGuide,
   readYourEmailGuide,
   jobApplicationTrackerGuide,
+  offCampusPlacementGuide,
 ]
 
 export function getAllGuides(): Guide[] {

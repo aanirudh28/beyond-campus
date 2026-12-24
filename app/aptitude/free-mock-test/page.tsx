@@ -58,6 +58,7 @@ const FAQ: [string, string][] = [
   ['Which topics come most often in aptitude tests?', 'Percentages, profit and loss, ratios, time and work, time-speed-distance, number series, coding-decoding, syllogisms, reading comprehension and simple data tables. This mock covers all of them.'],
   ['Is there negative marking in placement aptitude tests?', 'It depends on the company. Banks such as ICICI, HDFC and Axis often use negative marking, while many Big 4 tests do not. Check the instructions screen before you start.'],
   ['How do I prepare for an aptitude test in two weeks?', 'Take this mock to find your weak sections, then practise only those topics on a timer every day. Retake a full mock at the end of each week to check your speed.'],
+  ['How do I get placed off campus?', 'Apply through official career pages, reach a recruiter or hiring manager directly, use employee referrals, and clear the aptitude round. Our off-campus placement guide walks through each step.'],
 ]
 
 const TIER_LABEL: Record<string, string> = { big4: 'Big 4', consulting: 'Consulting', banking: 'Banking', fmcg: 'FMCG', newage: 'Startups and new-age' }

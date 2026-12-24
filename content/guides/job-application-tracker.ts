@@ -102,6 +102,6 @@ Want to know whether a recruiter even opened your email before you follow up? Re
 
 **What should a fresher put in the status column?** Use a fixed list: Wishlist, Applied, Followed up, Interviewing, Offer, Rejected, No response. A fixed list is what lets you sort and count.
 
-New to applying off campus? Start with the full [off-campus internship playbook](/guides/how-to-get-an-off-campus-internship-in-india), then set up your tracker before you send the first application.
+New to applying off campus? Start with the [off-campus internship playbook](/guides/how-to-get-an-off-campus-internship-in-india) or, for full-time roles, the [off-campus placement guide](/guides/how-to-get-off-campus-placement). Then set up your tracker before you send the first application.
 `,
 }
