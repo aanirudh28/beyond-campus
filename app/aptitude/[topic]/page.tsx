@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getPublicTopics, getSeoQuestionsForTopic, DOMAIN_LABELS } from '@/lib/apti-public'
+import { getPublicTopicsStrict, getSeoQuestionsForTopic, DOMAIN_LABELS } from '@/lib/apti-public'
 import { COMPANIES } from '@/lib/apti-companies'
 import PublicQuestion from '@/app/components/apti/PublicQuestion'
 import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
@@ -16,7 +16,7 @@ const SITE = 'https://www.beyond-campus.in'
 
 export async function generateMetadata({ params }: { params: Promise<{ topic: string }> }): Promise<Metadata> {
   const { topic: slug } = await params
-  const topic = (await getPublicTopics()).find((t) => t.slug === slug)
+  const topic = (await getPublicTopicsStrict()).find((t) => t.slug === slug)
   if (!topic) return { title: 'Aptitude Practice | Beyond Campus' }
   return {
     title: `${topic.name} Aptitude Questions, Shortcuts & Traps | Apti by Beyond Campus`,
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ topic: st
 
 export default async function TopicHub({ params }: { params: Promise<{ topic: string }> }) {
   const { topic: slug } = await params
-  const topics = await getPublicTopics()
+  const topics = await getPublicTopicsStrict()
   const topic = topics.find((t) => t.slug === slug)
   if (!topic) notFound()
 

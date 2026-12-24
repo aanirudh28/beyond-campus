@@ -1,5 +1,5 @@
 export const metadata = {
-  title: '50 Cold Email Templates for Internships India — Beyond Campus',
+  title: '50 Cold Email Templates for Internships in India (Free) | Beyond Campus',
   description: 'Free cold email templates that get replies from HRs, founders, and hiring managers. Built for consulting, finance, marketing, and startup internship applications in India.',
   alternates: { canonical: 'https://www.beyond-campus.in/resources/cold-email-pack' },
   openGraph: {

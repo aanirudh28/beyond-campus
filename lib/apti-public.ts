@@ -61,6 +61,15 @@ export async function getPublicTopics(): Promise<PublicTopic[]> {
   }
 }
 
+// For page renders: throws when the database is unreachable instead of returning [],
+// so a Supabase hiccup becomes a retryable 500 (ISR keeps serving the last good page)
+// rather than a 404 that tells Google the page is gone.
+export async function getPublicTopicsStrict(): Promise<PublicTopic[]> {
+  const topics = await getPublicTopics()
+  if (topics.length === 0) throw new Error('apti curriculum unavailable')
+  return topics
+}
+
 interface SeoQuestionRow {
   seo_slug: string
   skill_id: string
@@ -119,20 +128,20 @@ export async function getSeoQuestionsForTopic(topicSlug: string, limit = 3): Pro
   }
 }
 
+// null only when the question truly doesn't exist; a database error throws (500, retryable)
+// so Google never sees a false 404 during an outage.
 export async function getSeoQuestionBySlug(slug: string): Promise<PublicQuestion | null> {
-  try {
-    const { data } = await serviceClient()
-      .from('apti_questions')
-      .select(SEO_SELECT)
-      .eq('status', 'approved')
-      .eq('seo_slug', slug)
-      .maybeSingle()
-    if (!data) return null
-    const [q] = await toPublic([data as SeoQuestionRow])
-    return q ?? null
-  } catch {
-    return null
-  }
+  const { data, error } = await serviceClient()
+    .from('apti_questions')
+    .select(SEO_SELECT)
+    .eq('status', 'approved')
+    .eq('seo_slug', slug)
+    .maybeSingle()
+  if (error) throw new Error(`apti question lookup failed: ${error.message}`)
+  if (!data) return null
+  const [q] = await toPublic([data as SeoQuestionRow])
+  if (!q) throw new Error('apti question render failed')
+  return q
 }
 
 // Sitemap + hub cross-links: slugs only, capped.

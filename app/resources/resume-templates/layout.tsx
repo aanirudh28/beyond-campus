@@ -1,6 +1,6 @@
 export const metadata = {
-  title: 'Resume Templates — LSE, IIM, DU Format | Beyond Campus',
-  description: '6 ATS-optimized resume templates for non-tech students — LSE format (free), IIM format, DU format, Startup format, Finance format, and Marketing format.',
+  title: 'Resume Templates for Freshers in India: LSE, IIM and DU Formats | Beyond Campus',
+  description: '6 ATS-friendly resume templates for BBA, BCom and MBA freshers: the LSE format (free), plus IIM, DU, Startup, Finance and Marketing formats.',
   alternates: { canonical: 'https://www.beyond-campus.in/resources/resume-templates' },
 }
 

@@ -106,12 +106,15 @@ export async function getPublishedJobs(domain?: string, limit = 100): Promise<Pu
 
 export async function getPublishedJob(id: string): Promise<PublicJob | null> {
   if (!UUID_RE.test(id)) return null
-  const { data } = await anonClient()
+  const { data, error } = await anonClient()
     .from('jobs')
     .select(JOB_COLUMNS)
     .eq('status', 'published')
     .eq('id', id)
     .maybeSingle()
+  // A database error must not look like "job removed": throw (500, retryable) so
+  // Google keeps the page instead of logging a 404 during a Supabase outage.
+  if (error) throw new Error(`job lookup failed: ${error.message}`)
   return (data as PublicJob | null) || null
 }
 

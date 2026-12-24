@@ -127,7 +127,7 @@ export async function loadCurriculum(): Promise<Curriculum> {
   if (cached && Date.now() - cached.at < CURRICULUM_TTL_MS) return cached.data
 
   const svc = serviceClient()
-  const [{ data: topics }, { data: skills }] = await Promise.all([
+  const [{ data: topics, error: topicsErr }, { data: skills, error: skillsErr }] = await Promise.all([
     svc.from('apti_topics').select('*').order('ord'),
     svc.from('apti_skills').select('*').order('ord'),
   ])
@@ -158,7 +158,9 @@ export async function loadCurriculum(): Promise<Curriculum> {
     domainOfSkill: (skillId: string) => domainBySkill.get(skillId) ?? 'quant',
     prereqBySkillId,
   }
-  curriculumCache = { data, at: Date.now() }
+  // Never cache a failed load: an empty curriculum cached for 5 minutes made every
+  // public topic page answer 404 during Supabase hiccups, and Google dropped them.
+  if (!topicsErr && !skillsErr && data.topics.length > 0) curriculumCache = { data, at: Date.now() }
   return data
 }
 
