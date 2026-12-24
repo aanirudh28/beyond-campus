@@ -48,7 +48,7 @@ When there's no campus filter, your college matters far less than four signals:
 
 **Weeks 1-2: Case fundamentals.** Learn the core structures: profitability, market entry, market sizing. Free casebooks from IIM-A, IIM-B, ISB and others are the standard prep material; we host a [free casebook library](/resources/consulting) so you don't have to hunt for PDFs. Do 2 cases a day, out loud.
 
-**Weeks 3-4: Guesstimates plus a portfolio piece.** Guesstimates ("How many cars are sold in Pune annually?") are the most common fresher screen. Practice 20. In parallel, produce ONE artifact: a 5-page market analysis of an industry you like. This becomes your cold-email attachment and interview talking point.
+**Weeks 3-4: Guesstimates plus a portfolio piece.** Guesstimates ("How many cars are sold in Pune annually?") are the most common fresher screen. Practice 20, starting with these [guesstimate questions with answers](/guides/guesstimate-questions-with-answers). In parallel, produce ONE artifact: a 5-page market analysis of an industry you like. This becomes your cold-email attachment and interview talking point.
 
 **Weeks 5-6: Outreach blitz.** Build a target list of 30 firms across MBB knowledge teams, Big 4, boutiques and internal strategy (the method is in the [off-campus playbook](/guides/how-to-get-an-off-campus-internship-in-india)). Then run the sequence: apply, cold email the same day, LinkedIn touch, follow-up on day 6. Use the [cold email templates](/guides/cold-email-to-hr-for-internship) and lead with your portfolio piece: "I did a market-entry analysis of the Indian EV-charging space; sharing it in case it's useful. I'd love to do this work for [Firm]."
 

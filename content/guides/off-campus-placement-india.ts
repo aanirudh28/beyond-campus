@@ -82,7 +82,7 @@ Most fresher hiring for business roles follows a similar shape:
 |---|---|---|
 | Online aptitude test | Quant, logical reasoning, verbal, data interpretation | Timed daily practice and a weekly [mock test](/aptitude/free-mock-test) |
 | Group discussion or JAM | Structured thinking and communication | Practise speaking for 60 seconds on any topic, with a clear point and two reasons |
-| Case, assignment or role round | Problem solving for the actual job | Guesstimates and short cases for consulting, Excel and statements for finance, a pitch for sales |
+| Case, assignment or role round | Problem solving for the actual job | [Guesstimates](/guides/guesstimate-questions-with-answers) and short cases for consulting, Excel and statements for finance, a pitch for sales |
 | HR and fit interview | Motivation, clarity, stability | A crisp 90-second introduction and a real answer to "why this company" |
 
 Ambitious about consulting? The top firms hire graduates off campus every year into their knowledge and capability teams, such as BCG’s knowledge and analytics teams, the Bain Capability Network and McKinsey’s knowledge centres. These are doors most students never hear about. Read [how to break into consulting without an IIM tag](/guides/consulting-internship-without-an-iim).

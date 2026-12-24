@@ -224,6 +224,9 @@ function GuestimateFeaturedCard({ total, week }: { total: number; week: number }
       </div>
 
       <p style={{ fontSize: 14, color: '#57534B', lineHeight: 1.7, marginBottom: 16 }}>{GUESTIMATE.description}</p>
+      <p style={{ fontSize: 13.5, color: '#57534B', lineHeight: 1.6, margin: '-6px 0 16px' }}>
+        New to guesstimates? Start with <Link href="/guides/guesstimate-questions-with-answers" style={{ color: '#2B50E8', fontWeight: 600 }}>7 solved guesstimate questions and the framework</Link>.
+      </p>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <span style={{ fontSize: 12, color: '#8A8478', fontWeight: 500 }}>PDF · {GUESTIMATE.size}</span>

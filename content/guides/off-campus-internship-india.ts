@@ -74,7 +74,7 @@ Off-campus fresher interviews for business roles are predictable:
 
 - **"Walk me through your resume":** 90 seconds, ending on why this role.
 - **"Why us?":** this is where your Step 2 research pays off. Name a product detail, a recent launch, a founder's post.
-- **A small case or assignment:** consulting-style guesstimate, a marketing plan, a sales pitch. For consulting prep specifically, see [how to break into consulting without an IIM tag](/guides/consulting-internship-without-an-iim).
+- **A small case or assignment:** consulting-style [guesstimate](/guides/guesstimate-questions-with-answers), a marketing plan, a sales pitch. For consulting prep specifically, see [how to break into consulting without an IIM tag](/guides/consulting-internship-without-an-iim).
 - **"What do you want to learn?":** have a real answer tied to the company's actual work.
 
 If you're given a take-home assignment, treat it as the interview. Submit in 48 hours, one page longer than asked, with one idea they haven't thought of.
