@@ -126,6 +126,7 @@ export default async function VendorPage({ params }: { params: Promise<{ slug: s
           <Link href="/login?next=/practice" className="btn-primary" style={{ marginTop: 18, padding: '14px 30px', fontSize: 15 }}>
             <span>Practice these at your level →</span>
           </Link>
+          <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>Take the free aptitude mock test, no signup →</Link></p>
         </div>
       </section>
 

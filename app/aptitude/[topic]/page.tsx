@@ -90,6 +90,7 @@ export default async function TopicHub({ params }: { params: Promise<{ topic: st
           <Link href="/login?next=/practice" className="btn-primary" style={{ marginTop: 8, padding: '14px 30px', fontSize: 15 }}>
             <span>Practice {topic.name.toLowerCase()} at your level →</span>
           </Link>
+          <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>Test yourself across all four sections: free placement mock test →</Link></p>
         </div>
       </section>
 

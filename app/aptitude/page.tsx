@@ -143,6 +143,7 @@ export default async function AptitudeLanding() {
             <p style={{ color: 'var(--muted-2)', fontSize: 12.5, marginTop: 16 }}>
               Sign in with Google or LinkedIn · 12 minutes a day · No credit card, ever
             </p>
+            <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>Or take the free 20-minute placement mock test, no signup →</Link></p>
           </div>
         </div>
       </section>

@@ -119,6 +119,7 @@ export default function CompaniesIndex() {
           <Link href="/login?next=/practice" className="btn-primary" style={{ padding: '14px 32px', fontSize: 15.5 }}>
             <span>Start free practice →</span>
           </Link>
+          <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>Or take the free aptitude mock test, no signup →</Link></p>
         </div>
       </section>
 

@@ -155,6 +155,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             <span>Get my {company.name} readiness score →</span>
           </Link>
           <p style={{ color: 'var(--muted-2)', fontSize: 12.5, margin: '14px 0 0' }}>Free forever · 8-question diagnostic · no credit card</p>
+          <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>Or take the free aptitude mock test first, no signup →</Link></p>
         </div>
       </section>
 

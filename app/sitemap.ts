@@ -24,6 +24,7 @@ const STATIC_ROUTES: [string, 'daily' | 'weekly' | 'monthly', number][] = [
   ['/job-tracker', 'weekly', 0.9],
   ['/read-receipts', 'weekly', 0.9],
   ['/aptitude', 'weekly', 0.9],
+  ['/aptitude/free-mock-test', 'weekly', 0.9],
   ['/20years', 'weekly', 0.9],
   ['/resources/resume-roast', 'weekly', 0.9],
   ['/program', 'weekly', 0.8],
