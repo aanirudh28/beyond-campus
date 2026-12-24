@@ -30,8 +30,9 @@ export type Firm = {
   faq: FirmQA[] // written by Anirudh; shown on the guide and pinned in the forum
   sources: { label: string; url?: string }[]
   // Cohort-only downloads, shown inside the forum. Files live in the private
-  // `cohort-files` Storage bucket at hiring/<slug>/<file> (never in this public
-  // repo) and are served by /api/hiring/file after a membership check.
+  // `cohort-files` Storage bucket in a hiring/<firm> folder (any capitalisation,
+  // e.g. Hiring/Samagra), never in this public repo, and are served by
+  // /api/hiring/file after a membership check.
   resources?: FirmResource[]
 }
 
@@ -40,7 +41,7 @@ export type FirmResource = {
   title: string
   note: string // one line on what it is and how to use it
   credit?: string // who made it, when it is not ours
-  file: string // filename inside cohort-files/hiring/<slug>/
+  match: string // lowercase word the uploaded filename contains, e.g. 'governance'
   downloadName: string
 }
 
@@ -177,7 +178,7 @@ export const FIRMS: Firm[] = [
         title: 'Governance Consulting Case Booklet',
         note: 'Samagra\'s own prep booklet for candidates: what the case round tests, the four parts of the interview, and worked public-sector cases. Read this first.',
         credit: 'Samagra Governance',
-        file: 'governance-case-booklet.pdf',
+        match: 'governance',
         downloadName: 'Samagra-Governance-Consulting-Case-Booklet.pdf',
       },
       {
@@ -185,7 +186,7 @@ export const FIRMS: Firm[] = [
         title: 'Impact Consulting Casebook (Case Nexus Part I)',
         note: 'Nine solved impact and development cases (education, health, agriculture, justice). Good volume practice for Rounds 2 to 4.',
         credit: 'ISB Mohali Net Impact Club',
-        file: 'impact-case-booklet.pdf',
+        match: 'impact',
         downloadName: 'Impact-Consulting-Casebook-Case-Nexus-Part-I.pdf',
       },
     ],
