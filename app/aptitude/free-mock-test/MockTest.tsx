@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { MOCK_MINUTES, MOCK_QUESTIONS, MOCK_SECTIONS, type MockQuestion } from '@/lib/apti-free-mock'
 
+// Styles live in ./styles.ts (MOCK_CSS), rendered once by the server page.
+
 const KEYS = ['A', 'B', 'C', 'D']
 
 function fmt(sec: number) {
@@ -14,23 +16,35 @@ function fmt(sec: number) {
 
 function verdict(score: number, total: number) {
   const pct = score / total
-  if (pct >= 0.8) return { label: 'Test-ready', note: 'You would clear most first-round cutoffs. Now practise speed: real tests give you about a minute a question.' }
-  if (pct >= 0.6) return { label: 'Close', note: 'Around the typical cutoff zone. Fix the topics you missed below and you move from borderline to safe.' }
-  return { label: 'Needs a plan', note: 'Normal for a first attempt. Most marks come from a handful of topics, so a focused two-week plan moves this fast.' }
+  if (pct >= 0.8) return { label: 'Test-ready', tone: 'good', note: 'You would clear most first-round cutoffs. Now practise speed: real tests give you about a minute a question.' }
+  if (pct >= 0.6) return { label: 'Close', tone: 'mid', note: 'Around the typical cutoff zone. Fix the topics you missed below and you move from borderline to safe.' }
+  return { label: 'Needs a plan', tone: 'low', note: 'Normal for a first attempt. Most marks come from a handful of topics, so a focused two-week plan moves this fast.' }
+}
+
+/** Counts up from 0 to `to` once, for a small "reveal" moment on the result card. */
+function useCountUp(to: number, run: boolean) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    if (!run) return
+    let raf = 0
+    const t0 = performance.now()
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 900)
+      setV(Math.round(to * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to, run])
+  return run ? v : 0
 }
 
 function Table({ t }: { t: NonNullable<MockQuestion['table']> }) {
   return (
-    <div style={{ overflowX: 'auto', margin: '0 0 14px' }}>
-      <table style={{ borderCollapse: 'collapse', fontSize: 14, minWidth: 320 }}>
-        <thead>
-          <tr>{t.head.map((h) => <th key={h} style={{ textAlign: 'left', padding: '8px 14px', borderBottom: '1px solid rgba(255,255,255,0.15)', color: 'var(--muted)', fontWeight: 600 }}>{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {t.rows.map((r) => (
-            <tr key={r[0]}>{r.map((c, i) => <td key={i} style={{ padding: '8px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontFamily: 'var(--mono)' }}>{c}</td>)}</tr>
-          ))}
-        </tbody>
+    <div className="mk-qtable">
+      <table>
+        <thead><tr>{t.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{t.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   )
@@ -77,56 +91,67 @@ export default function MockTest() {
     const qs = MOCK_QUESTIONS.filter((q) => q.section === s)
     return { s, got: qs.filter((q) => answers[q.id] === q.answer).length, of: qs.length }
   }), [answers])
-  const missedTopics = MOCK_QUESTIONS.filter((q) => answers[q.id] !== q.answer)
+  const missedTopics = Array.from(new Set(MOCK_QUESTIONS.filter((q) => answers[q.id] !== q.answer).map((q) => q.topic)))
   const answered = Object.keys(answers).length
   const v = verdict(score, total)
+  const shown = useCountUp(score, submitted)
+  const ring = 2 * Math.PI * 52
 
   const reset = () => { setAnswers({}); setStartedAt(null); setSubmitted(false); setUsedSec(0); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const urgent = !submitted && startedAt !== null && left < 120
 
   return (
-    <div>
-      {/* sticky timer bar */}
-      <div style={{ position: 'sticky', top: 78, zIndex: 5, margin: '0 0 18px', padding: '12px 16px', borderRadius: 14, background: 'rgba(16,16,24,0.92)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--muted)' }}>
-          {submitted ? `Score ${score}/${total}` : startedAt ? `${answered}/${total} answered` : 'Timer starts on your first answer'}
-        </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 15, fontWeight: 700, color: !submitted && startedAt && left < 120 ? '#F87171' : 'white' }}>
-          {submitted ? `Time used ${fmt(usedSec)}` : `⏱ ${startedAt ? fmt(left) : `${MOCK_MINUTES}:00`}`}
-        </span>
-        {!submitted ? (
-          <button onClick={submit} disabled={answered === 0} className="btn-primary" style={{ padding: '9px 18px', fontSize: 13.5, opacity: answered === 0 ? 0.5 : 1, border: 0, cursor: answered === 0 ? 'default' : 'pointer' }}>
-            <span>Submit test</span>
-          </button>
-        ) : (
-          <button onClick={reset} style={{ padding: '9px 18px', fontSize: 13.5, borderRadius: 100, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: 'white', cursor: 'pointer', fontFamily: 'inherit' }}>
-            Retake
-          </button>
-        )}
+    <div className="mk">
+      {/* sticky timer + progress */}
+      <div className="mk-bar">
+        <div className="mk-bar-row">
+          <span className="mk-bar-l">
+            {submitted ? `Score ${score}/${total}` : startedAt ? `${answered} of ${total} answered` : 'Timer starts on your first answer'}
+          </span>
+          <span className={`mk-clock${urgent ? ' urgent' : ''}`}>
+            {submitted ? `Time used ${fmt(usedSec)}` : `${startedAt ? fmt(left) : `${MOCK_MINUTES}:00`}`}
+          </span>
+          {!submitted ? (
+            <button onClick={submit} disabled={answered === 0} className="bc-btn bc-btn-primary bc-btn-sm">Submit test</button>
+          ) : (
+            <button onClick={reset} className="bc-btn bc-btn-outline bc-btn-sm">Retake</button>
+          )}
+        </div>
+        <div className="mk-bar-meter"><span style={{ width: `${(answered / total) * 100}%` }} /></div>
       </div>
 
       {submitted && (
-        <div ref={resultRef} className="bc-card apti-in" style={{ padding: '24px 22px', marginBottom: 22, scrollMarginTop: 140, background: 'linear-gradient(180deg, rgba(79,124,255,0.12), rgba(123,97,255,0.05))', border: '1px solid rgba(79,124,255,0.35)' }}>
-          <p className="mono-label" style={{ fontSize: 11, color: 'var(--blue-soft)', margin: '0 0 8px' }}>Your result · {v.label}</p>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 44, lineHeight: 1, margin: '0 0 10px' }}>
-            {score}<span style={{ color: 'var(--muted)', fontSize: 26 }}> / {total}</span>
+        <div ref={resultRef} className={`mk-result ${v.tone}`}>
+          <div className="mk-result-top">
+            <div className="mk-ring" aria-label={`Score ${score} out of ${total}`}>
+              <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden>
+                <circle cx="64" cy="64" r="52" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="12" />
+                <circle cx="64" cy="64" r="52" fill="none" stroke="#fff" strokeWidth="12" strokeLinecap="round"
+                  strokeDasharray={ring} strokeDashoffset={ring * (1 - shown / total)} transform="rotate(-90 64 64)" />
+              </svg>
+              <div className="mk-ring-n">{shown}<span>/{total}</span></div>
+            </div>
+            <div>
+              <div className="mk-result-k">Your result</div>
+              <div className="mk-result-h">{v.label}</div>
+              <p>{v.note}</p>
+            </div>
           </div>
-          <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, lineHeight: 1.65, margin: '0 0 18px' }}>{v.note}</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 18 }}>
+          <div className="mk-secs">
             {bySection.map((b) => (
-              <div key={b.s} style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 4 }}>{b.s}</div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 18, fontWeight: 700, color: b.got === b.of ? '#34D399' : b.got === 0 ? '#F87171' : 'white' }}>{b.got}/{b.of}</div>
+              <div key={b.s} className="mk-sec">
+                <div className="mk-sec-row"><span>{b.s}</span><b>{b.got}/{b.of}</b></div>
+                <div className="mk-sec-meter"><span className={b.got === b.of ? 'full' : ''} style={{ width: `${(b.got / b.of) * 100}%` }} /></div>
               </div>
             ))}
           </div>
           {missedTopics.length > 0 && (
-            <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.7, margin: '0 0 18px' }}>
-              Work on: {missedTopics.map((q) => q.topic).join(', ')}. Each solution below shows the method and the shortcut.
-            </p>
+            <p className="mk-work">Work on: {missedTopics.join(', ')}. Each solution below shows the method and the shortcut.</p>
           )}
-          <Link href="/login?next=/practice" className="btn-primary" style={{ padding: '13px 24px', fontSize: 14.5 }}>
-            <span>Get a free daily practice set at your level →</span>
-          </Link>
+          <div className="mk-result-cta">
+            <Link href="/login?next=/practice" className="bc-btn bc-btn-white">Get a free daily practice set at your level →</Link>
+            <button onClick={reset} className="bc-btn bc-btn-ghost">Retake the mock</button>
+          </div>
         </div>
       )}
 
@@ -136,59 +161,38 @@ export default function MockTest() {
         return (
           <div key={q.id}>
             {showSection && (
-              <h3 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 22, margin: n === 0 ? '0 0 12px' : '28px 0 12px', letterSpacing: -0.3 }}>
-                {q.section}
+              <h3 className={`mk-sec-h${n === 0 ? ' first' : ''}`}>
+                <span>{String(MOCK_SECTIONS.indexOf(q.section) + 1).padStart(2, '0')}</span>{q.section}
               </h3>
             )}
-            <div className="bc-card" style={{ padding: '20px 20px 18px', marginBottom: 14, background: 'linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.015))' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-                <span className="mono-label" style={{ fontSize: 10.5, color: 'var(--blue-soft)' }}>Q{n + 1} · {q.topic}</span>
-              </div>
-              <p style={{ fontSize: 15.5, lineHeight: 1.65, color: 'rgba(255,255,255,0.92)', margin: '0 0 14px', whiteSpace: 'pre-wrap' }}>{q.stem}</p>
+            <div className={`mk-q${chosen !== undefined && !submitted ? ' picked' : ''}`}>
+              <div className="mk-q-k">Q{n + 1} · {q.topic}</div>
+              <p className="mk-q-stem">{q.stem}</p>
               {q.table && <Table t={q.table} />}
-              <div style={{ display: 'grid', gap: 8 }}>
+              <div className="mk-opts">
                 {q.options.map((o, i) => {
                   const isAnswer = submitted && i === q.answer
                   const isMiss = submitted && chosen === i && i !== q.answer
                   const isPicked = !submitted && chosen === i
+                  const cls = isAnswer ? 'ok' : isMiss ? 'miss' : isPicked ? 'on' : submitted ? 'dim' : ''
                   return (
-                    <button
-                      key={o}
-                      onClick={() => pick(q, i)}
-                      disabled={submitted}
-                      className="apti-option"
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', width: '100%',
-                        padding: '11px 14px', borderRadius: 12, fontSize: 14.5, fontFamily: 'inherit', color: 'white',
-                        cursor: submitted ? 'default' : 'pointer',
-                        background: isAnswer ? 'rgba(52,211,153,0.1)' : isMiss ? 'rgba(248,113,113,0.1)' : isPicked ? 'rgba(79,124,255,0.16)' : 'rgba(255,255,255,0.03)',
-                        border: `1px solid ${isAnswer ? 'rgba(52,211,153,0.5)' : isMiss ? 'rgba(248,113,113,0.5)' : isPicked ? 'rgba(79,124,255,0.6)' : 'rgba(255,255,255,0.09)'}`,
-                        opacity: submitted && !isAnswer && !isMiss ? 0.5 : 1,
-                      }}
-                    >
-                      <span style={{
-                        width: 26, height: 26, minWidth: 26, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        fontWeight: 700, fontFamily: 'var(--mono)', fontSize: 12,
-                        background: isAnswer ? '#34D399' : isMiss ? '#F87171' : isPicked ? '#4F7CFF' : 'rgba(255,255,255,0.07)',
-                        color: isAnswer || isMiss ? '#0B0B0F' : 'white',
-                      }}>
-                        {isAnswer ? '✓' : isMiss ? '✕' : KEYS[i]}
-                      </span>
-                      <span style={{ lineHeight: 1.5 }}>{o}</span>
+                    <button key={o} onClick={() => pick(q, i)} disabled={submitted} className={`mk-opt ${cls}`}>
+                      <span className="mk-key">{isAnswer ? '✓' : isMiss ? '✕' : KEYS[i]}</span>
+                      <span>{o}</span>
                     </button>
                   )
                 })}
               </div>
               {submitted && (
-                <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <p style={{ fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.85)', margin: 0 }}>
-                    <strong style={{ color: chosen === q.answer ? '#34D399' : chosen === undefined ? 'var(--muted)' : '#F87171' }}>
+                <div className="mk-sol">
+                  <p>
+                    <strong className={chosen === q.answer ? 'ok' : chosen === undefined ? '' : 'miss'}>
                       {chosen === q.answer ? 'Correct. ' : chosen === undefined ? `Not answered. Answer: ${KEYS[q.answer]}. ` : `Answer: ${KEYS[q.answer]}. `}
                     </strong>
                     {q.solution}
                   </p>
-                  {q.shortcut && <p style={{ fontSize: 13.5, lineHeight: 1.65, color: 'var(--blue-soft)', margin: '8px 0 0' }}>Shortcut: {q.shortcut}</p>}
-                  {q.topicHref && <Link href={q.topicHref} style={{ display: 'inline-block', marginTop: 8, fontSize: 13.5, color: 'var(--blue-soft)', fontWeight: 600 }}>More {q.topic.toLowerCase()} practice →</Link>}
+                  {q.shortcut && <p className="mk-short">Shortcut: {q.shortcut}</p>}
+                  {q.topicHref && <Link href={q.topicHref} className="mk-more">More {q.topic.toLowerCase()} practice →</Link>}
                 </div>
               )}
             </div>
@@ -197,8 +201,8 @@ export default function MockTest() {
       })}
 
       {!submitted && (
-        <button onClick={submit} disabled={answered === 0} className="btn-primary" style={{ marginTop: 6, padding: '14px 30px', fontSize: 15, border: 0, cursor: answered === 0 ? 'default' : 'pointer', opacity: answered === 0 ? 0.5 : 1 }}>
-          <span>Submit and see your score →</span>
+        <button onClick={submit} disabled={answered === 0} className="bc-btn bc-btn-primary bc-btn-lg" style={{ marginTop: 8 }}>
+          Submit and see your score →
         </button>
       )}
     </div>

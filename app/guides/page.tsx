@@ -1,86 +1,101 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getAllGuides } from '@/lib/guides'
-import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
+import { BrandStyles, BrandNav, BrandFooter, Label } from '@/app/components/brand'
+import { GUIDE_CSS } from './styles'
 
 export const metadata: Metadata = {
   title: 'Career Guides for Off-Campus Job Hunting in India | Beyond Campus',
   description:
-    'In-depth, no-fluff guides for non-tech students hunting off-campus: cold emails that get replies, breaking into consulting without an IIM, Founder\'s Office roles, and the full internship playbook.',
+    'In-depth, no-fluff guides for students hunting off-campus: off-campus placements and internships, cold emails that get replies, guesstimates, consulting without an IIM, Founder\'s Office roles and job application trackers.',
   alternates: { canonical: 'https://www.beyond-campus.in/guides' },
   openGraph: {
     title: 'Career Guides for Off-Campus Job Hunting in India',
     description:
-      'No-fluff guides: cold emails that get replies, consulting without an IIM, Founder\'s Office roles, the full off-campus playbook.',
+      'No-fluff guides: off-campus placements, cold emails that get replies, guesstimates, consulting without an IIM, Founder\'s Office roles.',
     url: 'https://www.beyond-campus.in/guides',
   },
 }
 
+const TONES = ['gd-t-blue', 'gd-t-ink', 'gd-t-peach', 'gd-t-lilac', 'gd-t-green', 'gd-t-paper', 'gd-t-peach', 'gd-t-lilac']
+
+const Check = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".18" /><path d="M6 10.4 8.7 13 14 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+
 export default function GuidesPage() {
   const guides = getAllGuides()
+  const latest = guides.reduce((a, g) => (g.dateModified > a ? g.dateModified : a), '')
+  const updated = latest
+    ? new Date(latest + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : ''
 
   return (
-    <PageShell>
-      <SiteNav links={[{ label: 'Jobs', href: '/jobs' }, { label: 'Guides', href: '/guides' }]} />
-      <section style={{ position: 'relative', overflow: 'hidden', padding: '120px 24px 40px' }}>
-        <HeroGlow />
-        <div style={{ maxWidth: 880, margin: '0 auto', position: 'relative' }}>
-          <div className="mono-label" style={{ marginBottom: 18 }}>
-            FIELD-TESTED · NO FLUFF
-          </div>
-          <h1
-            style={{
-              fontFamily: 'var(--serif)',
-              fontSize: 'clamp(34px, 5.5vw, 58px)',
-              lineHeight: 1.08,
-              letterSpacing: -1.5,
-              fontWeight: 400,
-              marginBottom: 18,
-            }}
+    <div className="bc">
+      <BrandStyles />
+      <style>{GUIDE_CSS}</style>
+      <BrandNav
+        links={[{ label: 'Jobs', href: '/jobs' }, { label: 'Free tools', href: '/free' }, { label: 'Placement Cohort', href: '/cohort' }]}
+        cta={<Link href="/resources/resume-roast" className="bc-btn bc-btn-primary bc-btn-sm">Free resume roast</Link>}
+      />
+
+      <header className="bc-wrap gx-hero">
+        <Label live>Field-tested · Free · {updated ? `Updated ${updated}` : 'Updated regularly'}</Label>
+        <h1 className="gx-h1">Guides for the <span className="bc-mark">off-campus</span> job hunt</h1>
+        <p className="bc-lead">
+          The actual playbooks we run with students: the same systems behind offers at EY, Blinkit,
+          Times of India and dozens of startups. Read one tonight, use it tomorrow.
+        </p>
+        <div className="gd-pills">
+          <span className="gd-pill">{guides.length} guides</span>
+          <span className="gd-pill">No sign-up</span>
+          <span className="gd-pill">Templates, tables and worked examples</span>
+        </div>
+      </header>
+
+      <section className="bc-wrap gx-grid" aria-label="All guides">
+        {guides.map((g, i) => (
+          <Link
+            key={g.slug}
+            href={`/guides/${g.slug}`}
+            className={`gd-tile ${TONES[i % TONES.length]}${i === 0 ? ' big' : ''}`}
           >
-            Guides for the <em>off-campus</em> job hunt
-          </h1>
-          <p style={{ fontSize: 16, color: 'var(--muted)', lineHeight: 1.75, maxWidth: 620 }}>
-            Everything here is the actual playbook we run with students. The same systems behind
-            offers at EY, Blinkit, Times of India and dozens of startups. No recycled LinkedIn
-            advice.
-          </p>
+            <div>
+              <div className="gd-tile-k">{i === 0 ? 'New · ' : ''}{g.category} · {g.readMinutes} min read</div>
+              <h3>{g.title}</h3>
+              {i === 0 ? <p>{g.description}</p> : null}
+            </div>
+            <div className="gd-tile-f"><span>Read the guide</span><span aria-hidden>→</span></div>
+          </Link>
+        ))}
+      </section>
+
+      <section className="bc-wrap" style={{ paddingBottom: 96 }}>
+        <div className="gd-room">
+          <div>
+            <div className="gd-room-k">Placement Cohort · Beyond Campus</div>
+            <h2 className="gd-room-h">Reading is step one. <span>Let&apos;s do it together.</span></h2>
+            <p>The guides give you the system. The cohort gives you a mentor who runs it with you until you have the offer.</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Link href="/cohort" className="bc-btn bc-btn-white">See the Placement Cohort →</Link>
+              <Link href="/free" className="bc-btn bc-btn-ghost">All free resources</Link>
+            </div>
+          </div>
+          <ul className="gd-room-list">
+            <li><Check />A personalised list of companies to target</li>
+            <li><Check />A resume rebuilt for the roles you want</li>
+            <li><Check />Mentor-led interview and case prep</li>
+            <li><Check />Warm introductions where we have them</li>
+          </ul>
         </div>
       </section>
 
-      <section style={{ padding: '24px 24px 60px' }}>
-        <div style={{ maxWidth: 880, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {guides.map(g => (
-            <Link
-              key={g.slug}
-              href={`/guides/${g.slug}`}
-              className="bc-card"
-              style={{ display: 'block', padding: '26px 28px' }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 10 }}>
-                <span className="mono-label" style={{ fontSize: 11 }}>{g.category}</span>
-                <span className="mono-label" style={{ fontSize: 11 }}>{g.readMinutes} MIN READ</span>
-              </div>
-              <h2
-                style={{
-                  fontFamily: 'var(--serif)',
-                  fontSize: 'clamp(20px, 3vw, 26px)',
-                  fontWeight: 400,
-                  lineHeight: 1.25,
-                  color: '#fff',
-                  margin: '0 0 10px',
-                }}
-              >
-                {g.title}
-              </h2>
-              <p style={{ fontSize: 14.5, color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-                {g.description}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <SiteFooter />
-    </PageShell>
+      <BrandFooter />
+
+      <div className="bc-mbar">
+        <Link href="/resources/resume-roast" className="bc-btn bc-btn-primary" style={{ flex: 1 }}>Free resume roast</Link>
+        <Link href="/cohort" className="bc-btn bc-btn-outline">Cohort</Link>
+      </div>
+    </div>
   )
 }

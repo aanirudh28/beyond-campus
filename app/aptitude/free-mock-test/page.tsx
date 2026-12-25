@@ -4,8 +4,8 @@ import { getPublicTopics, DOMAIN_LABELS } from '@/lib/apti-public'
 import { COMPANIES } from '@/lib/apti-companies'
 import { VENDORS } from '@/lib/apti-vendors'
 import { MOCK_MINUTES, MOCK_QUESTIONS, MOCK_SECTIONS } from '@/lib/apti-free-mock'
-import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
-import { AptiStyles } from '@/app/components/apti/ui'
+import { BrandStyles, BrandNav, BrandFooter, Label } from '@/app/components/brand'
+import { MOCK_CSS } from './styles'
 import MockTest from './MockTest'
 
 // Targets "free aptitude mock test for placement", "aptitude test online free for
@@ -100,181 +100,176 @@ export default async function FreeMockTestPage() {
     },
   ]
 
-  const h2: React.CSSProperties = { fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 'clamp(24px, 3.6vw, 30px)', margin: '0 0 12px', letterSpacing: -0.4 }
-  const p: React.CSSProperties = { color: 'var(--muted)', fontSize: 15.5, lineHeight: 1.75, margin: '0 0 16px' }
-  const wrap: React.CSSProperties = { maxWidth: 760, margin: '0 auto' }
-
   return (
-    <PageShell>
-      <AptiStyles />
-      <style>{`
-        .mk-faq summary{list-style:none;cursor:pointer}
-        .mk-faq summary::-webkit-details-marker{display:none}
-        .mk-t{width:100%;border-collapse:collapse;font-size:14px}
-        .mk-t th,.mk-t td{text-align:left;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,0.07);vertical-align:top;line-height:1.5}
-        .mk-t th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);font-weight:500}
-        .mk-t a{color:white;font-weight:600}
-        .mk-t a:hover{color:var(--blue-soft)}
-        @media(max-width:640px){.mk-hide{display:none}}
-      `}</style>
+    <div className="bc">
+      <BrandStyles />
+      <style>{MOCK_CSS}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <SiteNav cta={{ label: 'Practise free →', href: '/login?next=/practice' }} />
+      <BrandNav
+        links={[{ label: 'Aptitude', href: '/aptitude' }, { label: 'Guides', href: '/guides' }, { label: 'Jobs', href: '/jobs' }]}
+        cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Practise free daily</Link>}
+      />
 
       {/* hero */}
-      <section style={{ position: 'relative', overflow: 'hidden', padding: '120px 24px 28px' }}>
-        <HeroGlow />
-        <div style={{ ...wrap, position: 'relative' }}>
-          <p className="mono-label" style={{ marginBottom: 14, fontSize: 11 }}>
-            <Link href="/aptitude" style={{ color: 'var(--blue-soft)' }}>Aptitude</Link> · Free mock test
-          </p>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 'clamp(32px, 5.4vw, 50px)', lineHeight: 1.12, margin: '0 0 16px', letterSpacing: -0.9 }}>
-            Free aptitude mock test for placements
-          </h1>
-          <p style={{ ...p, fontSize: 16.5, color: 'rgba(255,255,255,0.8)' }}>
-            {N} questions in {MOCK_MINUTES} minutes, in the same four sections as the first round at Big 4 firms, banks and
-            consulting companies: quantitative aptitude, logical reasoning, verbal ability and data interpretation. You get
-            your score, a section-by-section breakdown and a step-by-step solution for every question. No signup.
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {[`${N} questions`, `${MOCK_MINUTES} minutes`, '4 sections', 'Instant score', 'Full solutions', 'No signup'].map((c) => (
-              <span key={c} style={{ fontSize: 13, padding: '7px 14px', borderRadius: 100, background: 'rgba(79,124,255,0.1)', border: '1px solid rgba(79,124,255,0.25)', color: 'rgba(255,255,255,0.82)' }}>{c}</span>
-            ))}
+      <header className="bc-wrap mp-hero">
+        <nav className="mp-crumbs" aria-label="Breadcrumb"><Link href="/aptitude">Aptitude</Link><span>/</span><span>Free mock test</span></nav>
+        <div className="mp-hero-grid">
+          <div>
+            <Label live>Free · No signup · Updated for {YEAR}</Label>
+            <h1 className="mp-h1">Free aptitude <span className="bc-mark">mock test</span> for placements</h1>
+            <p className="bc-lead">
+              {N} questions in {MOCK_MINUTES} minutes, in the same four sections as the first round at Big 4 firms, banks and
+              consulting companies. You get your score, a section-by-section breakdown and a step-by-step solution for every question.
+            </p>
+            <div className="bc-cta-row">
+              <a href="#test" className="bc-btn bc-btn-primary bc-btn-lg">Start the test ↓</a>
+              <a href="#answers" className="bc-btn bc-btn-outline bc-btn-lg">See the answer key</a>
+            </div>
           </div>
+          <aside className="mp-glance" aria-label="Test at a glance">
+            <div className="mp-glance-grid">
+              <div className="mp-glance-cell"><div className="mp-glance-v">{N}</div><div className="mp-glance-l">questions</div></div>
+              <div className="mp-glance-cell"><div className="mp-glance-v">{MOCK_MINUTES} min</div><div className="mp-glance-l">real timer</div></div>
+              <div className="mp-glance-cell"><div className="mp-glance-v">{MOCK_SECTIONS.length}</div><div className="mp-glance-l">sections</div></div>
+              <div className="mp-glance-cell"><div className="mp-glance-v">100%</div><div className="mp-glance-l">solutions shown</div></div>
+            </div>
+            <div className="mp-glance-f"><span className="bc-live" aria-hidden />{MOCK_SECTIONS.join(' · ')}</div>
+          </aside>
         </div>
-      </section>
+      </header>
 
       {/* the test */}
-      <section style={{ padding: '8px 24px 40px' }}>
-        <div style={wrap}>
-          <MockTest />
-        </div>
+      <section id="test" className="mp-wrap" style={{ paddingBottom: 56, scrollMarginTop: 80 }}>
+        <MockTest />
       </section>
 
       {/* answer key, server-rendered for readers who want to study it directly */}
-      <section style={{ padding: '0 24px 48px' }}>
-        <div style={wrap}>
-          <h2 style={h2}>Answer key and solutions</h2>
-          <p style={p}>Take the test first. Then open any answer to see the working.</p>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {MOCK_QUESTIONS.map((q, n) => (
-              <details key={q.id} className="mk-faq bc-card" style={{ padding: '14px 18px' }}>
-                <summary style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', lineHeight: 1.55 }}>
-                  <span style={{ fontFamily: 'var(--mono)', color: 'var(--blue-soft)', marginRight: 8 }}>Q{n + 1}</span>
-                  {q.topic}: answer {KEYS[q.answer]}{q.options[q.answer] !== KEYS[q.answer] ? ` (${q.options[q.answer]})` : ''}
-                </summary>
-                <p style={{ ...p, fontSize: 14.5, margin: '10px 0 0' }}>{q.solution}</p>
-                {q.shortcut && <p style={{ ...p, fontSize: 14, color: 'var(--blue-soft)', margin: '6px 0 0' }}>Shortcut: {q.shortcut}</p>}
-              </details>
-            ))}
-          </div>
+      <section id="answers" className="mp-wrap mp-sec" style={{ scrollMarginTop: 80 }}>
+        <Label>Answer key</Label>
+        <h2 className="mp-h2">Answers and solutions</h2>
+        <p className="mp-p">Take the test first. Then open any answer to see the working.</p>
+        <div className="mp-acc">
+          {MOCK_QUESTIONS.map((q, n) => (
+            <details key={q.id}>
+              <summary>
+                <span><span className="mp-q">Q{n + 1}</span>{q.topic}: answer {KEYS[q.answer]}{q.options[q.answer] !== KEYS[q.answer] ? ` (${q.options[q.answer]})` : ''}</span>
+              </summary>
+              <div className="mp-acc-b">
+                <p>{q.solution}</p>
+                {q.shortcut && <p className="sc">Shortcut: {q.shortcut}</p>}
+              </div>
+            </details>
+          ))}
         </div>
       </section>
 
       {/* company patterns */}
-      <section style={{ padding: '0 24px 48px' }}>
-        <div style={wrap}>
-          <h2 style={h2}>What placement aptitude tests look like, company by company</h2>
-          <p style={p}>
-            The first round differs by recruiter: the test platform, the sections and whether wrong answers cost marks.
-            Patterns below are compiled from student reports and marked as estimates on each company page.
-          </p>
-          <div className="bc-card" style={{ padding: '4px 6px', overflowX: 'auto' }}>
-            <table className="mk-t">
-              <thead>
-                <tr><th>Company</th><th className="mk-hide">Platform</th><th>What the test covers</th><th>Negative marking</th></tr>
-              </thead>
-              <tbody>
-                {companies.map((c) => (
-                  <tr key={c.slug}>
-                    <td><Link href={`/aptitude/companies/${c.slug}`}>{c.name}</Link><div style={{ fontSize: 12, color: 'var(--muted-2)' }}>{TIER_LABEL[c.tier]}</div></td>
-                    <td className="mk-hide" style={{ color: 'var(--muted)' }}>{c.vendor}</td>
-                    <td style={{ color: 'var(--muted)' }}>{c.sectionsLine}</td>
-                    <td style={{ color: c.negativeMarking ? '#FCA5A5' : 'var(--muted)' }}>{c.negativeMarking ? 'Yes' : 'No'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p style={{ ...p, fontSize: 14, marginTop: 14 }}>
-            Facing a specific platform? Read how the{' '}
-            {VENDORS.map((v, i) => (
-              <span key={v.slug}>
-                <Link href={`/aptitude/vendors/${v.slug}`} style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>{v.name}</Link>
-                {i < VENDORS.length - 2 ? ', ' : i === VENDORS.length - 2 ? ' and ' : ''}
-              </span>
-            ))}{' '}tests work.
-          </p>
+      <section className="mp-wrap mp-sec">
+        <Label>Company by company</Label>
+        <h2 className="mp-h2">What placement aptitude tests look like</h2>
+        <p className="mp-p">
+          The first round differs by recruiter: the test platform, the sections and whether wrong answers cost marks.
+          Patterns below are compiled from student reports and marked as estimates on each company page.
+        </p>
+        <div className="mp-table">
+          <table>
+            <thead>
+              <tr><th>Company</th><th className="mp-hide">Platform</th><th>What the test covers</th><th>Negative marking</th></tr>
+            </thead>
+            <tbody>
+              {companies.map((c) => (
+                <tr key={c.slug}>
+                  <td><Link href={`/aptitude/companies/${c.slug}`}>{c.name}</Link><div className="tier">{TIER_LABEL[c.tier]}</div></td>
+                  <td className="mp-hide">{c.vendor}</td>
+                  <td>{c.sectionsLine}</td>
+                  <td><span className={`mp-neg ${c.negativeMarking ? 'y' : 'n'}`}>{c.negativeMarking ? 'Yes' : 'No'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+        <p className="mp-p" style={{ fontSize: 15, marginTop: 16 }}>
+          Facing a specific platform? Read how the{' '}
+          {VENDORS.map((v, i) => (
+            <span key={v.slug}>
+              <Link href={`/aptitude/vendors/${v.slug}`}>{v.name}</Link>
+              {i < VENDORS.length - 2 ? ', ' : i === VENDORS.length - 2 ? ' and ' : ''}
+            </span>
+          ))}{' '}tests work.
+        </p>
       </section>
 
       {/* how to score higher */}
-      <section style={{ padding: '0 24px 48px' }}>
-        <div style={wrap}>
-          <h2 style={h2}>How to score higher in a placement aptitude test</h2>
-          <ol style={{ paddingLeft: 22, margin: 0, display: 'grid', gap: 12 }}>
-            {TIPS.map(([t, d]) => (
-              <li key={t} style={{ color: 'var(--muted)', fontSize: 15.5, lineHeight: 1.7 }}>
-                <strong style={{ color: 'white' }}>{t}</strong> {d}
-              </li>
-            ))}
-          </ol>
+      <section className="mp-wrap mp-sec">
+        <Label>Strategy</Label>
+        <h2 className="mp-h2">How to score higher in a placement aptitude test</h2>
+        <div className="mp-tips">
+          {TIPS.map(([t, d], i) => (
+            <div key={t} className="mp-tip">
+              <span className="mp-tip-n">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* practise by topic */}
       {topics.length > 0 && (
-        <section style={{ padding: '0 24px 48px' }}>
-          <div style={wrap}>
-            <h2 style={h2}>Practise by topic</h2>
-            <p style={p}>Missed a section? Each topic page has solved questions, the common traps and shortcuts.</p>
-            {Object.entries(DOMAIN_LABELS).map(([d, label]) => {
-              const list = topics.filter((t) => t.domain === d)
-              if (list.length === 0) return null
-              return (
-                <div key={d} style={{ marginBottom: 16 }}>
-                  <div className="mono-label" style={{ fontSize: 11, marginBottom: 8 }}>{label}</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {list.map((t) => (
-                      <Link key={t.slug} href={`/aptitude/${t.slug}`} className="bc-card" style={{ fontSize: 13.5, padding: '8px 15px', borderRadius: 100, color: 'rgba(255,255,255,0.85)' }}>{t.name}</Link>
-                    ))}
-                  </div>
+        <section className="mp-wrap mp-sec">
+          <Label>Practise by topic</Label>
+          <h2 className="mp-h2">Fix the sections you missed</h2>
+          <p className="mp-p">Each topic page has solved questions, the common traps and shortcuts.</p>
+          {Object.entries(DOMAIN_LABELS).map(([d, label]) => {
+            const list = topics.filter((t) => t.domain === d)
+            if (list.length === 0) return null
+            return (
+              <div key={d}>
+                <div className="mp-dom">{label}</div>
+                <div className="mp-chips">
+                  {list.map((t) => <Link key={t.slug} href={`/aptitude/${t.slug}`} className="mp-chip">{t.name}</Link>)}
                 </div>
-              )
-            })}
-          </div>
+              </div>
+            )
+          })}
         </section>
       )}
 
       {/* FAQ */}
-      <section style={{ padding: '0 24px 56px' }}>
-        <div style={wrap}>
-          <h2 style={h2}>Questions students ask</h2>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="mk-faq bc-card" style={{ padding: '16px 18px' }}>
-                <summary style={{ fontSize: 15.5, fontWeight: 600, color: 'white' }}>{q}</summary>
-                <p style={{ ...p, fontSize: 14.5, margin: '10px 0 0' }}>{a}</p>
-              </details>
-            ))}
-          </div>
+      <section className="mp-wrap mp-sec">
+        <Label>FAQ</Label>
+        <h2 className="mp-h2">Questions students ask</h2>
+        <div className="mp-acc">
+          {FAQ.map(([q, a]) => (
+            <details key={q}>
+              <summary><span>{q}</span></summary>
+              <div className="mp-acc-b"><p>{a}</p></div>
+            </details>
+          ))}
         </div>
+        <p className="mp-p" style={{ marginTop: 18 }}>
+          Applying off campus? Read <Link href="/guides/how-to-get-off-campus-placement">how to get an off-campus placement</Link>, step by step.
+        </p>
       </section>
 
       {/* CTA */}
-      <section style={{ padding: '0 24px 80px' }}>
-        <div className="bc-card" style={{ ...wrap, padding: '30px 26px', textAlign: 'center', background: 'linear-gradient(180deg, rgba(79,124,255,0.12), rgba(123,97,255,0.04))' }}>
-          <h2 style={{ ...h2, fontSize: 26 }}>One mock tells you where you stand. Daily practice moves it.</h2>
-          <p style={{ ...p, maxWidth: 560, marginLeft: 'auto', marginRight: 'auto' }}>
+      <section className="mp-wrap" style={{ paddingBottom: 96 }}>
+        <div className="mp-final">
+          <h2>One mock tells you where you stand. <span>Daily practice moves it.</span></h2>
+          <p>
             Apti gives you ten questions a day at your level, brings back the ones you got wrong, and shows a readiness score
             for each company on your list. Free.
           </p>
-          <Link href="/login?next=/practice" className="btn-primary" style={{ padding: '15px 32px', fontSize: 15.5 }}>
-            <span>Start free daily practice →</span>
-          </Link>
+          <Link href="/login?next=/practice" className="bc-btn bc-btn-white bc-btn-lg">Start free daily practice →</Link>
         </div>
       </section>
 
-      <SiteFooter tagline="Free adaptive aptitude practice for Indian placement tests, with every question explained." />
-    </PageShell>
+      <BrandFooter />
+
+      <div className="bc-mbar">
+        <a href="#test" className="bc-btn bc-btn-primary" style={{ flex: 1 }}>Take the mock</a>
+        <Link href="/login?next=/practice" className="bc-btn bc-btn-outline">Daily practice</Link>
+      </div>
+    </div>
   )
 }
