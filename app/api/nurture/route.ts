@@ -118,7 +118,7 @@ const APTI_STEPS: Step[] = [
     body: name => `
       <h1 style="font-size: 22px; margin: 0 0 12px;">${name ? `${name.split(' ')[0]}, the` : 'The'} aptitude round just got beatable 🧮</h1>
       <p style="color: rgba(255,255,255,0.6); font-size: 14px; line-height: 1.7;">Every placement season, sharp students get filtered out by a 60-minute aptitude test — not because they can't do the maths, but because they practised randomly and never found out <em>why</em> they miss.</p>
-      <p style="color: rgba(255,255,255,0.6); font-size: 14px; line-height: 1.7;">So we built <strong style="color: white;">Apti</strong>: 10 adaptive questions a day at your level, a rating that moves like chess Elo, your mistakes brought back until you beat them, and an honest readiness score for Deloitte, ICICI, HUL — whoever you're targeting.</p>
+      <p style="color: rgba(255,255,255,0.6); font-size: 14px; line-height: 1.7;">So we built <strong style="color: white;">Apti</strong>: 10 adaptive questions a day at your level, a rating that moves like chess Elo, your mistakes brought back until you beat them, and short timed mocks.</p>
       <p style="color: rgba(255,255,255,0.6); font-size: 14px; line-height: 1.7;">Free. Actually free — every question, every mock, every explanation. Forever.</p>
       ${ctaButton(`${SITE}/aptitude`, 'See how it works →')}`,
   },

@@ -71,7 +71,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
         links={[
           { label: 'Aptitude home', href: '/aptitude' },
           { label: 'Free mock test', href: '/aptitude/free-mock-test' },
-          { label: 'Company patterns', href: '/aptitude/companies' },
+          { label: 'Test platforms', href: '/aptitude/vendors' },
         ]}
         cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
       />

@@ -177,13 +177,6 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
         }}>
           Review every question →
         </Link>
-        <Link href="/practice/companies" style={{
-          display: 'block', textAlign: 'center', padding: '14px', borderRadius: 100,
-          background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
-          fontSize: 14.5, fontWeight: 600, marginBottom: 10,
-        }}>
-          See what this did to your company readiness →
-        </Link>
         <Link href="/practice/mocks" style={{ display: 'block', textAlign: 'center', padding: '10px', fontSize: 13.5, color: COLORS.muted2 }}>
           Back to mocks
         </Link>

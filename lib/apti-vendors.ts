@@ -3,11 +3,8 @@
 // Students search "AMCAT syllabus" or "SHL practice" far more than any single
 // company name, so each vendor is its own high-intent SEO page.
 //
-// HONESTY RULE (same as companies): every pattern is 'estimated' until verified
-// by student reports; the UI always shows that label. Company links are derived
-// from the real vendor strings in apti-companies.ts, never invented.
-
-import { COMPANIES, type CompanyPattern } from '@/lib/apti-companies'
+// HONESTY RULE: every pattern is 'estimated' until verified by student
+// reports, and the UI always shows that label.
 
 export interface VendorPattern {
   slug: string
@@ -20,7 +17,6 @@ export interface VendorPattern {
   scoring: string
   quirks: string[]                  // the things that actually trip students
   drillSkills: string[]             // apti_skills slugs → topic links on the page
-  vendorMatch: string[]             // terms found in a company's `vendor` string
   confidence: 'estimated'
 }
 
@@ -38,7 +34,7 @@ export const VENDORS: VendorPattern[] = [
       'Domain modules (Excel, Finance, etc.) matter for specific roles. Check which one the job asks for.',
     ],
     drillSkills: ['percentage-change', 'fraction-percent-conversion', 'basic-averages', 'speed-basics', 'work-rates', 'series-next-term', 'letter-shift', 'linear-arrangement'],
-    vendorMatch: ['AMCAT', 'Aspiring Minds'], confidence: 'estimated',
+    confidence: 'estimated',
   },
   {
     slug: 'elitmus', name: 'eLitmus pH Test', maker: 'eLitmus',
@@ -53,7 +49,7 @@ export const VENDORS: VendorPattern[] = [
       'The score is valid for two years and reused across companies, so one strong sitting goes a long way.',
     ],
     drillSkills: ['percentage-change', 'combining-ratios', 'speed-basics', 'series-next-term', 'chart-reading', 'business-conclusion', 'two-statement'],
-    vendorMatch: ['eLitmus', 'pH Test'], confidence: 'estimated',
+    confidence: 'estimated',
   },
   {
     slug: 'shl', name: 'SHL', maker: 'SHL Group',
@@ -68,7 +64,7 @@ export const VENDORS: VendorPattern[] = [
       'You are scored against a comparison group, so consistency across sections matters more than one strong section.',
     ],
     drillSkills: ['chart-reading', 'business-conclusion', 'percentage-change', 'combining-ratios', 'series-next-term'],
-    vendorMatch: ['SHL'], confidence: 'estimated',
+    confidence: 'estimated',
   },
   {
     slug: 'mettl', name: 'Mercer Mettl', maker: 'Mercer | Mettl',
@@ -83,7 +79,7 @@ export const VENDORS: VendorPattern[] = [
       'Some companies switch on negative marking and some do not. Read the instructions screen before you start.',
     ],
     drillSkills: ['percentage-change', 'simple-interest', 'compound-interest', 'combining-ratios', 'basic-averages', 'series-next-term', 'two-statement'],
-    vendorMatch: ['Mettl'], confidence: 'estimated',
+    confidence: 'estimated',
   },
   {
     slug: 'tcs-ion-nqt', name: 'TCS iON NQT', maker: 'TCS iON',
@@ -98,27 +94,10 @@ export const VENDORS: VendorPattern[] = [
       'Each section is separately timed and you move forward through it, so pace per question matters.',
     ],
     drillSkills: ['percentage-change', 'speed-basics', 'work-rates', 'simple-interest', 'chart-reading', 'series-next-term', 'substitution-coding', 'linear-arrangement'],
-    vendorMatch: ['TCS iON', 'TCS NQT', 'NQT'], confidence: 'estimated',
+    confidence: 'estimated',
   },
 ]
 
 export function vendorBySlug(slug: string): VendorPattern | undefined {
   return VENDORS.find((v) => v.slug === slug)
-}
-
-// Companies (from apti-companies.ts) whose real `vendor` string names this
-// vendor. Honest by construction: no link exists unless a company genuinely
-// lists the platform.
-export function companiesUsingVendor(v: VendorPattern): CompanyPattern[] {
-  return COMPANIES.filter((c) =>
-    v.vendorMatch.some((term) => c.vendor.toLowerCase().includes(term.toLowerCase()))
-  )
-}
-
-// The vendor decoder for a company's test platform, if we have one — powers the
-// "Tested via ..." cross-link on company pages.
-export function vendorForCompany(company: CompanyPattern): VendorPattern | undefined {
-  return VENDORS.find((v) =>
-    v.vendorMatch.some((term) => company.vendor.toLowerCase().includes(term.toLowerCase()))
-  )
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { VENDORS, companiesUsingVendor } from '@/lib/apti-vendors'
+import { VENDORS } from '@/lib/apti-vendors'
 import { BrandStyles, BrandNav, BrandFooter } from '@/app/components/brand'
 import { MOCK_CSS } from '@/app/aptitude/free-mock-test/styles'
 import { APTI_CSS } from '@/app/aptitude/styles'
@@ -32,7 +32,7 @@ export default function VendorsIndex() {
         links={[
           { label: 'Aptitude home', href: '/aptitude' },
           { label: 'Free mock test', href: '/aptitude/free-mock-test' },
-          { label: 'Company patterns', href: '/aptitude/companies' },
+          { label: 'Test platforms', href: '/aptitude/vendors' },
         ]}
         cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
       />
@@ -57,7 +57,6 @@ export default function VendorsIndex() {
       <section style={{ padding: '0 24px 70px' }}>
         <div style={{ maxWidth: 760, margin: '0 auto', display: 'grid', gap: 14 }}>
           {VENDORS.map((v, i) => {
-            const companies = companiesUsingVendor(v)
             return (
               <Link key={v.slug} href={`/aptitude/vendors/${v.slug}`} className="bc-card" style={{ display: 'block', padding: '22px 24px', transitionDelay: `${i * 0.05}s` }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
@@ -72,11 +71,6 @@ export default function VendorsIndex() {
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11.5, color: '#8A8478', padding: '4px 10px', borderRadius: 100, background: '#F4EFE4' }}>
                     Neg. marking: {v.negativeMarking}
                   </span>
-                  {companies.length > 0 && (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11.5, color: '#2B50E8', padding: '4px 10px', borderRadius: 100, background: 'rgba(43,80,232,0.08)' }}>
-                      {companies.length} compan{companies.length === 1 ? 'y' : 'ies'} here
-                    </span>
-                  )}
                 </div>
               </Link>
             )

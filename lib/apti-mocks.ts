@@ -1,10 +1,9 @@
-// Mock engine + readiness score (docs/aptitude/07 + 08).
+// Mock engine (docs/aptitude/07).
 // Blueprints live here as code; attempts live in apti_mock_attempts.
 
 import { serviceClient } from '@/lib/tracker'
 import { loadCurriculum, loadBank, recentQuestionIds, type QuestionRow } from '@/lib/apti'
 import { expectedScore } from '@/lib/apti-engine'
-import { COMPANIES, type CompanyPattern } from '@/lib/apti-companies'
 
 // ---------------- blueprints (the fear ladder, rungs 1–2) ----------------
 
@@ -28,7 +27,7 @@ export const BLUEPRINTS: Blueprint[] = [
     slug: 'checkpoint',
     kind: 'checkpoint',
     name: 'Checkpoint',
-    tagline: '15 minutes. Calibration, not judgment — your first real readiness data.',
+    tagline: '15 minutes. A quick check of where you stand, not a judgment.',
     sections: [{ name: 'Mixed', count: 10, seconds: 900 }],
   },
   {
@@ -229,88 +228,8 @@ export async function gradeMockAttempt(
   }
 }
 
-// ---------------- readiness (docs/aptitude/08 formula) ----------------
+// ---------------- how solid each mastery level is, 0 to 1 ----------------
 
 export const MASTERY_VALUE: Record<string, number> = {
   unseen: 0, learning: 0.25, familiar: 0.5, proficient: 0.85, mastered: 1, rusty: 0.6,
-}
-
-export interface ReadinessResult {
-  slug: string
-  name: string
-  tier: string
-  vendor: string
-  sectionsLine: string
-  negativeMarking: boolean
-  season: string
-  cutoffNote: string
-  confidence: string
-  score: number
-  band: 'Foundation' | 'Building' | 'Almost there' | 'Test-ready'
-  mockCapped: boolean
-  levers: { label: string; skillId?: string }[]
-}
-
-export async function computeReadiness(userId: string, targets?: string[]): Promise<ReadinessResult[]> {
-  const svc = serviceClient()
-  const curriculum = await loadCurriculum()
-  const [{ data: states }, { data: mocks }] = await Promise.all([
-    svc.from('apti_skill_state').select('skill_id, mastery, times_ms').eq('user_id', userId),
-    svc.from('apti_mock_attempts').select('score, max_score')
-      .eq('user_id', userId).not('submitted_at', 'is', null)
-      .order('submitted_at', { ascending: false }).limit(5),
-  ])
-  const skillBySlug = new Map(curriculum.skills.map((s) => [s.slug, s]))
-  const stateBySkill = new Map((states ?? []).map((s) => [s.skill_id, s]))
-
-  const bestMockRatio = (mocks ?? []).reduce((best, m) =>
-    m.max_score > 0 ? Math.max(best, Number(m.score) / Number(m.max_score)) : best, -1)
-  const mockFactor = bestMockRatio >= 0 ? 0.75 + 0.25 * bestMockRatio : 0.75
-  const mockCapped = bestMockRatio < 0
-
-  const list = targets && targets.length > 0
-    ? COMPANIES.filter((c) => targets.includes(c.slug))
-    : COMPANIES
-
-  return list.map((company: CompanyPattern) => {
-    let weightSum = 0, coverage = 0
-    const gaps: { w: number; gap: number; label: string; skillId?: string }[] = []
-    for (const [slug, w] of Object.entries(company.skillWeights)) {
-      const skill = skillBySlug.get(slug)
-      if (!skill) continue
-      weightSum += w
-      const st = stateBySkill.get(skill.id)
-      const mastery = MASTERY_VALUE[st?.mastery ?? 'unseen'] ?? 0
-      // speed factor: median vs benchmark, 1 → 0.6 linear beyond 1.25×
-      let speed = 1
-      const times = (st?.times_ms as number[] | undefined) ?? []
-      if (times.length >= 3) {
-        const sorted = [...times].sort((a, b) => a - b)
-        const median = sorted[Math.floor(sorted.length / 2)]
-        const ratio = median / (skill.benchmark_seconds * 1000)
-        speed = ratio <= 1.25 ? 1 : Math.max(0.6, 1 - (ratio - 1.25) * 0.5)
-      }
-      const skillScore = mastery * speed
-      coverage += w * skillScore
-      gaps.push({ w, gap: w * (1 - skillScore), label: skill.name, skillId: skill.id })
-    }
-    const cov = weightSum > 0 ? coverage / weightSum : 0
-    const score = Math.round(100 * cov * mockFactor)
-    const band: ReadinessResult['band'] =
-      score >= 80 ? 'Test-ready' : score >= 65 ? 'Almost there' : score >= 40 ? 'Building' : 'Foundation'
-
-    const levers: ReadinessResult['levers'] = gaps
-      .sort((a, b) => b.gap - a.gap)
-      .slice(0, mockCapped ? 2 : 3)
-      .filter((g) => g.gap > 0.05)
-      .map((g) => ({ label: `Level up ${g.label}`, skillId: g.skillId }))
-    if (mockCapped) levers.push({ label: 'Take your first Checkpoint — readiness is capped until you do' })
-
-    return {
-      slug: company.slug, name: company.name, tier: company.tier, vendor: company.vendor,
-      sectionsLine: company.sectionsLine, negativeMarking: company.negativeMarking,
-      season: company.season, cutoffNote: company.cutoffNote, confidence: company.confidence,
-      score, band, mockCapped, levers,
-    }
-  }).sort((a, b) => b.score - a.score)
 }

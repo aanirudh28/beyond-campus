@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPublicTopics, DOMAIN_LABELS } from '@/lib/apti-public'
-import { COMPANIES } from '@/lib/apti-companies'
 import { VENDORS } from '@/lib/apti-vendors'
 import { BrandStyles, BrandNav, BrandFooter, BrandFaq, Label } from '@/app/components/brand'
 import { MOCK_CSS } from './free-mock-test/styles'
@@ -12,12 +11,11 @@ export const revalidate = 86400 // daily: content rarely changes; each rebuild q
 export const metadata: Metadata = {
   title: 'Free Aptitude Practice for Placements | Apti by Beyond Campus',
   description:
-    'Free aptitude preparation for placement tests: quant, logical reasoning, verbal, data interpretation and case maths. 10 questions a day at your level, full solutions, company test patterns and timed mocks. Built for Indian students.',
+    'Free aptitude preparation for placement tests: quant, logical reasoning, verbal, data interpretation and case maths. 10 questions a day at your level, full solutions and timed mocks. Built for Indian students.',
   keywords: [
     'aptitude questions for placements',
     'free aptitude practice',
     'aptitude test preparation online',
-    'deloitte aptitude test',
     'SHL practice test',
     'aptitude test for BBA students',
     'placement aptitude preparation',
@@ -28,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Apti: Free Aptitude Practice for Placements',
     description:
-      '10 questions a day at your level, your mistakes brought back until you get them right, and a readiness score for every company you are targeting. Free.',
+      '10 questions a day at your level, your mistakes brought back until you get them right, and timed mocks. Free.',
     url: 'https://www.beyond-campus.in/aptitude',
     siteName: 'Beyond Campus',
     type: 'website',
@@ -38,7 +36,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { t: 'Find your level', d: 'Answer 8 quick questions. Apti works out where you stand in quant, reasoning and case maths.', time: '2 minutes' },
   { t: 'Practise 10 a day', d: 'Each day you get 10 questions picked for your level, with a full solution and a faster method after every answer.', time: '12 minutes a day' },
-  { t: 'Know when you are ready', d: 'See a readiness score for Deloitte, EY, ICICI, HUL and more, and the three topics that will raise it fastest.', time: 'Updates daily' },
+  { t: 'See what is improving', d: 'Clear topics level by level, take short timed mocks, and see which topics still need work.', time: 'Updates daily' },
 ]
 
 const TILES: { cls: string; emo: string; t: string; d: string; wide?: boolean }[] = [
@@ -60,7 +58,7 @@ const FAQS = [
   },
   {
     q: 'Who is it for?',
-    a: 'Indian students preparing for placement and off-campus aptitude tests, especially BBA, BCom and other students aiming for consulting, finance, marketing and business roles, where the aptitude round is the first filter at companies like Deloitte, EY, ICICI and HUL.',
+    a: 'Indian students preparing for placement and off-campus aptitude tests, especially BBA, BCom and other students aiming for consulting, finance, marketing and business roles, where an aptitude round is often the first filter.',
   },
   {
     q: 'What topics does it cover?',
@@ -96,7 +94,7 @@ export default async function AptitudeLanding() {
         links={[
           { label: 'Free mock test', href: '/aptitude/free-mock-test' },
           { label: 'Topics', href: '#topics' },
-          { label: 'Company patterns', href: '/aptitude/companies' },
+          { label: 'Test platforms', href: '/aptitude/vendors' },
         ]}
         cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
       />
@@ -162,11 +160,6 @@ export default async function AptitudeLanding() {
               <p>{t.d}</p>
             </div>
           ))}
-          <Link href="/aptitude/companies" className="ap-tile ap-t-paper" style={{ gridColumn: "1 / -1", minHeight: 0 }}>
-            <span className="ap-emo">🏢</span>
-            <h3>&ldquo;Am I ready for Deloitte?&rdquo;</h3>
-            <p>One readiness number per company, based on what its test actually asks. See all patterns →</p>
-          </Link>
         </div>
       </section>
 
@@ -189,19 +182,14 @@ export default async function AptitudeLanding() {
         </section>
       )}
 
-      {/* companies + vendors */}
+      {/* test platforms + reports */}
       <section className="bc-wrap mp-sec">
         <div className="ap-cols">
           <div className="ap-card">
-            <Label>Company test patterns</Label>
-            <h2 className="mp-h2" style={{ fontSize: 28 }}>Know what your target company tests</h2>
-            <p className="mp-p" style={{ fontSize: 15 }}>Sections, time limits, negative marking and the topics each company leans on.</p>
-            <div className="mp-chips">
-              {COMPANIES.map((c) => (
-                <Link key={c.slug} href={`/aptitude/companies/${c.slug}`} className="mp-chip">{c.name}</Link>
-              ))}
-            </div>
-            <p className="mp-p" style={{ marginTop: 16, marginBottom: 0 }}><Link href="/aptitude/companies">All company patterns →</Link></p>
+            <Label>Help the next batch</Label>
+            <h2 className="mp-h2" style={{ fontSize: 28 }}>Just took a campus test?</h2>
+            <p className="mp-p" style={{ fontSize: 15 }}>Tell us what was in it: the sections, the time and the rules. It takes two minutes and we do not ask for your name.</p>
+            <p className="mp-p" style={{ marginTop: 16, marginBottom: 0 }}><Link href="/aptitude/report">Tell us about your test →</Link></p>
           </div>
           <div className="ap-card">
             <Label>Test platforms</Label>

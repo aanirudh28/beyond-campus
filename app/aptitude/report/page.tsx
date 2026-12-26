@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { COMPANIES } from '@/lib/apti-companies'
 import { BrandStyles, BrandNav, BrandFooter } from '@/app/components/brand'
 import ReportForm from './ReportForm'
 
@@ -10,9 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-export default async function ReportPage({ searchParams }: { searchParams: Promise<{ company?: string | string[] }> }) {
-  const { company } = await searchParams
-  const picked = COMPANIES.find((c) => c.slug === company)
+export default function ReportPage() {
   return (
     <div className="bc">
       <BrandStyles />
@@ -20,7 +17,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         links={[
           { label: 'Aptitude home', href: '/aptitude' },
           { label: 'Free mock test', href: '/aptitude/free-mock-test' },
-          { label: 'Company patterns', href: '/aptitude/companies' },
+          { label: 'Test platforms', href: '/aptitude/vendors' },
         ]}
         cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
       />
@@ -31,7 +28,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         <p style={{ color: '#57534B', fontSize: 16.5, lineHeight: 1.6, marginBottom: 30 }}>
           It takes two minutes. The same company often gives different tests to different courses, and nobody writes that down. We do not ask for your name or email.
         </p>
-        <ReportForm company={picked?.name ?? ''} companies={COMPANIES.filter((c) => c.slug !== 'founders-office').map((c) => c.name)} />
+        <ReportForm />
       </main>
       <BrandFooter />
     </div>

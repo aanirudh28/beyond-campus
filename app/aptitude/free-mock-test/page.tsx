@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPublicTopics, DOMAIN_LABELS } from '@/lib/apti-public'
-import { COMPANIES } from '@/lib/apti-companies'
 import { VENDORS } from '@/lib/apti-vendors'
 import { MOCK_MINUTES, MOCK_QUESTIONS, MOCK_SECTIONS } from '@/lib/apti-free-mock'
 import { BrandStyles, BrandNav, BrandFooter, Label } from '@/app/components/brand'
@@ -53,19 +52,16 @@ const TIPS: [string, string][] = [
 
 const FAQ: [string, string][] = [
   ['Is this aptitude mock test really free?', `Yes. The ${N}-question mock, your score and every solution are free with no signup. If you want more, Apti gives you a free adaptive practice set every day.`],
-  ['How many questions are there in a placement aptitude test?', 'Most first-round tests have 40 to 60 questions in 40 to 60 minutes, split across quantitative aptitude, logical reasoning, verbal ability and sometimes data interpretation. The company table above shows the reported pattern for each recruiter.'],
-  ['What is a good score in a placement aptitude test?', 'Students commonly report overall cutoffs of around 60 to 70%, often with a minimum in each section. Cutoffs vary by company and by drive, so aim to clear 70% with time to spare.'],
+  ['How many questions are there in a placement aptitude test?', 'It varies by company and role, but about a minute a question is common, split across quantitative aptitude, logical reasoning, verbal ability and sometimes data interpretation. Your test invite or the instructions screen will give the exact number.'],
+  ['What is a good score in a placement aptitude test?', 'There is no standard cutoff. It changes by company and by drive, and most companies do not publish it. Aim for 70% or more with time to spare, and do not leave any one section weak.'],
   ['Which topics come most often in aptitude tests?', 'Percentages, profit and loss, ratios, time and work, time-speed-distance, number series, coding-decoding, syllogisms, reading comprehension and simple data tables. This mock covers all of them.'],
-  ['Is there negative marking in placement aptitude tests?', 'It depends on the company. Banks such as ICICI, HDFC and Axis often use negative marking, while many Big 4 tests do not. Check the instructions screen before you start.'],
+  ['Is there negative marking in placement aptitude tests?', 'It depends on the company and the test platform. Always check the instructions screen before you start.'],
   ['How do I prepare for an aptitude test in two weeks?', 'Take this mock to find your weak sections, then practise only those topics on a timer every day. Retake a full mock at the end of each week to check your speed.'],
   ['How do I get placed off campus?', 'Apply through official career pages, reach a recruiter or hiring manager directly, use employee referrals, and clear the aptitude round. Our off-campus placement guide walks through each step.'],
 ]
 
-const TIER_LABEL: Record<string, string> = { big4: 'Big 4', consulting: 'Consulting', banking: 'Banking', fmcg: 'FMCG', newage: 'Startups and new-age' }
-
 export default async function FreeMockTestPage() {
   const topics = await getPublicTopics() // fail-soft: links section hides if the DB is down
-  const companies = COMPANIES.filter((c) => c.slug !== 'founders-office')
 
   const jsonLd = [
     {
@@ -163,31 +159,14 @@ export default async function FreeMockTestPage() {
         </div>
       </section>
 
-      {/* company patterns */}
+      {/* test platforms */}
       <section className="mp-wrap mp-sec">
-        <Label>Company by company</Label>
-        <h2 className="mp-h2">What placement aptitude tests look like</h2>
+        <Label>Test platforms</Label>
+        <h2 className="mp-h2">Know the platform before you sit</h2>
         <p className="mp-p">
           The first round differs by recruiter: the test platform, the sections and whether wrong answers cost marks.
-          Patterns below are compiled from student reports and marked as estimates on each company page.
+          Always read the instructions screen before you start.
         </p>
-        <div className="mp-table">
-          <table>
-            <thead>
-              <tr><th>Company</th><th className="mp-hide">Platform</th><th>What the test covers</th><th>Negative marking</th></tr>
-            </thead>
-            <tbody>
-              {companies.map((c) => (
-                <tr key={c.slug}>
-                  <td><Link href={`/aptitude/companies/${c.slug}`}>{c.name}</Link><div className="tier">{TIER_LABEL[c.tier]}</div></td>
-                  <td className="mp-hide">{c.vendor}</td>
-                  <td>{c.sectionsLine}</td>
-                  <td><span className={`mp-neg ${c.negativeMarking ? 'y' : 'n'}`}>{c.negativeMarking ? 'Yes' : 'No'}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
         <p className="mp-p" style={{ fontSize: 15, marginTop: 16 }}>
           Facing a specific platform? Read how the{' '}
           {VENDORS.map((v, i) => (
@@ -257,8 +236,7 @@ export default async function FreeMockTestPage() {
         <div className="mp-final">
           <h2>One mock tells you where you stand. <span>Daily practice moves it.</span></h2>
           <p>
-            Apti gives you ten questions a day at your level, brings back the ones you got wrong, and shows a readiness score
-            for each company on your list. Free.
+            Apti gives you ten questions a day at your level and brings back the ones you got wrong. Free.
           </p>
           <Link href="/login?next=/practice" className="bc-btn bc-btn-white bc-btn-lg">Start free daily practice →</Link>
         </div>

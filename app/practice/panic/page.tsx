@@ -2,22 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { GRAD, COLORS, Card, Mono, PrimaryBtn, AptiStyles, DOMAIN_LABELS } from '@/app/components/apti/ui'
+import { COLORS, Card, Mono, PrimaryBtn, AptiStyles, DOMAIN_LABELS } from '@/app/components/apti/ui'
 import AptiNav from '@/app/components/apti/Nav'
 
 interface PanicSkill {
   skillId: string; skillName: string; topicName: string; domain: string
-  mastery: string; sharePct: number; day: number
+  mastery: string; day: number
 }
 interface PanicData {
   testDate: string | null
   daysLeft?: number
   expired?: boolean
   perDay?: number
-  avgScore?: number
-  targets?: { slug: string; name: string; score: number; band: string }[]
   plan?: PanicSkill[]
   cut?: { skillName: string; topicName: string }[]
   summary?: string
@@ -107,12 +104,12 @@ export default function PanicPage() {
 
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 120px', position: 'relative' }}>
         <header className="apti-in" style={{ marginBottom: 24 }}>
-          <p className="mono-label" style={{ marginBottom: 10, color: COLORS.stretch }}>◍ Panic Mode</p>
+          <p className="mono-label" style={{ marginBottom: 10, color: COLORS.stretch }}>Test-day plan</p>
           <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
-            Test soon? <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>Triage, don&rsquo;t panic.</em>
+            Test coming up? Here is what to do each day.
           </h1>
           <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-            No false hope, no &ldquo;master everything.&rdquo; Just the highest-impact skills for the days you actually have.
+            Tell us the date. We pick the skills worth your time, weakest and most useful first.
           </p>
         </header>
 
@@ -157,7 +154,7 @@ export default function PanicPage() {
         {/* ---- the plan ---- */}
         {data && !needsDate && data.plan && (
           <>
-            {/* countdown + readiness */}
+            {/* countdown */}
             <Card className="apti-in" style={{ padding: 22, marginBottom: 18 }}>
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
                 <div>
@@ -169,19 +166,8 @@ export default function PanicPage() {
                     test on {new Date(data.testDate! + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' })}
                   </span>
                 </div>
-                {typeof data.avgScore === 'number' && (
-                  <div style={{ textAlign: 'right' }}>
-                    <Mono style={{ fontSize: 26, fontWeight: 600, lineHeight: 1, background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{data.avgScore}</Mono>
-                    <span style={{ display: 'block', fontSize: 11, color: COLORS.muted2, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'var(--mono)', marginTop: 2 }}>avg readiness</span>
-                  </div>
-                )}
               </div>
               <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.65 }}>{data.summary}</p>
-              {(data.targets?.length ?? 0) === 0 && (
-                <p style={{ fontSize: 12.5, color: COLORS.muted2, marginTop: 10, lineHeight: 1.5 }}>
-                  Based on all companies. <Link href="/practice/companies" style={{ color: COLORS.blueSoft }}>Pick your targets</Link> for a sharper plan.
-                </p>
-              )}
             </Card>
 
             {/* the day-by-day plan */}
@@ -203,12 +189,6 @@ export default function PanicPage() {
                       background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, color: '#121212',
                       cursor: busy ? 'default' : 'pointer',
                     }}>
-                      <span style={{
-                        width: 44, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 15, fontWeight: 700,
-                        color: COLORS.stretch,
-                      }}>
-                        {s.sharePct}%
-                      </span>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ fontSize: 15, fontWeight: 600, display: 'block' }}>{s.skillName}</span>
                         <span style={{ fontSize: 12, color: COLORS.muted2 }}>
@@ -226,13 +206,13 @@ export default function PanicPage() {
               <Card className="apti-in" style={{ padding: 22, textAlign: 'center' }}>
                 <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Nothing urgent to cram.</p>
                 <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.6 }}>
-                  Your target skills are already in good shape. Keep your streak, take a mock to confirm, and rest before the test.
+                  Your skills are already in good shape. Keep your streak, take a mock to confirm, and rest before the test.
                 </p>
               </Card>
             )}
 
             <p style={{ fontSize: 11.5, color: COLORS.stretch, fontFamily: 'var(--mono)', letterSpacing: 1, marginTop: 6, marginBottom: 10 }}>
-              THE 90-SECOND RULE STILL APPLIES ON TEST DAY
+              IN THE TEST, MOVE ON IF A QUESTION TAKES OVER 90 SECONDS
             </p>
 
             {/* honest cut list */}
@@ -240,7 +220,7 @@ export default function PanicPage() {
               <div className="apti-in" style={{ marginTop: 8 }}>
                 <p className="mono-label" style={{ marginBottom: 10 }}>Set aside for after the test</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {data.cut!.map((c) => (
+                  {data.cut!.slice(0, 12).map((c) => (
                     <span key={c.skillName} style={{
                       padding: '7px 13px', fontSize: 12.5, borderRadius: 100,
                       color: COLORS.muted2, background: '#FFFFFF', border: `1px dashed ${COLORS.hair}`,
@@ -248,7 +228,7 @@ export default function PanicPage() {
                   ))}
                 </div>
                 <p style={{ fontSize: 12, color: COLORS.muted2, marginTop: 10, lineHeight: 1.55 }}>
-                  Lower impact for your targets right now. Skipping these before the test is the smart call, not a failure.
+                  {data.cut!.length > 12 ? `And ${data.cut!.length - 12} more. ` : ''}There is not enough time for everything, and that is fine.
                 </p>
               </div>
             )}
@@ -264,7 +244,7 @@ export default function PanicPage() {
         )}
       </div>
 
-      <AptiNav active="ready" />
+      <AptiNav active="plan" />
     </main>
   )
 }

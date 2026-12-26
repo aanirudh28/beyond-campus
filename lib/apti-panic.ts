@@ -1,16 +1,14 @@
-// Panic Mode (docs/aptitude/14 #24): "my test is in N days." An honest,
-// compressed triage plan — coverage over perfection, never false hope. It pools
-// each skill's readiness impact across the student's target companies (the same
-// weight × gap the readiness score uses), orders foundations before dependents,
-// and allocates the highest-impact skills across the days that remain. The rest
-// are cut on purpose, guilt-free.
+// Test-day plan (docs/aptitude/14 #24): "my test is in N days." A short list of
+// what to practise each day. It uses no company data: a skill matters more when
+// the student is weak at it and when other skills build on it, and the sections
+// take turns so no part of the test is left out.
 
 import { serviceClient } from '@/lib/tracker'
 import { loadCurriculum, type Curriculum } from '@/lib/apti'
-import { COMPANIES } from '@/lib/apti-companies'
-import { computeReadiness, MASTERY_VALUE } from '@/lib/apti-mocks'
+import { MASTERY_VALUE } from '@/lib/apti-mocks'
 
 const READY = new Set(['familiar', 'proficient', 'mastered'])
+const SECTIONS = ['quant', 'logical', 'verbal', 'di'] // what a general placement test covers
 
 export interface PanicSkill {
   skillId: string
@@ -18,21 +16,18 @@ export interface PanicSkill {
   topicName: string
   domain: string
   mastery: string
-  sharePct: number       // share of the total remaining gap this skill represents
   day: number
 }
 
 export interface PanicPlan {
   daysLeft: number
   perDay: number
-  avgScore: number
-  targets: { slug: string; name: string; score: number; band: string }[]
   plan: PanicSkill[]
   cut: { skillName: string; topicName: string }[]
   summary: string
 }
 
-interface Ranked { id: string; name: string; topicId: string; impact: number }
+interface Ranked { id: string; name: string; topicId: string; domain: string; impact: number }
 
 // unmet prerequisites (that are themselves in the plan pool) must come first —
 // no point drilling Profit & Loss on the last day if Percentages is still weak
@@ -52,57 +47,53 @@ function prereqOrder(ranked: Ranked[], curriculum: Curriculum, masteryById: Map<
   return out
 }
 
-function buildSummary(daysLeft: number, avgScore: number, planN: number, cutN: number): string {
-  const d = daysLeft <= 0 ? 'Your test is basically here' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} to go`
-  if (daysLeft <= 5 && avgScore < 55) {
-    return `${d}. Let's be honest — that won't master everything, so we triage. The ${planN} skill${planN === 1 ? '' : 's'} below move your readiness the most; do them in order and skip the rest without guilt.${cutN > 0 ? ` We've set aside ${cutN} lower-impact one${cutN === 1 ? '' : 's'} for after the test.` : ''} Coverage beats perfection under a clock.`
-  }
-  if (avgScore >= 65) {
-    return `${d}, and you're closer than the nerves suggest. This plan defends your strong areas and closes the few gaps that still matter.`
-  }
-  return `${d} — enough to move the needle where it counts. Highest-impact first, ${planN} skill${planN === 1 ? '' : 's'} across the runway, roughly ${daysLeft <= 4 ? 3 : 2} a day.`
+function buildSummary(daysLeft: number, solid: number, planN: number): string {
+  const d = daysLeft <= 0 ? 'Your test is today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} to go`
+  if (planN === 0) return `${d}, and you are in good shape.`
+  const skills = `${planN} skill${planN === 1 ? '' : 's'}`
+  if (solid >= 65) return `${d}, and you already know most of this. These ${skills} close the gaps that are left.`
+  if (daysLeft <= 5) return `${d}. That is not enough time for everything, so do these ${skills} in order and leave the rest.`
+  return `${d}. Work through these ${skills} in order, weakest and most useful first.`
 }
 
-export async function computePanicPlan(userId: string, daysLeft: number, targets?: string[]): Promise<PanicPlan> {
+export async function computePanicPlan(userId: string, daysLeft: number): Promise<PanicPlan> {
   const svc = serviceClient()
   const curriculum = await loadCurriculum()
-  const [{ data: states }, readiness] = await Promise.all([
-    svc.from('apti_skill_state').select('skill_id, mastery, times_ms').eq('user_id', userId),
-    computeReadiness(userId, targets && targets.length > 0 ? targets : undefined),
-  ])
+  const { data: states } = await svc.from('apti_skill_state').select('skill_id, mastery, times_ms').eq('user_id', userId)
   const stateBySkill = new Map((states ?? []).map((s) => [s.skill_id, s]))
   const masteryById = new Map((states ?? []).map((s) => [s.skill_id, s.mastery as string]))
-  const skillBySlug = new Map(curriculum.skills.map((s) => [s.slug, s]))
   const topicById = new Map(curriculum.topics.map((t) => [t.id, t]))
 
-  const list = targets && targets.length > 0 ? COMPANIES.filter((c) => targets.includes(c.slug)) : COMPANIES
+  // how many other skills list this one as groundwork
+  const neededBy = new Map<string, number>()
+  for (const ids of Object.values(curriculum.prereqBySkillId)) for (const id of ids) neededBy.set(id, (neededBy.get(id) ?? 0) + 1)
 
-  // pool each skill's gap-impact (weight × how far from solid) across targets
-  const impactById = new Map<string, Ranked>()
-  for (const company of list) {
-    for (const [slug, w] of Object.entries(company.skillWeights)) {
-      const skill = skillBySlug.get(slug)
-      if (!skill) continue
-      const st = stateBySkill.get(skill.id)
-      const mastery = MASTERY_VALUE[st?.mastery ?? 'unseen'] ?? 0
-      let speed = 1
-      const times = (st?.times_ms as number[] | undefined) ?? []
-      if (times.length >= 3) {
-        const sorted = [...times].sort((a, b) => a - b)
-        const median = sorted[Math.floor(sorted.length / 2)]
-        const ratio = median / (skill.benchmark_seconds * 1000)
-        speed = ratio <= 1.25 ? 1 : Math.max(0.6, 1 - (ratio - 1.25) * 0.5)
-      }
-      const gap = w * (1 - mastery * speed)
-      const cur = impactById.get(skill.id) ?? { id: skill.id, name: skill.name, topicId: skill.topic_id, impact: 0 }
-      cur.impact += gap
-      impactById.set(skill.id, cur)
+  let solidSum = 0, n = 0
+  const bySection = new Map<string, Ranked[]>(SECTIONS.map((s) => [s, []]))
+  for (const skill of curriculum.skills) {
+    const domain = curriculum.domainOfSkill(skill.id)
+    const section = bySection.get(domain)
+    if (!section) continue
+    const st = stateBySkill.get(skill.id)
+    const mastery = MASTERY_VALUE[st?.mastery ?? 'unseen'] ?? 0
+    let speed = 1
+    const times = (st?.times_ms as number[] | undefined) ?? []
+    if (times.length >= 3) {
+      const sorted = [...times].sort((a, b) => a - b)
+      const ratio = sorted[Math.floor(sorted.length / 2)] / (skill.benchmark_seconds * 1000)
+      speed = ratio <= 1.25 ? 1 : Math.max(0.6, 1 - (ratio - 1.25) * 0.5)
     }
+    solidSum += mastery * speed
+    n++
+    const impact = (1 - mastery * speed) * (1 + 0.25 * Math.min(4, neededBy.get(skill.id) ?? 0))
+    if (impact > 0.15) section.push({ id: skill.id, name: skill.name, topicId: skill.topic_id, domain, impact })
   }
-
-  let ranked = [...impactById.values()].filter((r) => r.impact > 0.15).sort((a, b) => b.impact - a.impact)
-  ranked = prereqOrder(ranked, curriculum, masteryById)
-  const totalImpact = ranked.reduce((a, r) => a + r.impact, 0) || 1
+  for (const list of bySection.values()) list.sort((a, b) => b.impact - a.impact)
+  const turns: Ranked[] = []
+  for (let i = 0; [...bySection.values()].some((l) => i < l.length); i++) {
+    for (const list of bySection.values()) if (list[i]) turns.push(list[i])
+  }
+  const ranked = prereqOrder(turns, curriculum, masteryById)
 
   const perDay = daysLeft <= 4 ? 3 : 2
   const planCount = Math.min(ranked.length, Math.max(3, daysLeft * perDay), 16)
@@ -110,22 +101,17 @@ export async function computePanicPlan(userId: string, daysLeft: number, targets
     skillId: r.id,
     skillName: r.name,
     topicName: topicById.get(r.topicId)?.name ?? '',
-    domain: curriculum.domainOfSkill(r.id),
+    domain: r.domain,
     mastery: masteryById.get(r.id) ?? 'unseen',
-    sharePct: Math.round((r.impact / totalImpact) * 100),
     day: Math.floor(i / perDay) + 1,
   }))
   const cut = ranked.slice(planCount).map((r) => ({ skillName: r.name, topicName: topicById.get(r.topicId)?.name ?? '' }))
 
-  const avgScore = readiness.length > 0 ? Math.round(readiness.reduce((a, r) => a + r.score, 0) / readiness.length) : 0
-
   return {
     daysLeft,
     perDay,
-    avgScore,
-    targets: readiness.map((r) => ({ slug: r.slug, name: r.name, score: r.score, band: r.band })),
     plan,
     cut,
-    summary: buildSummary(daysLeft, avgScore, plan.length, cut.length),
+    summary: buildSummary(daysLeft, n > 0 ? Math.round((100 * solidSum) / n) : 0, plan.length),
   }
 }

@@ -14,18 +14,17 @@ export async function GET() {
 
   const svc = serviceClient()
   const { data: profile } = await svc.from('apti_profiles')
-    .select('timeline, target_companies').eq('user_id', user.id).maybeSingle()
+    .select('timeline').eq('user_id', user.id).maybeSingle()
 
   const testDate: string | null = profile?.timeline ?? null
-  const targets: string[] = profile?.target_companies ?? []
-  if (!testDate) return NextResponse.json({ testDate: null, targets })
+  if (!testDate) return NextResponse.json({ testDate: null })
 
   const today = istDateString()
   const daysLeft = Math.round(
     (new Date(testDate + 'T00:00:00Z').getTime() - new Date(today + 'T00:00:00Z').getTime()) / 86_400_000
   )
-  if (daysLeft < 0) return NextResponse.json({ testDate, daysLeft, expired: true, targets })
+  if (daysLeft < 0) return NextResponse.json({ testDate, daysLeft, expired: true })
 
-  const plan = await computePanicPlan(user.id, daysLeft, targets)
+  const plan = await computePanicPlan(user.id, daysLeft)
   return NextResponse.json({ testDate, ...plan })
 }

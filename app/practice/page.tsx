@@ -418,9 +418,9 @@ export default function PracticePage() {
                     accent="#E8E2FF"
                   />
                   <ExploreCard
-                    href="/practice/companies"
-                    glyph="🎯" title="Company check"
-                    line="See how ready you are for Deloitte, ICICI and more."
+                    href="/practice/panic"
+                    glyph="🎯" title="Test coming up?"
+                    line="Get a day-by-day plan up to your test date."
                     accent="#FFE2D1"
                   />
                   <ExploreCard

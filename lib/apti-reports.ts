@@ -5,6 +5,9 @@
 
 export const REPORT_EVENT = 'test_report'
 
+// Typing suggestions only. We make no claim about any company's test.
+export const COMPANY_NAMES = ['Accenture', 'Amazon', 'Axis Bank', 'Deloitte', 'EY', 'HDFC Bank', 'HUL', 'ICICI Bank', 'KPMG', 'PwC'] as const
+
 export const COURSES = ['BCom', 'BBA / BMS', 'BAF / BFM / BBI', 'BA', 'BA / BSc Economics', 'BSc', 'BCA', 'BTech / BE', 'MBA / PGDM', 'MCom', 'CA / CMA / CS', 'Other'] as const
 export const HIRING = ['On campus', 'Pool or joint campus', 'Off campus', 'Internship'] as const
 export const SECTIONS = ['Quant', 'Logical reasoning', 'English or verbal', 'Data interpretation', 'General or business awareness', 'Accounts or finance', 'Excel', 'Speaking or voice test', 'Personality or situations', 'Games', 'Coding', 'Other'] as const

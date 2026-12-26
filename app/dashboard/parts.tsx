@@ -227,7 +227,6 @@ export const RESOURCES: { cat: (typeof RESOURCE_CATS)[number]['id']; icon: strin
   { cat: 'prep', icon: '🧩', title: 'Consulting Casebooks', desc: 'IIM, ISB, BITSoM casebooks + guesstimates book', href: '/resources/consulting' },
   { cat: 'prep', icon: '📊', title: 'Excel Interview Prep', desc: '50 questions: VLOOKUP, pivots, IF formulas', href: '/resources/excel-interview-prep' },
   { cat: 'prep', icon: '🧮', title: 'Daily Aptitude', desc: '12 minutes a day, adapts to your level', href: '/practice' },
-  { cat: 'prep', icon: '🏢', title: 'Company Aptitude Tests', desc: 'Practise the tests real companies use', href: '/practice/companies' },
   { cat: 'prep', icon: '⏱️', title: 'Full Mock Tests', desc: 'Timed, exam-style aptitude mocks', href: '/practice/mocks' },
   { cat: 'guides', icon: '🧭', title: 'Off-campus internship playbook', desc: 'The full step-by-step path', href: '/guides/how-to-get-an-off-campus-internship-in-india' },
   { cat: 'guides', icon: '🏛️', title: 'Consulting without an IIM', desc: 'How non-IIM students break in', href: '/guides/consulting-internship-without-an-iim' },

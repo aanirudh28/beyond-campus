@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { COURSES, HIRING, SECTIONS, ROUNDS, YES_NO, RESULTS } from '@/lib/apti-reports'
+import { COMPANY_NAMES, COURSES, HIRING, SECTIONS, ROUNDS, YES_NO, RESULTS } from '@/lib/apti-reports'
 
 const CSS = `
   .rf label, .rf legend { display:block; font-weight:700; font-size:16px; margin-bottom:8px; padding:0; }
@@ -50,8 +50,8 @@ const lastMonths = () => {
 
 const BLANK = { role: '', month: '', college: '', platform: '', minutes: '', notes: '', website: '' }
 
-export default function ReportForm({ company: first, companies }: { company: string; companies: string[] }) {
-  const [company, setCompany] = useState(first)
+export default function ReportForm() {
+  const [company, setCompany] = useState('')
   const [f, setF] = useState(BLANK)
   const [pick, setPick] = useState<Record<string, string[]>>({})
   const [size, setSize] = useState<Record<string, { questions: string; minutes: string }>>({})
@@ -103,7 +103,7 @@ export default function ReportForm({ company: first, companies }: { company: str
         <div>
           <label htmlFor="rf-company">Company</label>
           <input id="rf-company" list="rf-companies" required maxLength={80} value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="off" />
-          <datalist id="rf-companies">{companies.map((c) => <option key={c} value={c} />)}</datalist>
+          <datalist id="rf-companies">{COMPANY_NAMES.map((c) => <option key={c} value={c} />)}</datalist>
         </div>
         <div>
           <label htmlFor="rf-role">Role <small>(if you know it)</small></label>

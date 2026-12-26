@@ -38,7 +38,7 @@ Large employers run open hiring drives for freshers: Big 4 firms and their deliv
 What decides drives:
 
 - **Seeing the form early.** Drive forms often close within days, and some close once they hit a limit. The full section on where they appear is below.
-- **Clearing the aptitude round.** It filters out most applicants. Take our [free placement mock test](/aptitude/free-mock-test) to see where you stand, then check the test pattern for each company, like [Deloitte](/aptitude/companies/deloitte), [EY](/aptitude/companies/ey) or [Accenture](/aptitude/companies/accenture).
+- **Clearing the aptitude round.** It filters out most applicants. Take our [free placement mock test](/aptitude/free-mock-test) to see where you stand, then practise the sections you were weakest in.
 - **National tests some employers accept.** Scores from tests such as [TCS iON NQT](/aptitude/vendors/tcs-ion-nqt) and [AMCAT](/aptitude/vendors/amcat) are used by some companies to shortlist. One good score can open several doors.
 
 ### 2. Direct applications with outreach

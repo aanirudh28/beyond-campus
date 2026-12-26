@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPublicTopicsStrict, getSeoQuestionsForTopic, DOMAIN_LABELS } from '@/lib/apti-public'
-import { COMPANIES } from '@/lib/apti-companies'
 import PublicQuestion from '@/app/components/apti/PublicQuestion'
 import { BrandStyles, BrandNav, BrandFooter } from '@/app/components/brand'
 import { MOCK_CSS } from '@/app/aptitude/free-mock-test/styles'
@@ -41,10 +40,6 @@ export default async function TopicHub({ params }: { params: Promise<{ topic: st
   if (!topic) notFound()
 
   const samples = await getSeoQuestionsForTopic(topic.slug, 3)
-  const skillSlugs = new Set(topic.skills.map((s) => s.slug))
-  const companies = COMPANIES.filter((c) =>
-    Object.keys(c.skillWeights).some((w) => skillSlugs.has(w))
-  ).slice(0, 8)
   const siblings = topics.filter((t) => t.domain === topic.domain && t.slug !== topic.slug).slice(0, 6)
 
   return (
@@ -56,7 +51,7 @@ export default async function TopicHub({ params }: { params: Promise<{ topic: st
         links={[
           { label: 'Aptitude home', href: '/aptitude' },
           { label: 'Free mock test', href: '/aptitude/free-mock-test' },
-          { label: 'Company patterns', href: '/aptitude/companies' },
+          { label: 'Test platforms', href: '/aptitude/vendors' },
         ]}
         cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
       />
@@ -103,25 +98,6 @@ export default async function TopicHub({ params }: { params: Promise<{ topic: st
           <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: '#2B50E8', fontWeight: 600 }}>Test yourself across all four sections: free placement mock test →</Link></p>
         </div>
       </section>
-
-      {/* which companies test this */}
-      {companies.length > 0 && (
-        <section style={{ padding: '0 24px 44px' }}>
-          <div style={{ maxWidth: 720, margin: '0 auto' }}>
-            <h2 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 24, margin: '0 0 6px', letterSpacing: -0.4 }}>
-              Companies that test {topic.name.toLowerCase()}
-            </h2>
-            <p style={{ color: '#8A8478', fontSize: 13.5, margin: '0 0 14px' }}>Patterns marked estimated until verified by student reports.</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {companies.map((c) => (
-                <Link key={c.slug} href={`/aptitude/companies/${c.slug}`} className="bc-card" style={{ fontSize: 14, fontWeight: 600, padding: '10px 18px', borderRadius: 100, color: '#121212' }}>
-                  {c.name} →
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* sibling topics */}
       {siblings.length > 0 && (

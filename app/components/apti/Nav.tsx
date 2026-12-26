@@ -36,7 +36,7 @@ function Icon({ name, active }: { name: string; active: boolean }) {
           <path d="M12 10.5v3l2.3 2.3M10 3.5h4M12 3.5v3" />
         </svg>
       )
-    case 'ready':
+    case 'plan':
       return (
         <svg {...common}>
           <circle cx="12" cy="12" r="8.2" />
@@ -84,8 +84,8 @@ function Icon({ name, active }: { name: string; active: boolean }) {
 const TABS = [
   { key: 'today', href: '/practice', label: 'Today' },
   { key: 'map', href: '/practice/map', label: 'Topics' },
+  { key: 'sets', href: '/practice/sets', label: 'Data sets' },
   { key: 'mocks', href: '/practice/mocks', label: 'Mocks' },
-  { key: 'ready', href: '/practice/companies', label: 'Companies' },
   { key: 'stats', href: '/practice/stats', label: 'Progress' },
 ] as const
 
@@ -95,7 +95,10 @@ const SIDE = [
     { key: 'sets', href: '/practice/sets', label: 'Data sets & passages' },
     { key: 'saved', href: '/practice/saved', label: 'Saved questions' },
   ] },
-  { title: 'Test yourself', items: [TABS[2], TABS[3]] },
+  { title: 'Test yourself', items: [
+    TABS[3],
+    { key: 'plan', href: '/practice/panic', label: 'Test-day plan' },
+  ] },
   { title: 'Look back', items: [
     TABS[4],
     { key: 'history', href: '/practice/history', label: 'Past sessions' },
@@ -103,7 +106,7 @@ const SIDE = [
   ] },
 ] as const
 
-export type NavKey = (typeof TABS)[number]['key'] | 'sets' | 'saved' | 'history' | 'circles'
+export type NavKey = (typeof TABS)[number]['key'] | 'saved' | 'plan' | 'history' | 'circles'
 
 const NAV_CSS = `
   .ap-side { display:none; }
@@ -161,7 +164,7 @@ export default function AptiNav({ active }: { active: NavKey | 'none' }) {
       }}>
         <div style={{ maxWidth: 560, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)' }}>
           {TABS.map((item) => {
-            const isActive = item.key === active || (item.key === 'map' && (active === 'sets' || active === 'saved'))
+            const isActive = item.key === active || (item.key === 'map' && active === 'saved')
             return (
               <Link key={item.key} href={item.href} aria-current={isActive ? 'page' : undefined} style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,

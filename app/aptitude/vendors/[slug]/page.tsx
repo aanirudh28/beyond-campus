@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { VENDORS, vendorBySlug, companiesUsingVendor } from '@/lib/apti-vendors'
+import { VENDORS, vendorBySlug } from '@/lib/apti-vendors'
 import { getPublicTopics } from '@/lib/apti-public'
 import { BrandStyles, BrandNav, BrandFooter } from '@/app/components/brand'
 import { MOCK_CSS } from '@/app/aptitude/free-mock-test/styles'
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     alternates: { canonical: `${SITE}/aptitude/vendors/${vendor.slug}` },
     openGraph: {
       title: `${vendor.name} Test: Pattern & Prep`,
-      description: `How the ${vendor.name} test actually works and the skills that move your score. Free practice, honest readiness number.`,
+      description: `How the ${vendor.name} test actually works and the skills that move your score. Free practice at your level.`,
       url: `${SITE}/aptitude/vendors/${vendor.slug}`,
       siteName: 'Beyond Campus',
       type: 'website',
@@ -46,7 +46,6 @@ export default async function VendorPage({ params }: { params: Promise<{ slug: s
     name: skillName.get(sSlug) ?? sSlug.replace(/-/g, ' '),
     topic: topicOfSkill.get(sSlug) ?? null,
   }))
-  const companies = companiesUsingVendor(vendor)
   const others = VENDORS.filter((v) => v.slug !== vendor.slug)
 
   return (
@@ -57,7 +56,7 @@ export default async function VendorPage({ params }: { params: Promise<{ slug: s
         links={[
           { label: 'Aptitude home', href: '/aptitude' },
           { label: 'Free mock test', href: '/aptitude/free-mock-test' },
-          { label: 'Company patterns', href: '/aptitude/companies' },
+          { label: 'Test platforms', href: '/aptitude/vendors' },
         ]}
         cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
       />
@@ -139,23 +138,6 @@ export default async function VendorPage({ params }: { params: Promise<{ slug: s
           <p style={{ fontSize: 14, margin: '12px 0 0' }}><Link href="/aptitude/free-mock-test" style={{ color: '#2B50E8', fontWeight: 600 }}>Take the free aptitude mock test, no signup →</Link></p>
         </div>
       </section>
-
-      {companies.length > 0 && (
-        <section style={{ padding: '0 24px 40px' }}>
-          <div style={{ maxWidth: 720, margin: '0 auto' }}>
-            <h2 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 24, margin: '0 0 12px', letterSpacing: -0.4 }}>
-              Companies that use {vendor.name}
-            </h2>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {companies.map((c) => (
-                <Link key={c.slug} href={`/aptitude/companies/${c.slug}`} className="bc-card" style={{ fontSize: 14, fontWeight: 600, padding: '10px 18px', borderRadius: 100, color: '#121212' }}>
-                  {c.name} →
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       <section style={{ padding: '0 24px 70px' }}>
         <div style={{ maxWidth: 720, margin: '0 auto' }}>

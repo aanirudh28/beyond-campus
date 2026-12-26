@@ -2,7 +2,6 @@ import { MetadataRoute } from 'next'
 import { JOB_DOMAINS, getPublishedJobs } from '@/lib/jobsPublic'
 import { getAllGuides } from '@/lib/guides'
 import { getPublicTopics, getSeoQuestionSlugs } from '@/lib/apti-public'
-import { COMPANIES } from '@/lib/apti-companies'
 import { VENDORS } from '@/lib/apti-vendors'
 import { CASEBOOKS, casebookPath } from '@/lib/casebooks'
 import { FIRMS } from '@/lib/hiring'
@@ -72,14 +71,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push({ url: `${BASE}/hiring/${f.slug}`, changeFrequency: 'weekly', priority: 0.8 })
   }
 
-  // aptitude SEO families (topic hubs · company pages · curated questions);
+  // aptitude SEO families (topic hubs · test platforms · curated questions);
   // helpers fail soft, so a DB hiccup shrinks the sitemap instead of 500ing
   for (const t of await getPublicTopics()) {
     entries.push({ url: `${BASE}/aptitude/${t.slug}`, changeFrequency: 'weekly', priority: 0.8 })
-  }
-  entries.push({ url: `${BASE}/aptitude/companies`, changeFrequency: 'weekly', priority: 0.7 })
-  for (const c of COMPANIES) {
-    entries.push({ url: `${BASE}/aptitude/companies/${c.slug}`, changeFrequency: 'weekly', priority: 0.8 })
   }
   entries.push({ url: `${BASE}/aptitude/vendors`, changeFrequency: 'weekly', priority: 0.7 })
   for (const v of VENDORS) {

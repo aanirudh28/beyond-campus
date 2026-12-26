@@ -112,7 +112,7 @@ export default function MocksPage() {
 
       {/* coming rungs — honest ghosts */}
       <div className="apti-in" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '4px 0 30px' }}>
-        {['Full mixed mock · Level 3', 'Company-style tests · Level 4'].map((n) => (
+        {['Full mixed mock · Level 3'].map((n) => (
           <span key={n} style={{
             padding: '10px 16px', fontSize: 13, borderRadius: 100,
             color: '#D6CFBF', border: '1px dashed #D6CFBF',

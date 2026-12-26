@@ -49,7 +49,6 @@ function matchedResources(role: string) {
   if (/founder|chief of staff|\bfo\b|strategy|bizops|operations|ops/.test(r)) {
     out.push({ href: '/guides/founders-office-roles-for-freshers', label: "🚀 Founder's Office roles guide" })
   }
-  out.push({ href: '/practice/companies', label: '🏢 Company aptitude tests' })
   out.push({ href: '/practice', label: '🧮 Daily aptitude (12 min)' })
   return [...new Map(out.map(o => [o.href, o])).values()]
 }

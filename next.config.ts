@@ -3,6 +3,15 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   serverExternalPackages: ['pdf-parse'],
 
+  async redirects() {
+    // Company test pages are off until real student reports back them up.
+    // Temporary on purpose: the pages may return at the same addresses.
+    return [
+      { source: '/aptitude/companies/:path*', destination: '/aptitude', permanent: false },
+      { source: '/practice/companies', destination: '/practice', permanent: false },
+    ]
+  },
+
   async rewrites() {
     return [
       // Casebook PDFs get a public URL that reads like a file and carries the
