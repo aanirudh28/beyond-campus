@@ -120,6 +120,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               <p style={{ fontSize: 13.5, lineHeight: 1.6, color: '#3A3631', margin: 0 }}>{v}</p>
             </div>
           ))}
+          <p style={{ gridColumn: '1 / -1', fontSize: 14.5, lineHeight: 1.6, color: '#57534B', margin: '4px 0 0' }}>
+            This is an estimate, and the test can differ by course and role. Took it?{' '}
+            <Link href={`/aptitude/report?company=${company.slug}`} style={{ color: '#2B50E8', fontWeight: 600 }}>Tell us what was in it →</Link>
+          </p>
         </div>
       </section>
 

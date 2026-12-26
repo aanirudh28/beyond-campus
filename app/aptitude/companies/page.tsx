@@ -65,8 +65,9 @@ export default function CompaniesIndex() {
             Pick the company you are targeting and drill what it actually tests.
           </p>
           <p style={{ color: '#8A8478', fontSize: 13.5, lineHeight: 1.7, margin: 0 }}>
-            Patterns are compiled from student reports and public hiring material, and stay labelled
-            <em> estimated</em> until 25+ reports confirm them. If you have sat one of these, tell us what changed.
+            These patterns are our estimates from public material, and tests can differ by course and role. They stay
+            labelled <em>estimated</em> until students confirm them. Sat one of these?{' '}
+            <Link href="/aptitude/report" style={{ color: '#2B50E8', fontWeight: 600 }}>Tell us what was in it →</Link>
           </p>
         </div>
       </section>

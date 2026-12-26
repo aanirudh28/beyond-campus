@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QuestionContext from '@/app/components/apti/QuestionContext'
 import type { Figure } from '@/lib/apti-figure'
+import { reportsCsv, sectionLine, type TestReport } from '@/lib/apti-reports'
 
 // Founder question console (docs/aptitude/13): generate Haiku drafts per
 // skill, then review at ~60s/question — solve first, reveal, verdict.
@@ -60,6 +61,7 @@ export default function AptiConsole() {
   const [status, setStatus] = useState('')
   const [packNote, setPackNote] = useState('')
   const [reports, setReports] = useState<{ questionId: string; reason: string; stem: string; at: string }[]>([])
+  const [tests, setTests] = useState<(TestReport & { at: string })[]>([])
   const pwRef = useRef('')
 
   const api = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
@@ -76,6 +78,7 @@ export default function AptiConsole() {
     const [ov, q] = await Promise.all([api('overview'), api('queue')])
     setSkills(ov.skills)
     setReports(ov.reports ?? [])
+    setTests(ov.testReports ?? [])
     setDrafts(q.drafts)
   }, [api])
 
@@ -124,6 +127,15 @@ export default function AptiConsole() {
         return [...d, ...q.drafts.filter((x: Draft) => !have.has(x.id))]
       })).catch(() => {})
     } finally { setBusy(false) }
+  }
+
+  const downloadTests = () => {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + reportsCsv(tests)], { type: 'text/csv' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'campus-test-reports.csv'
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const saveEdit = async () => {
@@ -255,6 +267,34 @@ export default function AptiConsole() {
               <p key={r.questionId + r.at} style={{ fontSize: 13.5, marginTop: 10, lineHeight: 1.5 }}>
                 <strong>{r.reason}</strong>: {r.stem}
               </p>
+            ))}
+          </details>
+        )}
+      </section>
+
+      <section style={{ border: `1px solid ${COLORS.hair}`, borderRadius: 16, padding: 18, marginBottom: 24 }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <strong style={{ fontSize: 16 }}>{tests.length} campus test {tests.length === 1 ? 'report' : 'reports'}</strong>
+            <p style={{ fontSize: 13.5, color: COLORS.muted, marginTop: 4 }}>
+              Sent by students at beyond-campus.in/aptitude/report. They are not shown on the site.
+            </p>
+          </div>
+          {tests.length > 0 && <button onClick={downloadTests} style={btn(GRAD)}>Download spreadsheet</button>}
+        </div>
+        {tests.length > 0 && (
+          <details style={{ marginTop: 14 }}>
+            <summary style={{ cursor: 'pointer', fontSize: 14 }}>Read them</summary>
+            {tests.map((t, i) => (
+              <div key={t.at + i} style={{ fontSize: 14, lineHeight: 1.6, padding: '12px 0', borderTop: `1px solid ${COLORS.hair}`, marginTop: i ? 0 : 12 }}>
+                <strong>{[t.company, t.role, t.course].filter(Boolean).join(', ')}</strong>
+                <div style={{ color: COLORS.muted }}>{[t.month, t.hiring, t.college, t.platform, t.minutes && `${t.minutes} min in all`].filter(Boolean).join(', ')}</div>
+                <div>{t.sections.map(sectionLine).join('; ')}</div>
+                <div style={{ color: COLORS.muted }}>
+                  {[t.negative && `Negative marking: ${t.negative}`, t.calculator && `Calculator: ${t.calculator}`, t.goBack && `Could go back: ${t.goBack}`, t.rounds.length > 0 && `Then: ${t.rounds.join(', ')}`, t.result].filter(Boolean).join('. ')}
+                </div>
+                {t.notes && <div>{t.notes}</div>}
+              </div>
             ))}
           </details>
         )}

@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { serviceClient } from '@/lib/tracker'
 import { loadCurriculum, loadQuestionMeta, clearAptiCaches, type QuestionPayload } from '@/lib/apti'
 import { loadPack } from '@/lib/apti-pack'
+import { REPORT_EVENT } from '@/lib/apti-reports'
 import {
   buildGenerationPrompt, buildVerificationPrompt,
   GENERATION_SCHEMA, VERIFICATION_SCHEMA,
@@ -43,11 +44,13 @@ export async function POST(req: Request) {
     switch (body.action) {
       case 'overview': {
         clearAptiCaches()
-        const [curriculum, rows, { data: reports }] = await Promise.all([
+        const [curriculum, rows, { data: reports }, { data: tests }] = await Promise.all([
           loadCurriculum(),
           loadQuestionMeta(),
           svc.from('apti_events').select('props, created_at').eq('name', 'question_reported')
             .order('id', { ascending: false }).limit(30),
+          svc.from('apti_events').select('props, created_at').eq('name', REPORT_EVENT)
+            .order('id', { ascending: false }).limit(1000),
         ])
         const counts = new Map<string, { approved: number; draft: number }>()
         for (const r of rows) {
@@ -59,6 +62,7 @@ export async function POST(req: Request) {
         const topicById = new Map(curriculum.topics.map((t) => [t.id, t]))
         return NextResponse.json({
           reports: (reports ?? []).map((r) => ({ ...r.props, at: r.created_at })),
+          testReports: (tests ?? []).map((r) => ({ ...r.props, at: r.created_at })),
           skills: curriculum.skills.map((s) => ({
             id: s.id,
             slug: s.slug,
