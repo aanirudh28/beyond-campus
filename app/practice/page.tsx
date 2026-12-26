@@ -223,6 +223,9 @@ export default function PracticePage() {
                 </p>
               </div>
 
+              {/* this week: the chain you don't want to break */}
+              <WeekStrip streak={profile.streak} lastSetDate={profile.lastSetDate} doneToday={done} />
+
               {/* set card */}
               <Card style={{ padding: 24, marginBottom: 18, borderRadius: 24, boxShadow: '0 10px 30px rgba(18,18,18,0.06)' }}>
                 {!done && (
@@ -502,5 +505,43 @@ export default function PracticePage() {
       </div>
       <AptiNav active="today" />
     </main>
+  )
+}
+
+// Last 7 days as ticks, derived from the streak: the run covers the days
+// ending at lastSetDate. Today stays open until the set is done.
+function WeekStrip({ streak, lastSetDate, doneToday }: { streak: number; lastSetDate: string | null; doneToday: boolean }) {
+  const ist = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  const now = new Date()
+  const todayKey = ist(now)
+  const last = lastSetDate ? new Date(lastSetDate + 'T12:00:00+05:30') : null
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getTime() - (6 - i) * 86400000)
+    const key = ist(d)
+    let ticked = false
+    if (last && streak > 0) {
+      const diff = Math.round((last.getTime() - new Date(key + 'T12:00:00+05:30').getTime()) / 86400000)
+      ticked = diff >= 0 && diff < streak
+    }
+    if (key === todayKey && doneToday) ticked = true
+    return { key, label: d.toLocaleDateString('en-IN', { weekday: 'narrow', timeZone: 'Asia/Kolkata' }), ticked, today: key === todayKey }
+  })
+  return (
+    <div className="apti-in" style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6,
+      background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, borderRadius: 18, padding: '12px 14px', marginBottom: 14,
+    }}>
+      {days.map((d) => (
+        <div key={d.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flex: 1 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: d.today ? COLORS.blue : COLORS.muted2 }}>{d.today ? 'Today' : d.label}</span>
+          <span style={{
+            width: 30, height: 30, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: d.ticked ? 15 : 12, fontWeight: 800,
+            background: d.ticked ? '#FFF4E5' : d.today ? '#EEF2FF' : '#F4EFE4',
+            border: d.ticked ? '1.5px solid #F59E0B' : d.today ? `1.5px dashed ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
+          }}>{d.ticked ? '🔥' : ''}</span>
+        </div>
+      ))}
+    </div>
   )
 }
