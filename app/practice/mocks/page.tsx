@@ -59,7 +59,7 @@ export default function MocksPage() {
       if (!res.ok) { setError(d.error || 'Could not start'); setRitual(null); return }
       router.push(`/practice/mocks/${d.attemptId}`)
     } catch {
-      setError('Network hiccup — try again.')
+      setError('Network hiccup, try again.')
     } finally {
       setBusy(false)
     }
@@ -71,7 +71,7 @@ export default function MocksPage() {
 
       <header className="apti-in" style={{ marginBottom: 28 }}>
         <p className="mono-label" style={{ marginBottom: 10 }}>Mocks</p>
-        <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
+        <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
           Nobody likes mocks. <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>That&rsquo;s why yours start small.</em>
         </h1>
         <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
@@ -90,8 +90,8 @@ export default function MocksPage() {
             <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
               <Chip>{b.questions} questions</Chip>
               <Chip>{b.minutes} min</Chip>
-              {b.kind === 'checkpoint' && <Chip color={COLORS.blueSoft} bg="rgba(79,124,255,0.1)">Rung 1</Chip>}
-              {b.kind === 'section' && <Chip color="#A5B4FC" bg="rgba(123,97,255,0.1)">Rung 2</Chip>}
+              {b.kind === 'checkpoint' && <Chip color={COLORS.blueSoft} bg="rgba(43,80,232,0.1)">Level 1</Chip>}
+              {b.kind === 'section' && <Chip color="#2B50E8" bg="rgba(106,75,224,0.1)">Level 2</Chip>}
             </div>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{b.name}</h2>
             <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.55, marginBottom: 14 }}>{b.tagline}</p>
@@ -102,7 +102,7 @@ export default function MocksPage() {
             ) : (
               <p style={{ fontSize: 12.5, color: COLORS.muted2 }}>
                 {b.kind === 'checkpoint'
-                  ? `Unlocks after ~2 daily sets (${practiceCount}/20 questions practiced) — the ladder starts on solid ground.`
+                  ? `Unlocks after ~2 daily sets (${practiceCount}/20 questions practiced), the ladder starts on solid ground.`
                   : 'Unlocks after your first Checkpoint.'}
               </p>
             )}
@@ -112,11 +112,11 @@ export default function MocksPage() {
 
       {/* coming rungs — honest ghosts */}
       <div className="apti-in" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '4px 0 30px' }}>
-        {['Mixed Mock · Rung 3', 'Company Simulations · Rung 4'].map((n) => (
+        {['Full mixed mock · Level 3', 'Company-style tests · Level 4'].map((n) => (
           <span key={n} style={{
             padding: '10px 16px', fontSize: 13, borderRadius: 100,
-            color: 'rgba(255,255,255,0.25)', border: '1px dashed rgba(255,255,255,0.12)',
-          }}>{n} — as the bank grows</span>
+            color: '#D6CFBF', border: '1px dashed #D6CFBF',
+          }}>{n}, coming soon</span>
         ))}
       </div>
 
@@ -128,7 +128,7 @@ export default function MocksPage() {
             <Link key={a.id} href={`/practice/mocks/${a.id}/report`} style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               padding: '13px 16px', marginBottom: 8, borderRadius: 12,
-              background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+              background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
             }}>
               <span style={{ fontSize: 14 }}>
                 {blueprints.find((b) => b.slug === a.blueprint_slug)?.name ?? a.blueprint_slug}
@@ -147,20 +147,20 @@ export default function MocksPage() {
       {/* pre-mock ritual (docs/aptitude/07) */}
       {ritual && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 100,
+          position: 'fixed', inset: 0, background: 'rgba(18,18,18,0.45)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
         }}>
           <div className="apti-pop" style={{
-            background: '#111827', border: `1px solid ${COLORS.hair}`, borderRadius: 18,
+            background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, borderRadius: 18,
             padding: 28, maxWidth: 380, width: '100%',
           }}>
-            <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 24, marginBottom: 12 }}>
+            <h2 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 24, marginBottom: 12 }}>
               {ritual.name} · {ritual.minutes} min
             </h2>
             <div style={{ fontSize: 14, color: COLORS.muted, lineHeight: 1.7, marginBottom: 22 }}>
               One slow breath first. Then three rules:
               <br />① First pass: answer what flows, mark what doesn&rsquo;t.
-              <br />② Anything past 90 seconds — move on. Marked ≠ lost.
+              <br />② Anything past 90 seconds, move on. Marked ≠ lost.
               <br />③ No feedback until the end. That&rsquo;s the point.
             </div>
             <PrimaryBtn onClick={() => start(ritual)} disabled={busy}>

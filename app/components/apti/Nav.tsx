@@ -7,7 +7,7 @@ import Link from 'next/link'
 // bar, not a floating pill.
 
 function Icon({ name, active }: { name: string; active: boolean }) {
-  const stroke = active ? 'url(#apti-nav-grad)' : 'rgba(255,255,255,0.45)'
+  const stroke = active ? 'url(#apti-nav-grad)' : '#57534B'
   const common = {
     width: 23, height: 23, viewBox: '0 0 24 24', fill: 'none',
     stroke, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const,
@@ -58,10 +58,10 @@ function Icon({ name, active }: { name: string; active: boolean }) {
 
 const ITEMS = [
   { key: 'today', href: '/practice', label: 'Today' },
-  { key: 'map', href: '/practice/map', label: 'Map' },
+  { key: 'map', href: '/practice/map', label: 'Topics' },
   { key: 'mocks', href: '/practice/mocks', label: 'Mocks' },
-  { key: 'ready', href: '/practice/companies', label: 'Ready' },
-  { key: 'stats', href: '/practice/stats', label: 'Stats' },
+  { key: 'ready', href: '/practice/companies', label: 'Companies' },
+  { key: 'stats', href: '/practice/stats', label: 'Progress' },
 ] as const
 
 export type NavKey = (typeof ITEMS)[number]['key']
@@ -72,17 +72,17 @@ export default function AptiNav({ active }: { active: NavKey | 'none' }) {
   return (
     <nav style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50,
-      background: 'rgba(11,11,15,0.92)',
+      background: 'rgba(251,248,241,0.92)',
       backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
-      borderTop: '1px solid rgba(255,255,255,0.08)',
+      borderTop: '1px solid #E6E0D3',
       paddingBottom: 'env(safe-area-inset-bottom)',
     }}>
       {/* shared gradient for active icons */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
         <defs>
           <linearGradient id="apti-nav-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#4F7CFF" />
-            <stop offset="100%" stopColor="#7B61FF" />
+            <stop offset="0%" stopColor="#2B50E8" />
+            <stop offset="100%" stopColor="#6A4BE0" />
           </linearGradient>
         </defs>
       </svg>
@@ -101,20 +101,20 @@ export default function AptiNav({ active }: { active: NavKey | 'none' }) {
               style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                 padding: '10px 4px 9px', position: 'relative',
-                color: isActive ? '#fff' : 'rgba(255,255,255,0.45)',
+                color: isActive ? '#121212' : '#57534B',
                 transition: 'color 0.2s',
               }}
             >
               {isActive && (
                 <span style={{
                   position: 'absolute', top: 0, width: 26, height: 3, borderRadius: '0 0 3px 3px',
-                  background: 'linear-gradient(135deg, #4F7CFF, #7B61FF)',
+                  background: 'linear-gradient(135deg, #2B50E8, #6A4BE0)',
                 }} />
               )}
               <Icon name={item.key} active={isActive} />
               <span style={{
                 fontSize: 11, fontWeight: isActive ? 700 : 500, letterSpacing: 0.3,
-                color: isActive ? '#93BBFF' : 'rgba(255,255,255,0.5)',
+                color: isActive ? '#2B50E8' : '#57534B',
               }}>
                 {item.label}
               </span>

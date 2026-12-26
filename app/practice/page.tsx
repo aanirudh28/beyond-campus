@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  GRAD, COLORS, Card, PrimaryBtn, Mono, Chip, DOMAIN_LABELS, AptiStyles,
+  GRAD, COLORS, Card, PrimaryBtn, Mono, DOMAIN_LABELS, AptiStyles,
 } from '@/app/components/apti/ui'
 import AptiNav from '@/app/components/apti/Nav'
 import { trackAptiEvent } from '@/app/components/apti/track'
@@ -19,18 +19,17 @@ function ExploreCard({ href, glyph, title, line, accent, style, onClick }: {
   return (
     <Link href={href} onClick={onClick} className="apti-option" style={{
       display: 'flex', flexDirection: 'column', gap: 8,
-      padding: '18px 16px', borderRadius: 16,
-      background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+      padding: '18px 16px', borderRadius: 18,
+      background: accent, border: '1px solid transparent',
       position: 'relative', overflow: 'hidden', ...style,
     }}>
-      <span aria-hidden style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        background: `linear-gradient(135deg, ${accent}, transparent 60%)`,
-      }} />
-      <span style={{ fontSize: 24, lineHeight: 1 }}>{glyph}</span>
+      <span style={{
+        width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.7)',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, lineHeight: 1,
+      }}>{glyph}</span>
       <span style={{ fontSize: 15.5, fontWeight: 700 }}>{title}</span>
       <span style={{ fontSize: 12.5, color: COLORS.muted, lineHeight: 1.5 }}>{line}</span>
-      <span style={{ fontSize: 13, color: COLORS.blueSoft, fontWeight: 600 }}>Open →</span>
+      <span style={{ fontSize: 13.5, color: COLORS.blue, fontWeight: 700, marginTop: 'auto' }}>Open →</span>
     </Link>
   )
 }
@@ -110,7 +109,7 @@ export default function PracticePage() {
       if (!res.ok) { setSessionError(d.error || 'Could not start the session'); return }
       router.push(`/practice/set/${d.setId}`)
     } catch {
-      setSessionError('Network hiccup — try again.')
+      setSessionError('Network hiccup, try again.')
     } finally {
       setSessionBusy(false)
     }
@@ -157,20 +156,20 @@ export default function PracticePage() {
       <div aria-hidden style={{
         position: 'absolute', top: -180, left: '50%', transform: 'translateX(-50%)',
         width: 640, height: 420, borderRadius: '50%', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse at center, rgba(79,124,255,0.16), rgba(123,97,255,0.06) 55%, transparent 75%)',
+        background: 'radial-gradient(ellipse at center, rgba(43,80,232,0.16), rgba(106,75,224,0.06) 55%, transparent 75%)',
         filter: 'blur(40px)', animation: 'aurora-drift 14s ease-in-out infinite alternate',
       }} />
 
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '28px 20px 80px', position: 'relative' }}>
         {/* header */}
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 44 }}>
-          <Link href="/" style={{ fontFamily: 'var(--serif)', fontSize: 19, letterSpacing: -0.4 }}>
-            Beyond Campus <span style={{ color: COLORS.blueSoft, fontStyle: 'italic' }}>Apti</span>
+          <Link href="/" style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 19, letterSpacing: -0.4 }}>
+            Beyond Campus <span style={{ color: COLORS.blue }}>Apti</span>
           </Link>
           {data && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 7, padding: '7px 14px',
-              borderRadius: 100, background: 'rgba(255,255,255,0.04)', border: `1px solid ${COLORS.hair}`,
+              borderRadius: 100, background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
             }}>
               <span style={{
                 fontSize: 15,
@@ -189,7 +188,7 @@ export default function PracticePage() {
           <div style={{ textAlign: 'center', padding: '80px 0' }}>
             <div style={{
               width: 36, height: 36, margin: '0 auto 18px', borderRadius: '50%',
-              border: '3px solid rgba(79,124,255,0.2)', borderTopColor: COLORS.blue,
+              border: '3px solid rgba(43,80,232,0.2)', borderTopColor: COLORS.blue,
               animation: 'spin 0.8s linear infinite',
             }} />
             <p style={{ color: COLORS.muted2, fontSize: 14 }}>Building today&rsquo;s set…</p>
@@ -201,57 +200,61 @@ export default function PracticePage() {
           const done = !!set.completedAt
           const started = set.cursor > 0 && !done
           const remaining = set.total - set.cursor
-          const freshCount = set.total - set.reviewCount
 
           return (
             <>
               {/* hero */}
-              <div className="apti-in" style={{ marginBottom: 28 }}>
+              <div className="apti-in" style={{ marginBottom: 22 }}>
                 <p className="mono-label" style={{ marginBottom: 10 }}>{today}</p>
                 <h1 style={{
-                  fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 40,
-                  letterSpacing: -1.2, lineHeight: 1.1, marginBottom: 8,
+                  fontFamily: 'var(--display)', fontWeight: 800, fontSize: 'clamp(36px, 9vw, 46px)',
+                  lineHeight: 1.02, marginBottom: 10,
                 }}>
-                  {done ? <>That&rsquo;s a <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>wrap.</em></>
-                    : started ? <>Pick it back <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>up.</em></>
-                    : <>Today&rsquo;s <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>ten.</em></>}
+                  {done ? <>Done for <em>today.</em></>
+                    : started ? <>Pick up where you <em>left off.</em></>
+                    : <>Your 10 questions for <em>today.</em></>}
                 </h1>
-                <p style={{ color: COLORS.muted, fontSize: 15, lineHeight: 1.55 }}>
+                <p style={{ color: COLORS.muted, fontSize: 16, lineHeight: 1.55 }}>
                   {done
-                    ? 'Practice banked. The streak holds. See you tomorrow.'
+                    ? 'Nice work. Your streak is safe. Come back tomorrow for a fresh set.'
                     : started
-                      ? `${remaining} question${remaining === 1 ? '' : 's'} between you and today’s tick.`
-                      : 'One focused set a day beats a panicked weekend before the test.'}
+                      ? `Only ${remaining} question${remaining === 1 ? '' : 's'} to go.`
+                      : 'About 12 minutes. They get harder or easier based on how you answer.'}
                 </p>
               </div>
 
               {/* set card */}
-              <Card style={{ padding: 26, marginBottom: 18, position: 'relative', overflow: 'hidden' }}>
-                <div aria-hidden style={{
-                  position: 'absolute', inset: 0, pointerEvents: 'none',
-                  background: 'linear-gradient(135deg, rgba(79,124,255,0.06), transparent 55%)',
-                }} />
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-                  <Chip>{set.total} questions</Chip>
-                  {set.reviewCount > 0 && <Chip color={COLORS.stretch} bg={COLORS.stretchBg}>↺ {set.reviewCount} redemption</Chip>}
-                  <Chip>~{Math.ceil(set.total * 1.2)} min</Chip>
-                </div>
-
+              <Card style={{ padding: 24, marginBottom: 18, borderRadius: 24, boxShadow: '0 10px 30px rgba(18,18,18,0.06)' }}>
                 {!done && (
                   <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 18 }}>
+                      {[
+                        { n: String(set.total), l: 'questions' },
+                        { n: `~${Math.ceil(set.total * 1.2)}`, l: 'minutes' },
+                        { n: String(set.reviewCount), l: set.reviewCount === 1 ? 'retry' : 'retries' },
+                      ].map((s) => (
+                        <div key={s.l} style={{ background: '#F4EFE4', borderRadius: 14, padding: '12px 10px', textAlign: 'center' }}>
+                          <Mono style={{ display: 'block', fontSize: 22, fontWeight: 700 }}>{s.n}</Mono>
+                          <span style={{ fontSize: 12.5, color: COLORS.muted }}>{s.l}</span>
+                        </div>
+                      ))}
+                    </div>
                     {started && (
-                      <div style={{ height: 6, background: 'rgba(255,255,255,0.07)', borderRadius: 100, overflow: 'hidden', marginBottom: 18 }}>
-                        <div style={{ height: '100%', width: `${(set.cursor / set.total) * 100}%`, background: GRAD, borderRadius: 100 }} />
+                      <div style={{ marginBottom: 16 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: COLORS.muted, marginBottom: 6 }}>
+                          <span>Progress</span><Mono>{set.cursor}/{set.total}</Mono>
+                        </div>
+                        <div style={{ height: 8, background: '#EEE8DC', borderRadius: 100, overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${(set.cursor / set.total) * 100}%`, background: GRAD, borderRadius: 100 }} />
+                        </div>
                       </div>
                     )}
-                    <PrimaryBtn onClick={() => router.push(`/practice/set/${set.id}`)}>
-                      {started ? `Resume — ${remaining} left` : `Start today’s ${set.total} →`}
+                    <PrimaryBtn className="apti-cta" onClick={() => router.push(`/practice/set/${set.id}`)}>
+                      {started ? `Continue (${remaining} left) →` : 'Start →'}
                     </PrimaryBtn>
-                    {!started && (
-                      <p style={{ textAlign: 'center', fontSize: 12.5, color: COLORS.muted2, marginTop: 12 }}>
-                        {set.reviewCount > 0
-                          ? `${set.reviewCount} question${set.reviewCount === 1 ? '' : 's'} that beat you before, ${freshCount} fresh.`
-                          : 'Adaptive — it meets you at your level.'}
+                    {!started && set.reviewCount > 0 && (
+                      <p style={{ textAlign: 'center', fontSize: 13, color: COLORS.muted, marginTop: 12 }}>
+                        Includes {set.reviewCount} question{set.reviewCount === 1 ? '' : 's'} you got wrong before, so you can get {set.reviewCount === 1 ? 'it' : 'them'} right this time.
                       </p>
                     )}
                   </>
@@ -259,108 +262,45 @@ export default function PracticePage() {
 
                 {done && set.summary && (
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 6 }}>
-                      <Mono style={{ fontSize: 34, fontWeight: 600 }}>
-                        {set.summary.correct}<span style={{ color: COLORS.muted2, fontSize: 20 }}>/{set.total}</span>
-                      </Mono>
-                      <span style={{ color: COLORS.muted, fontSize: 14 }}>correct today</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 10 }}>
+                      <span style={{
+                        width: 52, height: 52, borderRadius: '50%', background: COLORS.correctBg, color: COLORS.correct,
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800,
+                      }}>✓</span>
+                      <div>
+                        <Mono style={{ fontSize: 30, fontWeight: 700 }}>
+                          {set.summary.correct}<span style={{ color: COLORS.muted2, fontSize: 18 }}>/{set.total}</span>
+                        </Mono>
+                        <span style={{ display: 'block', color: COLORS.muted, fontSize: 14 }}>correct today</span>
+                      </div>
                     </div>
                     {Object.entries(set.summary.ratingDeltas ?? {}).map(([domain, delta]) => (
                       <div key={domain} style={{
                         display: 'flex', justifyContent: 'space-between', padding: '11px 0',
                         borderTop: `1px solid ${COLORS.hair}`, fontSize: 14,
                       }}>
-                        <span style={{ color: COLORS.muted }}>{DOMAIN_LABELS[domain] ?? domain}</span>
-                        <Mono style={{ color: (delta as number) > 0 ? COLORS.correct : (delta as number) < 0 ? COLORS.wrong : COLORS.muted2, fontWeight: 600 }}>
+                        <span style={{ color: COLORS.muted }}>{DOMAIN_LABELS[domain] ?? domain} level</span>
+                        <Mono style={{ color: (delta as number) > 0 ? COLORS.correct : (delta as number) < 0 ? COLORS.wrong : COLORS.muted2, fontWeight: 700 }}>
                           {(delta as number) > 0 ? `▲ +${delta}` : (delta as number) < 0 ? `▼ ${delta}` : '· 0'}
                         </Mono>
                       </div>
                     ))}
                     <Link href={`/practice/review/${set.id}`} style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: '13px 0 2px', borderTop: `1px solid ${COLORS.hair}`,
-                      fontSize: 14, fontWeight: 600, color: COLORS.blueSoft,
+                      display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 10,
+                      padding: '13px', borderRadius: 100, border: `1.5px solid ${COLORS.hair}`,
+                      fontSize: 15, fontWeight: 700, color: COLORS.blue,
                     }}>
-                      Review today&rsquo;s answers <span>→</span>
+                      See answers and explanations →
                     </Link>
                   </div>
                 )}
               </Card>
-
               {/* ambient presence — real count, shown only once the room is full enough */}
               {(data.community?.completedToday ?? 0) >= PRESENCE_MIN && (
                 <p style={{ textAlign: 'center', fontSize: 13, color: COLORS.muted2, margin: '-6px 0 18px' }}>
                   <span style={{ color: COLORS.correct }}>●</span>{' '}
                   <Mono style={{ color: COLORS.muted }}>{data.community!.completedToday}</Mono> students did today&rsquo;s set
                 </p>
-              )}
-
-              {/* daily challenge — same 3 questions for everyone (doc 09/11) */}
-              {challenge?.available && (
-                <Card style={{ padding: 20, marginBottom: 18, position: 'relative', overflow: 'hidden' }}>
-                  <div aria-hidden style={{
-                    position: 'absolute', inset: 0, pointerEvents: 'none',
-                    background: 'linear-gradient(135deg, rgba(123,97,255,0.08), transparent 55%)',
-                  }} />
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <p className="mono-label" style={{ color: COLORS.purple }}>⚡ Daily Challenge</p>
-                    {(challenge.participants ?? 0) >= PRESENCE_MIN && (
-                      <Mono style={{ fontSize: 12, color: COLORS.muted2 }}>{challenge.participants} in today</Mono>
-                    )}
-                  </div>
-                  {challenge.my?.done ? (
-                    <div>
-                      <p style={{ fontSize: 15, lineHeight: 1.6 }}>
-                        <Mono style={{ fontWeight: 700 }}>{challenge.my.correct}/{challenge.total}</Mono>
-                        {typeof challenge.my.totalTimeMs === 'number' && challenge.my.totalTimeMs > 0 && (
-                          <> in <Mono style={{ fontWeight: 700 }}>{fmtDuration(challenge.my.totalTimeMs)}</Mono></>
-                        )}
-                        {typeof challenge.my.topPct === 'number' && (
-                          <span style={{ color: COLORS.blueSoft }}> — top {challenge.my.topPct}% today</span>
-                        )}
-                      </p>
-                      <p style={{ fontSize: 12.5, color: COLORS.muted2, margin: '6px 0 12px' }}>
-                        Same 3 questions for every student. New ones at midnight.
-                      </p>
-                      <button
-                        onClick={() => shareChallengeCard({
-                          correct: challenge.my!.correct ?? 0,
-                          total: challenge.total ?? 3,
-                          totalTimeMs: challenge.my!.totalTimeMs,
-                          topPct: challenge.my!.topPct,
-                        })}
-                        className="apti-option"
-                        style={{
-                          padding: '10px 18px', borderRadius: 100, fontFamily: 'inherit', fontSize: 13.5,
-                          background: 'rgba(255,255,255,0.04)', border: `1px solid ${COLORS.hair}`,
-                          color: '#fff', fontWeight: 600, cursor: 'pointer',
-                        }}
-                      >
-                        Challenge a friend ↗
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={startChallenge}
-                      disabled={challengeBusy}
-                      className="apti-option"
-                      style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%',
-                        padding: '14px 16px', borderRadius: 14, fontFamily: 'inherit', fontSize: 15,
-                        background: 'rgba(123,97,255,0.08)', border: '1px solid rgba(123,97,255,0.35)',
-                        color: '#fff', cursor: 'pointer', textAlign: 'left',
-                      }}
-                    >
-                      <span>
-                        <strong>{challenge.my ? 'Resume the challenge' : `Same ${challenge.total} questions, every student`}</strong>
-                        <span style={{ display: 'block', fontSize: 12.5, color: COLORS.muted, marginTop: 3 }}>
-                          {challenge.my ? 'Finish what you started' : 'Score + time decides your percentile. No streak risk.'}
-                        </span>
-                      </span>
-                      <span style={{ color: COLORS.purple }}>→</span>
-                    </button>
-                  )}
-                </Card>
               )}
 
               {/* keep going — extra practice with real reasons */}
@@ -377,8 +317,8 @@ export default function PracticePage() {
                         style={{
                           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                           padding: '16px 18px', borderRadius: 14, fontFamily: 'inherit', fontSize: 15,
-                          background: COLORS.stretchBg, border: '1px solid rgba(251,191,36,0.3)',
-                          color: '#fff', cursor: 'pointer', textAlign: 'left',
+                          background: COLORS.stretchBg, border: '1px solid rgba(217,119,6,0.3)',
+                          color: '#121212', cursor: 'pointer', textAlign: 'left',
                         }}
                       >
                         <span>
@@ -398,14 +338,14 @@ export default function PracticePage() {
                         style={{
                           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                           padding: '16px 18px', borderRadius: 14, fontFamily: 'inherit', fontSize: 15,
-                          background: 'rgba(79,124,255,0.07)', border: '1px solid rgba(79,124,255,0.3)',
-                          color: '#fff', cursor: 'pointer', textAlign: 'left',
+                          background: 'rgba(43,80,232,0.07)', border: '1px solid rgba(43,80,232,0.3)',
+                          color: '#121212', cursor: 'pointer', textAlign: 'left',
                         }}
                       >
                         <span>
                           <strong>◎ Drill {data.nextUp.weakestSkill.name}</strong>
                           <span style={{ display: 'block', fontSize: 12.5, color: COLORS.muted, marginTop: 3 }}>
-                            Your weakest skill right now — {data.nextUp.weakestSkill.accuracy}% accuracy
+                            Your weakest skill right now, {data.nextUp.weakestSkill.accuracy}% accuracy
                           </span>
                         </span>
                         <span style={{ color: COLORS.blueSoft }}>→</span>
@@ -415,82 +355,141 @@ export default function PracticePage() {
                 </div>
               )}
 
-              {/* ratings */}
+              {/* what next: four plain doorways */}
+              <div className="apti-in" style={{ marginBottom: 18 }}>
+                <p className="mono-label" style={{ marginBottom: 12 }}>More practice</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <ExploreCard
+                    href="/practice/map"
+                    glyph="📚" title="Practise a topic"
+                    line="Percentages, seating, case maths and more."
+                    accent="#DCE4FF"
+                  />
+                  <ExploreCard
+                    href="/practice/mocks"
+                    glyph="⏱" title="Timed mock test"
+                    line="15 minutes, like the real test."
+                    accent="#E8E2FF"
+                  />
+                  <ExploreCard
+                    href="/practice/companies"
+                    glyph="🎯" title="Company check"
+                    line="See how ready you are for Deloitte, ICICI and more."
+                    accent="#FFE2D1"
+                  />
+                  <ExploreCard
+                    href="/practice/stats"
+                    glyph="📈" title="My progress"
+                    line="What you get right, what to fix next."
+                    accent="#DDF3E6"
+                  />
+                </div>
+              </div>
+              {/* daily challenge — same 3 questions for everyone (doc 09/11) */}
+              {challenge?.available && (
+                <Card style={{ padding: 20, marginBottom: 18, position: 'relative', overflow: 'hidden' }}>
+                  <div aria-hidden style={{
+                    position: 'absolute', inset: 0, pointerEvents: 'none',
+                    background: 'linear-gradient(135deg, rgba(106,75,224,0.08), transparent 55%)',
+                  }} />
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <p className="mono-label" style={{ color: COLORS.purple }}>⚡ Daily Challenge</p>
+                    {(challenge.participants ?? 0) >= PRESENCE_MIN && (
+                      <Mono style={{ fontSize: 12, color: COLORS.muted2 }}>{challenge.participants} in today</Mono>
+                    )}
+                  </div>
+                  {challenge.my?.done ? (
+                    <div>
+                      <p style={{ fontSize: 15, lineHeight: 1.6 }}>
+                        <Mono style={{ fontWeight: 700 }}>{challenge.my.correct}/{challenge.total}</Mono>
+                        {typeof challenge.my.totalTimeMs === 'number' && challenge.my.totalTimeMs > 0 && (
+                          <> in <Mono style={{ fontWeight: 700 }}>{fmtDuration(challenge.my.totalTimeMs)}</Mono></>
+                        )}
+                        {typeof challenge.my.topPct === 'number' && (
+                          <span style={{ color: COLORS.blueSoft }}> , top {challenge.my.topPct}% today</span>
+                        )}
+                      </p>
+                      <p style={{ fontSize: 12.5, color: COLORS.muted2, margin: '6px 0 12px' }}>
+                        Same 3 questions for every student. New ones at midnight.
+                      </p>
+                      <button
+                        onClick={() => shareChallengeCard({
+                          correct: challenge.my!.correct ?? 0,
+                          total: challenge.total ?? 3,
+                          totalTimeMs: challenge.my!.totalTimeMs,
+                          topPct: challenge.my!.topPct,
+                        })}
+                        className="apti-option"
+                        style={{
+                          padding: '10px 18px', borderRadius: 100, fontFamily: 'inherit', fontSize: 13.5,
+                          background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
+                          color: '#121212', fontWeight: 600, cursor: 'pointer',
+                        }}
+                      >
+                        Challenge a friend ↗
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={startChallenge}
+                      disabled={challengeBusy}
+                      className="apti-option"
+                      style={{
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%',
+                        padding: '14px 16px', borderRadius: 14, fontFamily: 'inherit', fontSize: 15,
+                        background: 'rgba(106,75,224,0.08)', border: '1px solid rgba(106,75,224,0.35)',
+                        color: '#121212', cursor: 'pointer', textAlign: 'left',
+                      }}
+                    >
+                      <span>
+                        <strong>{challenge.my ? 'Resume the challenge' : `Same ${challenge.total} questions, every student`}</strong>
+                        <span style={{ display: 'block', fontSize: 12.5, color: COLORS.muted, marginTop: 3 }}>
+                          {challenge.my ? 'Finish what you started' : 'Everyone gets the same 3 today. See how you rank.'}
+                        </span>
+                      </span>
+                      <span style={{ color: COLORS.purple }}>→</span>
+                    </button>
+                  )}
+                </Card>
+              )}
+
+              {/* level */}
               {Object.keys(profile.ratings).length > 0 && (
                 <Card style={{ padding: 22, marginBottom: 18 }}>
-                  <p className="mono-label" style={{ marginBottom: 14 }}>Apti Rating</p>
+                  <p className="mono-label" style={{ marginBottom: 14 }}>Your level</p>
                   <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(3, Object.keys(profile.ratings).length)}, 1fr)`, gap: 14 }}>
                     {Object.entries(profile.ratings).map(([domain, rating]) => (
                       <div key={domain}>
-                        <Mono style={{ fontSize: 26, fontWeight: 600, display: 'block', lineHeight: 1.1 }}>
+                        <Mono style={{ fontSize: 26, fontWeight: 700, display: 'block', lineHeight: 1.1 }}>
                           {rating as number}
                         </Mono>
-                        <span style={{ fontSize: 12, color: COLORS.muted2 }}>{DOMAIN_LABELS[domain] ?? domain}</span>
+                        <span style={{ fontSize: 13, color: COLORS.muted }}>{DOMAIN_LABELS[domain] ?? domain}</span>
                       </div>
                     ))}
                   </div>
-                  <p style={{ margin: '14px 0 0', fontSize: 12, color: COLORS.muted2, lineHeight: 1.5 }}>
-                    Provisional until 50 attempts. Every question moves it — up or down. That&rsquo;s the point.
+                  <p style={{ margin: '14px 0 0', fontSize: 13, color: COLORS.muted, lineHeight: 1.55 }}>
+                    Everyone starts near 1200. A right answer moves it up, a miss moves it down. Harder questions move it more.
                   </p>
                 </Card>
               )}
 
-              {/* the rest of the platform, front and centre */}
-              <div className="apti-in" style={{ marginBottom: 18 }}>
-                <p className="mono-label" style={{ marginBottom: 12 }}>Go further</p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <ExploreCard
-                    href="/practice/mocks"
-                    glyph="⏱" title="Take a mock"
-                    line="15-min checkpoint. Every result ends in a fix plan."
-                    accent="rgba(123,97,255,0.10)"
-                  />
-                  <ExploreCard
-                    href="/practice/companies"
-                    glyph="🎯" title="Am I ready?"
-                    line="Deloitte, ICICI, HUL — one honest number each."
-                    accent="rgba(79,124,255,0.10)"
-                  />
-                  <ExploreCard
-                    href="/practice/map"
-                    glyph="🗺" title="Mastery map"
-                    line="Every skill, its earned colour, your next focus."
-                    accent="rgba(52,211,153,0.08)"
-                  />
-                  <ExploreCard
-                    href="/practice/stats"
-                    glyph="📈" title="Your patterns"
-                    line="Why you miss, when you rush, how you're trending."
-                    accent="rgba(251,191,36,0.08)"
-                  />
-                  <ExploreCard
-                    href="/practice/history"
-                    glyph="📓" title="Session history"
-                    line="Every set and mock you've sat — reopen any question, any solution, any time."
-                    accent="rgba(255,255,255,0.045)"
-                    style={{ gridColumn: '1 / -1' }}
-                  />
-                  <ExploreCard
-                    href="/practice/circles"
-                    glyph="🔥" title="Study circle"
-                    line="5 to 8 friends, one shared scoreboard. Nobody quits in front of friends."
-                    accent="rgba(123,97,255,0.1)"
-                    style={{ gridColumn: '1 / -1' }}
-                  />
-                </div>
+              {/* small links */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, margin: '8px 0 18px' }}>
+                {[
+                  { href: '/practice/history', label: '📓 Past sessions' },
+                  { href: '/practice/circles', label: '👥 Study with friends' },
+                  { href: '/program', label: '🧭 Talk to a mentor' },
+                ].map((l) => (
+                  <Link key={l.href} href={l.href}
+                    onClick={l.href === '/program' ? () => trackAptiEvent('cohort_cta_clicked', { surface: 'nav' }) : undefined}
+                    style={{
+                      padding: '9px 14px', borderRadius: 100, fontSize: 13.5, fontWeight: 600,
+                      background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
+                    }}>
+                    {l.label}
+                  </Link>
+                ))}
               </div>
-
-              {/* quiet mentorship doorway — doc 10 surface 3: no badges, no popups */}
-              <div className="apti-in" style={{ marginBottom: 18 }}>
-                <ExploreCard
-                  href="/program"
-                  glyph="🧭" title="Mentorship"
-                  line="Apti clears the test. Humans clear the interview — cohorts, 1:1 calls, resume."
-                  accent="rgba(255,255,255,0.04)"
-                  onClick={() => trackAptiEvent('cohort_cta_clicked', { surface: 'nav' })}
-                />
-              </div>
-
               {/* longest streak footnote */}
               {profile.longestStreak > 1 && (
                 <p style={{ textAlign: 'center', fontSize: 12.5, color: COLORS.muted2 }}>

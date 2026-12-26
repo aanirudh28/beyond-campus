@@ -77,12 +77,12 @@ const CONFIDENCE_LABELS: Record<string, string> = {
 type Filter = 'all' | 'missed' | 'correct'
 
 function StatusDot({ status }: { status: ReviewItem['status'] }) {
-  const bg = status === 'correct' ? COLORS.correct : status === 'wrong' ? COLORS.wrong : 'rgba(255,255,255,0.14)'
+  const bg = status === 'correct' ? COLORS.correct : status === 'wrong' ? COLORS.wrong : '#D6CFBF'
   return (
     <span style={{
       width: 26, height: 26, minWidth: 26, borderRadius: 9,
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      background: bg, color: status === 'skipped' ? COLORS.muted : '#0B0B0F',
+      background: bg, color: status === 'skipped' ? COLORS.muted : '#FBF8F1',
       fontSize: 13, fontWeight: 800, lineHeight: 1,
     }}>
       {status === 'correct' ? '✓' : status === 'wrong' ? '✕' : '–'}
@@ -103,14 +103,14 @@ function MetaChips({ item }: { item: ReviewItem }) {
     const label = CONFIDENCE_LABELS[item.confidence] ?? item.confidence
     // calibration is the lesson: confident misses and lucky hits get flagged
     const c = item.confidence === 'sure' && item.status === 'wrong'
-      ? { text: `${label} — and missed`, color: COLORS.wrong, bg: COLORS.wrongBg }
+      ? { text: `${label}, and missed`, color: COLORS.wrong, bg: COLORS.wrongBg }
       : item.confidence === 'guessing' && item.status === 'correct'
         ? { text: 'Guessed right', color: COLORS.stretch, bg: COLORS.stretchBg }
-        : { text: label, color: COLORS.muted, bg: 'rgba(255,255,255,0.05)' }
+        : { text: label, color: COLORS.muted, bg: '#F4EFE4' }
     chips.push(c)
   }
   if (item.errorType) {
-    chips.push({ text: ERROR_LABELS[item.errorType] ?? item.errorType, color: COLORS.muted, bg: 'rgba(255,255,255,0.05)' })
+    chips.push({ text: ERROR_LABELS[item.errorType] ?? item.errorType, color: COLORS.muted, bg: '#F4EFE4' })
   }
   if (item.assisted) {
     chips.push({ text: '💡 Hint used', color: COLORS.stretch, bg: COLORS.stretchBg })
@@ -172,7 +172,7 @@ function OptionRows({ item }: { item: ReviewItem }) {
           ? { background: COLORS.correctBg, border: `1px solid ${COLORS.correct}` }
           : isYourMiss
             ? { background: COLORS.wrongBg, border: `1px solid ${COLORS.wrong}` }
-            : { background: 'rgba(255,255,255,0.02)', border: `1px solid ${COLORS.hair}`, opacity: 0.5 }
+            : { background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, opacity: 0.5 }
         return (
           <div key={o.key} style={{
             display: 'flex', alignItems: 'center', gap: 12,
@@ -182,8 +182,8 @@ function OptionRows({ item }: { item: ReviewItem }) {
               width: 26, height: 26, minWidth: 26, borderRadius: 8,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700,
-              background: isAnswer ? COLORS.correct : isYourMiss ? COLORS.wrong : 'rgba(255,255,255,0.07)',
-              color: isAnswer || isYourMiss ? '#0B0B0F' : COLORS.muted,
+              background: isAnswer ? COLORS.correct : isYourMiss ? COLORS.wrong : '#E6E0D3',
+              color: isAnswer || isYourMiss ? '#FBF8F1' : COLORS.muted,
             }}>
               {isAnswer ? '✓' : isYourMiss ? '✕' : o.key}
             </span>
@@ -212,7 +212,7 @@ function QuestionCard({ item, open, onToggle, mockId }: {
         style={{
           display: 'flex', alignItems: 'flex-start', gap: 13, width: '100%',
           padding: '16px 18px', background: 'none', border: 'none', cursor: 'pointer',
-          color: '#fff', fontFamily: 'inherit', textAlign: 'left', fontSize: 14.5,
+          color: '#121212', fontFamily: 'inherit', textAlign: 'left', fontSize: 14.5,
         }}
       >
         <StatusDot status={item.status} />
@@ -256,9 +256,9 @@ function QuestionCard({ item, open, onToggle, mockId }: {
             <p style={{
               fontSize: 13.5, color: COLORS.muted, lineHeight: 1.6, marginBottom: 16,
               padding: '12px 14px', borderRadius: 12,
-              background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+              background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
             }}>
-              Skipped under the clock — smart move. The solution is still worth sixty seconds now.
+              Skipped under the clock, smart move. The solution is still worth sixty seconds now.
             </p>
           )}
 
@@ -274,7 +274,7 @@ function QuestionCard({ item, open, onToggle, mockId }: {
 
           <div style={{
             padding: '13px 16px', borderRadius: 12,
-            background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+            background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
           }}>
             <p className="mono-label" style={{ marginBottom: 6 }}>Solution</p>
             <p style={{ fontSize: 14.5, lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
@@ -283,7 +283,7 @@ function QuestionCard({ item, open, onToggle, mockId }: {
             {item.shortcutMd && (
               <div style={{
                 marginTop: 12, padding: '11px 14px', borderRadius: 10,
-                background: 'rgba(123,97,255,0.08)', border: '1px solid rgba(123,97,255,0.25)',
+                background: 'rgba(106,75,224,0.08)', border: '1px solid rgba(106,75,224,0.25)',
               }}>
                 <p className="mono-label" style={{ color: COLORS.purple, marginBottom: 5 }}>★ The fast way</p>
                 <p style={{ fontSize: 14.5, lineHeight: 1.6 }}><MiniMd text={item.shortcutMd} /></p>
@@ -361,7 +361,7 @@ export default function ReviewPage({ params, searchParams }: {
         <AptiStyles />
         <div style={{
           width: 36, height: 36, margin: '0 auto 18px', borderRadius: '50%',
-          border: '3px solid rgba(79,124,255,0.2)', borderTopColor: COLORS.blue,
+          border: '3px solid rgba(43,80,232,0.2)', borderTopColor: COLORS.blue,
           animation: 'spin 0.8s linear infinite',
         }} />
         <p style={{ color: COLORS.muted2, fontSize: 14 }}>Reopening the session…</p>
@@ -403,7 +403,7 @@ export default function ReviewPage({ params, searchParams }: {
           Review · {kindLabel} · {dateStr}
         </p>
         <h1 style={{
-          fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 32,
+          fontFamily: 'var(--display)', fontWeight: 800, fontSize: 32,
           letterSpacing: -1, lineHeight: 1.15, marginBottom: 8,
         }}>
           {heading}
@@ -412,7 +412,7 @@ export default function ReviewPage({ params, searchParams }: {
           {items.length === 0
             ? 'Answer a question in this session and it appears here with its full solution.'
             : missedCount === 0
-              ? 'Every solution below still pays — check the clock on your slowest wins.'
+              ? 'Every solution below still pays, check the clock on your slowest wins.'
               : 'Reread a miss slowly once and it rarely beats you twice. That’s the whole trick.'}
         </p>
       </header>
@@ -446,7 +446,7 @@ export default function ReviewPage({ params, searchParams }: {
           <div style={{
             position: 'sticky', top: 0, zIndex: 20, display: 'flex', gap: 8,
             padding: '12px 0', marginBottom: 8,
-            background: 'rgba(11,11,15,0.9)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+            background: 'rgba(251,248,241,0.9)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
           }}>
             {FILTERS.map((f) => {
               const active = filter === f.key
@@ -459,7 +459,7 @@ export default function ReviewPage({ params, searchParams }: {
                   style={{
                     padding: '9px 16px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
                     borderRadius: 100, cursor: f.count === 0 && f.key !== 'all' ? 'default' : 'pointer',
-                    background: active ? GRAD : 'rgba(255,255,255,0.04)',
+                    background: active ? GRAD : '#F4EFE4',
                     color: active ? '#fff' : f.count === 0 && f.key !== 'all' ? COLORS.muted2 : COLORS.muted,
                     border: active ? '1px solid transparent' : `1px solid ${COLORS.hair}`,
                   }}
@@ -482,7 +482,7 @@ export default function ReviewPage({ params, searchParams }: {
 
           {meta.scope === 'set' && missedCount > 0 && (
             <p style={{ fontSize: 12.5, color: COLORS.muted2, lineHeight: 1.6, margin: '16px 2px 0' }}>
-              ↺ Your misses here are already in the redemption queue — they return in a coming daily set.
+              ↺ The ones you missed will come back in a coming daily set so you can get them right.
             </p>
           )}
         </>
@@ -496,7 +496,7 @@ export default function ReviewPage({ params, searchParams }: {
         )}
         <Link href="/practice/history" style={{
           display: 'block', textAlign: 'center', padding: '14px', borderRadius: 100,
-          background: 'rgba(255,255,255,0.05)', border: `1px solid ${COLORS.hair}`,
+          background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
           fontSize: 14.5, fontWeight: 600, marginBottom: 10,
         }}>
           All past sessions →

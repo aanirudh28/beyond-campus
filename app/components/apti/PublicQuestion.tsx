@@ -33,17 +33,17 @@ export default function PublicQuestion({ q }: { q: PublicQuestionProps }) {
   return (
     <div className="bc-card apti-in" style={{
       padding: '22px 22px 20px', marginBottom: 16,
-      background: 'linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.015))',
+      background: 'linear-gradient(180deg, #FFFFFF, #FFFFFF)',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-        <span className="mono-label" style={{ fontSize: 10.5, color: 'var(--blue-soft)' }}>
+        <span className="mono-label" style={{ fontSize: 10.5, color: '#2B50E8' }}>
           {q.skillName}
         </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--muted-2)' }}>
-          par {q.benchmarkSec}s
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: '#8A8478' }}>
+          target {q.benchmarkSec}s
         </span>
       </div>
-      <p style={{ fontSize: 15.5, lineHeight: 1.65, color: 'rgba(255,255,255,0.92)', margin: '0 0 16px', whiteSpace: 'pre-wrap' }}>
+      <p style={{ fontSize: 15.5, lineHeight: 1.65, color: '#121212', margin: '0 0 16px', whiteSpace: 'pre-wrap' }}>
         {strip(q.stemMd)}
       </p>
 
@@ -60,9 +60,9 @@ export default function PublicQuestion({ q }: { q: PublicQuestionProps }) {
               style={{
                 display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
                 padding: '12px 15px', borderRadius: 12, fontSize: 14.5, fontFamily: 'inherit',
-                color: 'white', cursor: revealed ? 'default' : 'pointer', width: '100%',
-                background: isAnswer ? 'rgba(52,211,153,0.1)' : isMiss ? 'rgba(248,113,113,0.1)' : 'rgba(255,255,255,0.03)',
-                border: `1px solid ${isAnswer ? 'rgba(52,211,153,0.5)' : isMiss ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.09)'}`,
+                color: '#121212', cursor: revealed ? 'default' : 'pointer', width: '100%',
+                background: isAnswer ? 'rgba(15,122,85,0.1)' : isMiss ? 'rgba(194,54,43,0.1)' : '#FFFFFF',
+                border: `1px solid ${isAnswer ? 'rgba(15,122,85,0.5)' : isMiss ? 'rgba(194,54,43,0.5)' : '#E6E0D3'}`,
                 opacity: revealed && !isAnswer && !isMiss ? 0.5 : 1,
               }}
             >
@@ -70,8 +70,8 @@ export default function PublicQuestion({ q }: { q: PublicQuestionProps }) {
                 width: 26, height: 26, minWidth: 26, borderRadius: 8,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 fontWeight: 700, fontFamily: 'var(--mono)', fontSize: 12,
-                background: isAnswer ? '#34D399' : isMiss ? '#F87171' : 'rgba(255,255,255,0.07)',
-                color: isAnswer || isMiss ? '#0B0B0F' : 'rgba(255,255,255,0.7)',
+                background: isAnswer ? '#0F7A55' : isMiss ? '#C2362B' : '#E6E0D3',
+                color: isAnswer || isMiss ? '#FBF8F1' : '#3A3631',
               }}>
                 {isAnswer ? '✓' : isMiss ? '✕' : o.key}
               </span>
@@ -83,25 +83,25 @@ export default function PublicQuestion({ q }: { q: PublicQuestionProps }) {
 
       {revealed && (
         <div className="apti-pop" style={{ marginTop: 16 }}>
-          <p style={{ fontSize: 14.5, fontWeight: 700, color: correct ? '#34D399' : '#F87171', margin: '0 0 10px' }}>
+          <p style={{ fontSize: 14.5, fontWeight: 700, color: correct ? '#0F7A55' : '#C2362B', margin: '0 0 10px' }}>
             {correct ? '✓ Correct.' : '✕ Not this one.'}
           </p>
           {trapText && (
-            <div style={{ padding: '12px 15px', borderRadius: 10, marginBottom: 10, background: 'rgba(251,191,36,0.07)', borderLeft: '3px solid #FBBF24' }}>
-              <p className="mono-label" style={{ fontSize: 10.5, color: '#FBBF24', margin: '0 0 6px' }}>The trap you hit</p>
-              <p style={{ fontSize: 13.5, lineHeight: 1.6, color: 'rgba(255,255,255,0.8)', margin: 0 }}>{strip(trapText)}</p>
+            <div style={{ padding: '12px 15px', borderRadius: 10, marginBottom: 10, background: 'rgba(217,119,6,0.07)', borderLeft: '3px solid #B45309' }}>
+              <p className="mono-label" style={{ fontSize: 10.5, color: '#B45309', margin: '0 0 6px' }}>The trap you hit</p>
+              <p style={{ fontSize: 13.5, lineHeight: 1.6, color: '#3A3631', margin: 0 }}>{strip(trapText)}</p>
             </div>
           )}
-          <div style={{ padding: '12px 15px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div style={{ padding: '12px 15px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E6E0D3' }}>
             <p className="mono-label" style={{ fontSize: 10.5, margin: '0 0 6px' }}>Solution</p>
-            <p style={{ fontSize: 13.5, lineHeight: 1.65, color: 'rgba(255,255,255,0.8)', margin: 0, whiteSpace: 'pre-wrap' }}>{strip(q.solutionMd)}</p>
+            <p style={{ fontSize: 13.5, lineHeight: 1.65, color: '#3A3631', margin: 0, whiteSpace: 'pre-wrap' }}>{strip(q.solutionMd)}</p>
             {q.shortcutMd && (
-              <p style={{ fontSize: 13, lineHeight: 1.6, color: '#b4a6ff', margin: '10px 0 0' }}>★ Fast way: {strip(q.shortcutMd)}</p>
+              <p style={{ fontSize: 13, lineHeight: 1.6, color: '#6A4BE0', margin: '10px 0 0' }}>★ Fast way: {strip(q.shortcutMd)}</p>
             )}
           </div>
-          <p style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.6, margin: '14px 0 0' }}>
-            Want this feedback on <em>your</em> weak spots — every question, adapted to your level?{' '}
-            <Link href="/login?next=/practice" style={{ color: 'var(--blue-soft)', fontWeight: 600 }}>
+          <p style={{ fontSize: 13.5, color: '#57534B', lineHeight: 1.6, margin: '14px 0 0' }}>
+            Want this kind of feedback on every question, at your level?{' '}
+            <Link href="/login?next=/practice" style={{ color: '#2B50E8', fontWeight: 600 }}>
               Find your level in 8 questions →
             </Link>
           </p>

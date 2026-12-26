@@ -25,16 +25,16 @@ const LADDER = ['unseen', 'learning', 'familiar', 'proficient', 'mastered'] as c
 // not one endless list. State colours (below) stay universal so mastery reads
 // consistently everywhere.
 const DOMAIN_ACCENT: Record<string, string> = {
-  quant: '#4F7CFF', logical: '#7B61FF', verbal: '#34D399', di: '#22D3EE', business: '#F5C518',
+  quant: '#2B50E8', logical: '#6A4BE0', verbal: '#0F7A55', di: '#0E7490', business: '#B7791F',
 }
 
 const MASTERY_META: Record<string, { label: string; color: string; bg: string; border: string; dot: string; fill: string }> = {
-  unseen:     { label: 'Unseen',     color: COLORS.muted2, bg: 'rgba(255,255,255,0.02)', border: COLORS.hair,              dot: 'rgba(255,255,255,0.22)', fill: 'rgba(255,255,255,0.18)' },
-  learning:   { label: 'Learning',   color: COLORS.blueSoft, bg: 'rgba(79,124,255,0.08)', border: 'rgba(79,124,255,0.35)', dot: '#4F7CFF', fill: 'linear-gradient(90deg,#4F7CFF,#6E8BFF)' },
-  familiar:   { label: 'Familiar',   color: '#A5B4FC', bg: 'rgba(123,97,255,0.10)', border: 'rgba(123,97,255,0.4)',        dot: '#7B61FF', fill: 'linear-gradient(90deg,#7B61FF,#A5B4FC)' },
-  proficient: { label: 'Proficient', color: '#fff', bg: 'rgba(79,124,255,0.18)', border: COLORS.blue,                      dot: '#93BBFF', fill: GRAD },
-  mastered:   { label: 'Mastered',   color: '#F5C518', bg: 'rgba(245,197,24,0.08)', border: 'rgba(245,197,24,0.5)',        dot: '#F5C518', fill: 'linear-gradient(90deg,#F5C518,#FBBF24)' },
-  rusty:      { label: 'Rusty',      color: COLORS.stretch, bg: COLORS.stretchBg, border: 'rgba(251,191,36,0.4)',          dot: '#F59E0B', fill: 'linear-gradient(90deg,#F59E0B,#FBBF24)' },
+  unseen:     { label: 'Unseen',     color: COLORS.muted2, bg: '#FFFFFF', border: COLORS.hair,              dot: '#D6CFBF', fill: '#D6CFBF' },
+  learning:   { label: 'Learning',   color: COLORS.blueSoft, bg: 'rgba(43,80,232,0.08)', border: 'rgba(43,80,232,0.35)', dot: '#2B50E8', fill: 'linear-gradient(90deg,#2B50E8,#2B50E8)' },
+  familiar:   { label: 'Familiar',   color: '#2B50E8', bg: 'rgba(106,75,224,0.10)', border: 'rgba(106,75,224,0.4)',        dot: '#6A4BE0', fill: 'linear-gradient(90deg,#6A4BE0,#2B50E8)' },
+  proficient: { label: 'Proficient', color: '#121212', bg: 'rgba(43,80,232,0.18)', border: COLORS.blue,                      dot: '#2B50E8', fill: GRAD },
+  mastered:   { label: 'Mastered',   color: '#B7791F', bg: 'rgba(202,138,4,0.08)', border: 'rgba(202,138,4,0.5)',        dot: '#B7791F', fill: 'linear-gradient(90deg,#B7791F,#B45309)' },
+  rusty:      { label: 'Rusty',      color: COLORS.stretch, bg: COLORS.stretchBg, border: 'rgba(217,119,6,0.4)',          dot: '#B45309', fill: 'linear-gradient(90deg,#B45309,#B45309)' },
 }
 
 // Honest preview of what the founder is authoring next (docs/aptitude/03 P0 order).
@@ -55,7 +55,7 @@ function ladderFill(mastery: string): number {
 
 function ProgressBar({ ratio, height = 4, color }: { ratio: number; height?: number; color?: string }) {
   return (
-    <div style={{ height, background: 'rgba(255,255,255,0.07)', borderRadius: 100, overflow: 'hidden' }}>
+    <div style={{ height, background: '#E6E0D3', borderRadius: 100, overflow: 'hidden' }}>
       <div style={{
         height: '100%', width: `${Math.max(0, Math.min(1, ratio)) * 100}%`,
         background: color ?? GRAD, borderRadius: 100,
@@ -71,7 +71,7 @@ function MasteryDot({ mastery, size = 8 }: { mastery: string; size?: number }) {
   return (
     <span style={{
       width: size, height: size, minWidth: size, borderRadius: '50%', background: m.dot,
-      boxShadow: mastered ? '0 0 0 2px rgba(245,197,24,0.25)' : mastery === 'proficient' ? '0 0 6px rgba(147,187,255,0.6)' : 'none',
+      boxShadow: mastered ? '0 0 0 2px rgba(202,138,4,0.25)' : mastery === 'proficient' ? '0 0 6px rgba(43,80,232,0.6)' : 'none',
       display: 'inline-block',
     }} />
   )
@@ -83,7 +83,7 @@ function MasteryLadder({ mastery }: { mastery: string }) {
   const idx = rusty ? 3 : Math.max(0, LADDER.indexOf(mastery as typeof LADDER[number]))
   return (
     <div>
-      <div style={{ position: 'relative', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 100 }}>
+      <div style={{ position: 'relative', height: 6, background: '#E6E0D3', borderRadius: 100 }}>
         <div style={{
           position: 'absolute', inset: 0, width: `${ladderFill(mastery)}%`, borderRadius: 100,
           background: MASTERY_META[mastery].fill,
@@ -94,7 +94,7 @@ function MasteryLadder({ mastery }: { mastery: string }) {
         {LADDER.map((step, i) => (
           <span key={step} style={{
             fontSize: 9.5, fontFamily: 'var(--mono)', letterSpacing: 0.5, textTransform: 'uppercase',
-            color: i === idx ? (rusty ? COLORS.stretch : i >= 4 ? '#F5C518' : COLORS.blueSoft) : i < idx ? COLORS.muted2 : 'rgba(255,255,255,0.2)',
+            color: i === idx ? (rusty ? COLORS.stretch : i >= 4 ? '#B7791F' : COLORS.blueSoft) : i < idx ? COLORS.muted2 : '#D6CFBF',
             fontWeight: i === idx ? 700 : 500,
           }}>{step.slice(0, 4)}</span>
         ))}
@@ -129,7 +129,7 @@ export default function MapPage() {
       if (!res.ok) { setSessionError(d.error || 'Could not start the session'); return }
       router.push(`/practice/set/${d.setId}`)
     } catch {
-      setSessionError('Network hiccup — try again.')
+      setSessionError('Network hiccup, try again.')
     } finally {
       setSessionBusy(false)
     }
@@ -218,18 +218,18 @@ export default function MapPage() {
       <div aria-hidden style={{
         position: 'absolute', top: -200, left: '50%', transform: 'translateX(-50%)',
         width: 680, height: 440, borderRadius: '50%', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse at center, rgba(79,124,255,0.14), rgba(123,97,255,0.05) 55%, transparent 75%)',
+        background: 'radial-gradient(ellipse at center, rgba(43,80,232,0.14), rgba(106,75,224,0.05) 55%, transparent 75%)',
         filter: 'blur(48px)', animation: 'aurora-drift 15s ease-in-out infinite alternate',
       }} />
 
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px', position: 'relative' }}>
         <header className="apti-in" style={{ marginBottom: 22 }}>
           <p className="mono-label" style={{ marginBottom: 10 }}>Mastery Map</p>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 36, letterSpacing: -1.2, lineHeight: 1.1, marginBottom: 8 }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 36, letterSpacing: -1.2, lineHeight: 1.1, marginBottom: 8 }}>
             Know exactly <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>where you stand.</em>
           </h1>
           <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-            Every skill earns its colour. No locks, no gates — an honest picture that fills itself in as you practise.
+            Every skill earns its colour. No locks, no gates, an honest picture that fills itself in as you practise.
           </p>
         </header>
 
@@ -237,7 +237,7 @@ export default function MapPage() {
         {!loading && total > 0 && (
           <div className="apti-in" style={{
             marginBottom: 22, padding: 22, borderRadius: 20,
-            background: 'linear-gradient(160deg, rgba(79,124,255,0.07), rgba(123,97,255,0.04))',
+            background: 'linear-gradient(160deg, rgba(43,80,232,0.07), rgba(106,75,224,0.04))',
             border: `1px solid ${COLORS.hair}`, animationDelay: '0.08s',
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
@@ -250,8 +250,8 @@ export default function MapPage() {
               </div>
               {goldCount > 0 && (
                 <div style={{ textAlign: 'right' }}>
-                  <Mono style={{ fontSize: 22, fontWeight: 700, color: '#F5C518', lineHeight: 1 }}>{goldCount}</Mono>
-                  <span style={{ display: 'block', fontSize: 11, color: 'rgba(245,197,24,0.7)', letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'var(--mono)', marginTop: 2 }}>mastered</span>
+                  <Mono style={{ fontSize: 22, fontWeight: 700, color: '#B7791F', lineHeight: 1 }}>{goldCount}</Mono>
+                  <span style={{ display: 'block', fontSize: 11, color: 'rgba(202,138,4,0.7)', letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'var(--mono)', marginTop: 2 }}>mastered</span>
                 </div>
               )}
             </div>
@@ -286,9 +286,9 @@ export default function MapPage() {
             style={{
               display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer',
               marginBottom: 24, padding: '18px 20px', borderRadius: 18, fontFamily: 'inherit',
-              background: 'linear-gradient(135deg, rgba(79,124,255,0.14), rgba(123,97,255,0.08))',
-              border: '1px solid rgba(79,124,255,0.4)', animationDelay: '0.14s', color: '#fff',
-              boxShadow: '0 0 28px rgba(79,124,255,0.14)',
+              background: 'linear-gradient(135deg, rgba(43,80,232,0.14), rgba(106,75,224,0.08))',
+              border: '1px solid rgba(43,80,232,0.4)', animationDelay: '0.14s', color: '#121212',
+              boxShadow: '0 0 28px rgba(43,80,232,0.14)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -302,7 +302,7 @@ export default function MapPage() {
             <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.6 }}>
               {focusMetPrereqs.length > 0
                 ? `${focusMetPrereqs.map((p) => p.name).join(' and ')} ${focusMetPrereqs.length > 1 ? 'are' : 'is'} solid, so this is your next rung.`
-                : 'Foundational ground — most of what comes later leans on it.'}
+                : 'Foundational ground, most of what comes later leans on it.'}
               {focusUnlocks.length > 0 && ` Clear it and ${focusUnlocks[0].name} opens up.`}
             </p>
           </button>
@@ -312,7 +312,7 @@ export default function MapPage() {
           <div style={{ textAlign: 'center', padding: '70px 0' }}>
             <div style={{
               width: 34, height: 34, margin: '0 auto 16px', borderRadius: '50%',
-              border: '3px solid rgba(79,124,255,0.2)', borderTopColor: COLORS.blue,
+              border: '3px solid rgba(43,80,232,0.2)', borderTopColor: COLORS.blue,
               animation: 'spin 0.8s linear infinite',
             }} />
             <p style={{ color: COLORS.muted2, fontSize: 14 }}>Charting your map…</p>
@@ -339,17 +339,17 @@ export default function MapPage() {
                   style={{
                     flex: '0 0 auto', minWidth: 118, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer',
                     display: 'flex', flexDirection: 'column', gap: 8, padding: '11px 16px 12px', borderRadius: 14,
-                    background: isActive ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)',
+                    background: isActive ? '#F4EFE4' : '#FFFFFF',
                     border: isActive ? `1px solid ${acc}66` : `1px solid ${COLORS.hair}`,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: isActive ? '#fff' : COLORS.muted }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: isActive ? '#121212' : COLORS.muted }}>
                       {DOMAIN_LABELS[d] ?? d}
                     </span>
                     <Mono style={{ fontSize: 11, color: COLORS.muted2 }}>{soon ? 'soon' : `${e}/${pool.length}`}</Mono>
                   </div>
-                  <div style={{ height: 3, borderRadius: 100, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                  <div style={{ height: 3, borderRadius: 100, background: '#E6E0D3', overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${pool.length ? (e / pool.length) * 100 : 0}%`, background: acc, borderRadius: 100 }} />
                   </div>
                 </button>
@@ -362,7 +362,7 @@ export default function MapPage() {
         {!loading && effectiveDomain && (
           <section className="apti-in" key={effectiveDomain} style={{ animationDelay: '0.24s' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-              <span style={{ fontFamily: 'var(--serif)', fontSize: 24, letterSpacing: -0.5 }}>{DOMAIN_LABELS[effectiveDomain] ?? effectiveDomain}</span>
+              <span style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 24, letterSpacing: -0.5 }}>{DOMAIN_LABELS[effectiveDomain] ?? effectiveDomain}</span>
               {domainSkills.length > 0 && (
                 <Mono style={{ fontSize: 12.5, color: accent, fontWeight: 600 }}>{domainEarned} / {domainSkills.length} earned</Mono>
               )}
@@ -376,13 +376,13 @@ export default function MapPage() {
                 <div key={topic.id} style={{ marginBottom: 24 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: topic.meta?.one_liner ? 3 : 10 }}>
                     <h2 style={{ fontSize: 16.5, fontWeight: 700 }}>{topic.name}</h2>
-                    <Mono style={{ fontSize: 11.5, color: full ? '#F5C518' : COLORS.muted2, whiteSpace: 'nowrap' }}>{topicEarned}/{topicSkills.length}</Mono>
+                    <Mono style={{ fontSize: 11.5, color: full ? '#B7791F' : COLORS.muted2, whiteSpace: 'nowrap' }}>{topicEarned}/{topicSkills.length}</Mono>
                   </div>
                   {topic.meta?.one_liner && (
                     <p style={{ fontSize: 12.5, color: COLORS.muted2, marginBottom: 11 }}>{topic.meta.one_liner}</p>
                   )}
                   <div style={{ marginBottom: 12 }}>
-                    <ProgressBar ratio={topicSkills.length ? topicEarned / topicSkills.length : 0} color={full ? 'linear-gradient(90deg,#F5C518,#FBBF24)' : accent} />
+                    <ProgressBar ratio={topicSkills.length ? topicEarned / topicSkills.length : 0} color={full ? 'linear-gradient(90deg,#B7791F,#B45309)' : accent} />
                   </div>
 
                   {/* skill node grid */}
@@ -399,14 +399,14 @@ export default function MapPage() {
                             className="apti-option"
                             onClick={() => setOpenSkill(isOpen ? null : skill.id)}
                             style={{
-                              textAlign: 'left', fontFamily: 'inherit', color: '#fff', cursor: 'pointer',
+                              textAlign: 'left', fontFamily: 'inherit', color: '#121212', cursor: 'pointer',
                               padding: '13px 14px 12px', borderRadius: 14,
-                              background: isOpen ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)',
-                              border: isFocus ? '1px solid transparent' : `1px solid ${mastered ? 'rgba(245,197,24,0.4)' : COLORS.hair}`,
-                              backgroundImage: isFocus ? `linear-gradient(${COLORS.bg}, ${COLORS.bg}), ${GRAD}` : undefined,
+                              background: isOpen ? '#F4EFE4' : '#FFFFFF',
+                              border: isFocus ? '1px solid transparent' : `1px solid ${mastered ? 'rgba(202,138,4,0.4)' : COLORS.hair}`,
+                              backgroundImage: isFocus ? `linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(${GRAD}, ${GRAD})` : undefined,
                               backgroundOrigin: isFocus ? 'border-box' : undefined,
                               backgroundClip: isFocus ? 'padding-box, border-box' : undefined,
-                              boxShadow: mastered ? '0 0 0 1px rgba(245,197,24,0.4), 0 0 16px rgba(245,197,24,0.12)' : isFocus ? '0 0 22px rgba(79,124,255,0.18)' : 'none',
+                              boxShadow: mastered ? '0 0 0 1px rgba(202,138,4,0.4), 0 0 16px rgba(202,138,4,0.12)' : isFocus ? '0 0 22px rgba(43,80,232,0.18)' : 'none',
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 9 }}>
@@ -416,7 +416,7 @@ export default function MapPage() {
                                 : <span style={{ fontFamily: 'var(--mono)', fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: m.color }}>{m.label}</span>}
                             </div>
                             <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, marginBottom: 12, minHeight: '2.7em' }}>{skill.name}</div>
-                            <div style={{ height: 4, borderRadius: 100, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                            <div style={{ height: 4, borderRadius: 100, background: '#E6E0D3', overflow: 'hidden' }}>
                               <div style={{ height: '100%', width: `${ladderFill(mastery)}%`, background: m.fill, borderRadius: 100 }} />
                             </div>
                           </button>
@@ -430,7 +430,7 @@ export default function MapPage() {
                             return (
                               <div className="apti-in" style={{
                                 gridColumn: '1 / -1', padding: 16, borderRadius: 14,
-                                background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+                                background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
                               }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                                   <span style={{ fontSize: 14.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -447,7 +447,7 @@ export default function MapPage() {
                                     { v: acc2 !== null ? `${acc2}%` : '—', l: 'accuracy' },
                                     { v: st?.attempts ?? 0, l: 'attempts' },
                                   ].map((tile, i) => (
-                                    <div key={i} style={{ padding: '11px 12px', borderRadius: 11, background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}` }}>
+                                    <div key={i} style={{ padding: '11px 12px', borderRadius: 11, background: '#FFFFFF', border: `1px solid ${COLORS.hair}` }}>
                                       <Mono style={{ fontSize: 18, fontWeight: 600, display: 'block', lineHeight: 1.1 }}>{tile.v}</Mono>
                                       <span style={{ color: COLORS.muted2, fontSize: 11 }}>{tile.l}</span>
                                     </div>
@@ -470,8 +470,8 @@ export default function MapPage() {
                                       })}
                                     </div>
                                     {weak.length > 0 && (
-                                      <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: COLORS.stretchBg, border: '1px solid rgba(251,191,36,0.3)' }}>
-                                        <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.85)', lineHeight: 1.55, margin: '0 0 10px' }}>
+                                      <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: COLORS.stretchBg, border: '1px solid rgba(217,119,6,0.3)' }}>
+                                        <p style={{ fontSize: 12.5, color: '#121212', lineHeight: 1.55, margin: '0 0 10px' }}>
                                           <strong style={{ color: COLORS.stretch }}>Shaky ground.</strong> {skill.name} leans on {weak.map((p) => p.name).join(' and ')}. Strengthen {weak.length > 1 ? 'those' : 'that'} first and this gets much easier.
                                         </p>
                                         <button
@@ -479,7 +479,7 @@ export default function MapPage() {
                                           disabled={sessionBusy}
                                           style={{
                                             padding: '9px 15px', fontSize: 12.5, fontFamily: 'inherit', fontWeight: 700,
-                                            background: 'rgba(251,191,36,0.15)', color: COLORS.stretch, border: '1px solid rgba(251,191,36,0.4)',
+                                            background: 'rgba(217,119,6,0.15)', color: COLORS.stretch, border: '1px solid rgba(217,119,6,0.4)',
                                             borderRadius: 100, cursor: sessionBusy ? 'default' : 'pointer',
                                           }}
                                         >
@@ -492,10 +492,10 @@ export default function MapPage() {
 
                                 <p style={{ margin: '14px 0 0', fontSize: 12.5, color: COLORS.muted2, lineHeight: 1.55 }}>
                                   {skill.id === focusSkillId
-                                    ? '◎ Your current focus — today’s set is built around this.'
+                                    ? '◎ Your current focus, today’s set is built around this.'
                                     : EARNED.includes(mastery)
                                       ? 'Holding strong. Maintenance probes will keep it honest.'
-                                      : 'It enters your daily sets when the map reaches it — or sooner if you keep missing it.'}
+                                      : 'It enters your daily sets when the map reaches it, or sooner if you keep missing it.'}
                                 </p>
                                 <button
                                   onClick={() => practiceSkill(skill.id)}
@@ -506,7 +506,7 @@ export default function MapPage() {
                                     background: GRAD, color: '#fff', border: 'none', borderRadius: 100,
                                     fontWeight: 700, fontSize: 14, fontFamily: 'inherit',
                                     cursor: sessionBusy ? 'default' : 'pointer', opacity: sessionBusy ? 0.6 : 1,
-                                    boxShadow: '0 0 24px rgba(79,124,255,0.3)',
+                                    boxShadow: '0 0 24px rgba(43,80,232,0.3)',
                                   }}
                                 >
                                   {sessionBusy ? 'Building…' : 'Practice this skill →'}
@@ -535,7 +535,7 @@ export default function MapPage() {
                   {comingFor(effectiveDomain).map((n) => (
                     <span key={n} style={{
                       padding: '9px 14px', fontSize: 13.5, borderRadius: 100,
-                      color: 'rgba(255,255,255,0.24)', border: '1px dashed rgba(255,255,255,0.1)',
+                      color: '#D6CFBF', border: '1px dashed #E6E0D3',
                     }}>{n}</span>
                   ))}
                   <span style={{ fontSize: 10.5, color: COLORS.muted2, fontFamily: 'var(--mono)', letterSpacing: 1.5 }}>SHIPPING WEEKLY</span>

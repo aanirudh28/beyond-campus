@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSeoQuestionBySlug, DOMAIN_LABELS } from '@/lib/apti-public'
 import PublicQuestion from '@/app/components/apti/PublicQuestion'
-import { PageShell, SiteNav, SiteFooter, HeroGlow } from '@/app/components/SiteChrome'
+import { BrandStyles, BrandNav, BrandFooter } from '@/app/components/brand'
+import { MOCK_CSS } from '@/app/aptitude/free-mock-test/styles'
+import { APTI_CSS } from '@/app/aptitude/styles'
 import { AptiStyles } from '@/app/components/apti/ui'
 
 // One public page per founder-curated question (doc 11 §4): the LeetCode-
@@ -20,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const stem = strip(q.stemMd).replace(/\s+/g, ' ').trim()
   return {
     title: `${stem.slice(0, 60)}${stem.length > 60 ? '…' : ''} | Aptitude Solved`,
-    description: `${q.skillName} aptitude question solved step by step — with the trap most students hit and the shortcut method. Free adaptive practice on Apti.`,
+    description: `${q.skillName} aptitude question solved step by step, with the trap most students hit and the shortcut method. Free adaptive practice on Apti.`,
     alternates: { canonical: `${SITE}/aptitude/q/${q.seoSlug}` },
     openGraph: {
       title: `Solved: ${stem.slice(0, 80)}`,
@@ -59,25 +61,33 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
   }
 
   return (
-    <PageShell>
+    <div className="bc">
+      <BrandStyles />
+      <style>{MOCK_CSS + APTI_CSS}</style>
       <AptiStyles />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <SiteNav cta={{ label: 'Start free →', href: '/login?next=/practice' }} />
+      <BrandNav
+        links={[
+          { label: 'Aptitude home', href: '/aptitude' },
+          { label: 'Free mock test', href: '/aptitude/free-mock-test' },
+          { label: 'Company patterns', href: '/aptitude/companies' },
+        ]}
+        cta={<Link href="/login?next=/practice" className="bc-btn bc-btn-primary bc-btn-sm">Start free</Link>}
+      />
 
-      <section style={{ position: 'relative', overflow: 'hidden', padding: '120px 24px 20px' }}>
-        <HeroGlow />
+      <section style={{ position: 'relative', overflow: 'hidden', padding: '44px 24px 20px' }}>
         <div style={{ maxWidth: 680, margin: '0 auto', position: 'relative' }}>
           <p className="mono-label" style={{ marginBottom: 14, fontSize: 11 }}>
-            <Link href="/aptitude" style={{ color: 'var(--blue-soft)' }}>Aptitude</Link>
+            <Link href="/aptitude" style={{ color: '#2B50E8' }}>Aptitude</Link>
             {' '}·{' '}
-            <Link href={`/aptitude/${q.topicSlug}`} style={{ color: 'var(--blue-soft)' }}>{q.topicName}</Link>
+            <Link href={`/aptitude/${q.topicSlug}`} style={{ color: '#2B50E8' }}>{q.topicName}</Link>
             {' '}· {DOMAIN_LABELS[q.domain] ?? q.domain}
           </p>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 'clamp(24px, 4vw, 34px)', lineHeight: 1.3, margin: '0 0 10px', letterSpacing: -0.5 }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 'clamp(24px, 4vw, 34px)', lineHeight: 1.3, margin: '0 0 10px', letterSpacing: -0.5 }}>
             {stem}
           </h1>
-          <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
-            Try it first — the solution, the trap, and the shortcut reveal after you pick.
+          <p style={{ color: '#57534B', fontSize: 14, margin: 0 }}>
+            Pick an answer first. The solution, the common mistake and the faster method appear after you choose.
           </p>
         </div>
       </section>
@@ -85,18 +95,18 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
       <section style={{ padding: '8px 24px 60px' }}>
         <div style={{ maxWidth: 680, margin: '0 auto' }}>
           <PublicQuestion q={q} />
-          <div data-reveal style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
-            <Link href={`/aptitude/${q.topicSlug}`} className="bc-card" style={{ fontSize: 14, padding: '10px 18px', borderRadius: 100, color: 'rgba(255,255,255,0.8)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
+            <Link href={`/aptitude/${q.topicSlug}`} className="bc-card" style={{ fontSize: 14, padding: '10px 18px', borderRadius: 100, color: '#3A3631' }}>
               More {q.topicName.toLowerCase()} →
             </Link>
-            <Link href="/aptitude" className="bc-card" style={{ fontSize: 14, padding: '10px 18px', borderRadius: 100, color: 'rgba(255,255,255,0.8)' }}>
+            <Link href="/aptitude" className="bc-card" style={{ fontSize: 14, padding: '10px 18px', borderRadius: 100, color: '#3A3631' }}>
               What is Apti? →
             </Link>
           </div>
         </div>
       </section>
 
-      <SiteFooter tagline="Free adaptive aptitude practice for Indian placement tests — every question, every explanation, forever." />
-    </PageShell>
+      <BrandFooter />
+    </div>
   )
 }

@@ -68,7 +68,7 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
 
   const mm = String(Math.floor(remaining / 60)).padStart(2, '0')
   const ss = String(remaining % 60).padStart(2, '0')
-  const clockColor = remaining < 30 ? COLORS.wrong : remaining < 120 ? COLORS.stretch : '#fff'
+  const clockColor = remaining < 30 ? COLORS.wrong : remaining < 120 ? COLORS.stretch : '#121212'
 
   const paletteState = (id: string, i: number) =>
     i === cursor ? 'current' : answers[id] ? 'answered' : marked.has(id) ? 'marked' : 'blank'
@@ -87,7 +87,7 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
           onClick={() => setConfirmOpen(true)}
           style={{
             padding: '8px 16px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit',
-            background: 'rgba(255,255,255,0.06)', color: '#fff',
+            background: '#E6E0D3', color: '#121212',
             border: `1px solid ${COLORS.hair}`, borderRadius: 100, cursor: 'pointer',
           }}
         >Submit</button>
@@ -104,8 +104,8 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
               style={{
                 width: 34, height: 34, borderRadius: 9, fontFamily: 'var(--mono)', fontSize: 12.5,
                 cursor: 'pointer', position: 'relative',
-                background: st === 'answered' ? 'rgba(79,124,255,0.25)' : 'rgba(255,255,255,0.04)',
-                color: st === 'answered' ? '#fff' : COLORS.muted,
+                background: st === 'answered' ? 'rgba(43,80,232,0.25)' : '#F4EFE4',
+                color: st === 'answered' ? '#121212' : COLORS.muted,
                 border: st === 'current' ? `2px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
               }}
             >
@@ -144,9 +144,9 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
                 })}
                 style={{
                   display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left',
-                  padding: '13px 15px', fontSize: 15.5, fontFamily: 'inherit', color: '#fff',
+                  padding: '13px 15px', fontSize: 15.5, fontFamily: 'inherit', color: '#121212',
                   borderRadius: 12, cursor: 'pointer',
-                  background: selected ? 'rgba(79,124,255,0.14)' : 'rgba(255,255,255,0.03)',
+                  background: selected ? 'rgba(43,80,232,0.14)' : '#FFFFFF',
                   border: selected ? `1px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
                 }}
               >
@@ -163,7 +163,7 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
             disabled={cursor === 0}
             style={{
               padding: '11px 18px', fontSize: 14, fontFamily: 'inherit', fontWeight: 600,
-              background: 'rgba(255,255,255,0.05)', color: cursor === 0 ? COLORS.muted2 : '#fff',
+              background: '#F4EFE4', color: cursor === 0 ? COLORS.muted2 : '#121212',
               border: `1px solid ${COLORS.hair}`, borderRadius: 100, cursor: 'pointer',
             }}
           >← Prev</button>
@@ -175,9 +175,9 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
             })}
             style={{
               padding: '11px 18px', fontSize: 14, fontFamily: 'inherit', fontWeight: 600,
-              background: marked.has(q.id) ? 'rgba(251,191,36,0.15)' : 'rgba(255,255,255,0.05)',
+              background: marked.has(q.id) ? 'rgba(217,119,6,0.15)' : '#F4EFE4',
               color: marked.has(q.id) ? COLORS.stretch : COLORS.muted,
-              border: marked.has(q.id) ? '1px solid rgba(251,191,36,0.4)' : `1px solid ${COLORS.hair}`,
+              border: marked.has(q.id) ? '1px solid rgba(217,119,6,0.4)' : `1px solid ${COLORS.hair}`,
               borderRadius: 100, cursor: 'pointer',
             }}
           >{marked.has(q.id) ? '◆ Marked' : '◇ Mark'}</button>
@@ -192,24 +192,24 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
           >Next →</button>
         </div>
         <p style={{ marginTop: 14, fontSize: 12.5, color: COLORS.muted2, textAlign: 'center' }}>
-          Test rules: no feedback until submit. Anything eating 90+ seconds — mark it and move.
+          Test rules: no feedback until submit. Anything eating 90+ seconds, mark it and move.
         </p>
       </div>
 
       {/* submit confirm */}
       {confirmOpen && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 100,
+          position: 'fixed', inset: 0, background: 'rgba(18,18,18,0.45)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
         }}>
           <div className="apti-pop" style={{
-            background: '#111827', border: `1px solid ${COLORS.hair}`, borderRadius: 18,
+            background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, borderRadius: 18,
             padding: 26, maxWidth: 360, width: '100%',
           }}>
-            <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 22, marginBottom: 8 }}>Submit?</h2>
+            <h2 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 22, marginBottom: 8 }}>Submit?</h2>
             <p style={{ fontSize: 14, color: COLORS.muted, lineHeight: 1.6, marginBottom: 20 }}>
               {answeredCount}/{flat.length} answered
-              {answeredCount < flat.length ? ` — ${flat.length - answeredCount} blank.` : '.'}
+              {answeredCount < flat.length ? `, ${flat.length - answeredCount} blank.` : '.'}
               {' '}<Mono style={{ color: clockColor }}>{mm}:{ss}</Mono> left.
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -220,7 +220,7 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
               }}>{submitting ? 'Grading…' : 'Submit'}</button>
               <button onClick={() => setConfirmOpen(false)} disabled={submitting} style={{
                 padding: '13px 18px', fontSize: 14, fontFamily: 'inherit',
-                background: 'rgba(255,255,255,0.06)', color: COLORS.muted,
+                background: '#E6E0D3', color: COLORS.muted,
                 border: `1px solid ${COLORS.hair}`, borderRadius: 100, cursor: 'pointer',
               }}>Keep going</button>
             </div>

@@ -61,7 +61,7 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
         return
       }
       if (!res.ok) {
-        setError(d.error || 'The tutor is briefly unavailable — try again.')
+        setError(d.error || 'The tutor is briefly unavailable, try again.')
         setMessages(messages)
         return
       }
@@ -69,7 +69,7 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
       setUsage(d.usage ?? null)
       setTimeout(() => scrollRef.current?.scrollTo({ top: 99999, behavior: 'smooth' }), 60)
     } catch {
-      setError('Network hiccup — try again.')
+      setError('Network hiccup, try again.')
       setMessages(messages)
     } finally {
       setBusy(false)
@@ -84,13 +84,13 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
         style={{
           display: 'flex', alignItems: 'center', gap: 10, width: '100%',
           padding: '14px 16px', borderRadius: 14, marginBottom: 12,
-          background: 'rgba(123,97,255,0.07)', border: '1px solid rgba(123,97,255,0.3)',
-          color: '#fff', fontSize: 14.5, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
+          background: 'rgba(106,75,224,0.07)', border: '1px solid rgba(106,75,224,0.3)',
+          color: '#121212', fontSize: 14.5, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
         }}
       >
         <span style={{ fontSize: 18 }}>🧠</span>
         <span style={{ flex: 1 }}>
-          {correct ? 'Ask the tutor — explain this differently' : 'Ask the tutor — where did my reasoning go wrong?'}
+          {correct ? 'Ask the AI tutor to explain it differently' : 'Ask the AI tutor where I went wrong'}
         </span>
         <span style={{ color: COLORS.purple }}>→</span>
       </button>
@@ -100,7 +100,7 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
   return (
     <div style={{
       borderRadius: 14, marginBottom: 12, overflow: 'hidden',
-      background: 'rgba(123,97,255,0.05)', border: '1px solid rgba(123,97,255,0.3)',
+      background: 'rgba(106,75,224,0.05)', border: '1px solid rgba(106,75,224,0.3)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: `1px solid ${COLORS.hair}` }}>
         <span style={{ fontSize: 16 }}>🧠</span>
@@ -121,24 +121,24 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
             alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
             maxWidth: '88%', padding: '10px 14px', borderRadius: 14, fontSize: 14, lineHeight: 1.6,
             whiteSpace: 'pre-wrap',
-            background: m.role === 'user' ? 'rgba(79,124,255,0.18)' : 'rgba(255,255,255,0.05)',
-            border: `1px solid ${m.role === 'user' ? 'rgba(79,124,255,0.35)' : COLORS.hair}`,
+            background: m.role === 'user' ? 'rgba(43,80,232,0.18)' : '#F4EFE4',
+            border: `1px solid ${m.role === 'user' ? 'rgba(43,80,232,0.35)' : COLORS.hair}`,
           }}>
             {m.text}
           </div>
         ))}
         {busy && (
-          <div style={{ alignSelf: 'flex-start', padding: '10px 14px', borderRadius: 14, fontSize: 14, color: COLORS.muted2, background: 'rgba(255,255,255,0.05)', border: `1px solid ${COLORS.hair}` }}>
+          <div style={{ alignSelf: 'flex-start', padding: '10px 14px', borderRadius: 14, fontSize: 14, color: COLORS.muted2, background: '#F4EFE4', border: `1px solid ${COLORS.hair}` }}>
             thinking…
           </div>
         )}
         {error && <p style={{ fontSize: 13, color: COLORS.wrong, margin: 0 }}>{error}</p>}
 
         {walled && (
-          <div style={{ padding: '14px 16px', borderRadius: 14, background: 'rgba(79,124,255,0.07)', border: '1px solid rgba(79,124,255,0.3)' }}>
+          <div style={{ padding: '14px 16px', borderRadius: 14, background: 'rgba(43,80,232,0.07)', border: '1px solid rgba(43,80,232,0.3)' }}>
             <p style={{ fontSize: 14, lineHeight: 1.6, margin: '0 0 10px' }}>
               You&rsquo;ve used your <Mono>{usage?.cap ?? 5}</Mono> free tutor chats this month.
-              The practice itself stays free forever — the tutor is metered because every chat costs us AI compute.
+              The practice itself stays free forever, the tutor is metered because every chat costs us AI compute.
             </p>
             <Link href="/free" style={{
               display: 'inline-block', padding: '10px 20px', borderRadius: 100,
@@ -160,7 +160,7 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
               ).map((s) => (
                 <button key={s} onClick={() => send(s)} disabled={busy} className="apti-option" style={{
                   padding: '8px 13px', fontSize: 13, fontFamily: 'inherit', borderRadius: 100,
-                  background: 'rgba(255,255,255,0.04)', border: `1px solid ${COLORS.hair}`,
+                  background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
                   color: COLORS.muted, cursor: 'pointer',
                 }}>
                   {s}
@@ -170,7 +170,7 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
           )}
           {outOfTurns ? (
             <p style={{ fontSize: 12.5, color: COLORS.muted2, margin: 0 }}>
-              That&rsquo;s the turn limit for one question — try re-solving it now, that&rsquo;s where it sticks.
+              That&rsquo;s the turn limit for one question, try re-solving it now, that&rsquo;s where it sticks.
             </p>
           ) : (
             <form
@@ -184,13 +184,13 @@ export default function TutorPanel({ scope, attemptId, mockId, questionId, corre
                 placeholder="Ask about this question…"
                 style={{
                   flex: 1, padding: '11px 14px', borderRadius: 100, fontSize: 14, fontFamily: 'inherit',
-                  background: 'rgba(255,255,255,0.05)', border: `1px solid ${COLORS.hair}`,
-                  color: '#fff', outline: 'none',
+                  background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
+                  color: '#121212', outline: 'none',
                 }}
               />
               <button type="submit" disabled={busy || !input.trim()} style={{
                 padding: '11px 18px', borderRadius: 100, border: 'none', fontFamily: 'inherit',
-                background: busy || !input.trim() ? 'rgba(255,255,255,0.07)' : GRAD,
+                background: busy || !input.trim() ? '#E6E0D3' : GRAD,
                 color: busy || !input.trim() ? COLORS.muted2 : '#fff',
                 fontSize: 14, fontWeight: 700, cursor: busy || !input.trim() ? 'default' : 'pointer',
               }}>

@@ -102,11 +102,11 @@ export default function CompaniesPage() {
 
       <header className="apti-in" style={{ marginBottom: 26 }}>
         <p className="mono-label" style={{ marginBottom: 10 }}>Ready</p>
-        <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
+        <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
           Am I ready for <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>Deloitte?</em>
         </h1>
         <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-          One honest number per company, computed from what they actually test —
+          One honest number per company, computed from what they actually test,
           and exactly what moves it.
         </p>
       </header>
@@ -139,9 +139,9 @@ export default function CompaniesPage() {
                         })}
                         style={{
                           padding: '11px 16px', fontSize: 14.5, fontFamily: 'inherit', borderRadius: 100,
-                          background: on ? 'rgba(79,124,255,0.15)' : 'rgba(255,255,255,0.03)',
+                          background: on ? 'rgba(43,80,232,0.15)' : '#FFFFFF',
                           border: on ? `1px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
-                          color: on ? '#fff' : COLORS.muted, cursor: 'pointer',
+                          color: on ? '#121212' : COLORS.muted, cursor: 'pointer',
                         }}
                       >{on ? '✓ ' : ''}{c.name}</button>
                     )
@@ -160,14 +160,14 @@ export default function CompaniesPage() {
       {!loading && !picking && (
         <Link href="/practice/panic" className="apti-in apti-option" style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-          padding: '15px 18px', marginBottom: 20, borderRadius: 16, textDecoration: 'none', color: '#fff',
-          background: 'linear-gradient(135deg, rgba(251,191,36,0.1), rgba(79,124,255,0.06))',
-          border: '1px solid rgba(251,191,36,0.3)',
+          padding: '15px 18px', marginBottom: 20, borderRadius: 16, textDecoration: 'none', color: '#121212',
+          background: 'linear-gradient(135deg, rgba(217,119,6,0.1), rgba(43,80,232,0.06))',
+          border: '1px solid rgba(217,119,6,0.3)',
         }}>
           <span>
             <span style={{ fontSize: 15, fontWeight: 700, display: 'block' }}>◍ Test coming up?</span>
             <span style={{ fontSize: 12.5, color: COLORS.muted, marginTop: 2, display: 'block' }}>
-              Get a day-by-day panic plan — the few skills that move your score most, triaged to the days you have.
+              Get a day-by-day plan for the days you have left, starting with the topics that raise your score most.
             </span>
           </span>
           <span style={{ color: COLORS.stretch, fontWeight: 700, whiteSpace: 'nowrap' }}>Plan it →</span>
@@ -197,7 +197,7 @@ export default function CompaniesPage() {
                 </div>
               </div>
 
-              <div style={{ height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 100, overflow: 'hidden', marginBottom: 12 }}>
+              <div style={{ height: 6, background: '#E6E0D3', borderRadius: 100, overflow: 'hidden', marginBottom: 12 }}>
                 <div style={{ height: '100%', width: `${r.score}%`, background: GRAD, borderRadius: 100, transition: 'width 0.8s cubic-bezier(0.2,0.6,0.2,1)' }} />
               </div>
 
@@ -211,8 +211,8 @@ export default function CompaniesPage() {
                   <button key={j} onClick={() => drill(l.skillId!)} disabled={busy} className="apti-option" style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left',
                     padding: '11px 14px', borderRadius: 10, fontFamily: 'inherit', fontSize: 13.5,
-                    background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.25)',
-                    color: '#fff', cursor: 'pointer',
+                    background: 'rgba(43,80,232,0.06)', border: '1px solid rgba(43,80,232,0.25)',
+                    color: '#121212', cursor: 'pointer',
                   }}>
                     <span>▲ {l.label}</span><span style={{ color: COLORS.blueSoft }}>→</span>
                   </button>
@@ -220,7 +220,7 @@ export default function CompaniesPage() {
                   <Link key={j} href="/practice/mocks" style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                     padding: '11px 14px', borderRadius: 10, fontSize: 13.5,
-                    background: 'rgba(251,191,36,0.07)', border: '1px solid rgba(251,191,36,0.3)',
+                    background: 'rgba(217,119,6,0.07)', border: '1px solid rgba(217,119,6,0.3)',
                   }}>
                     <span>▲ {l.label}</span><span style={{ color: COLORS.stretch }}>→</span>
                   </Link>
@@ -242,8 +242,8 @@ export default function CompaniesPage() {
             Edit targets
           </button>
           <p style={{ fontSize: 12, color: COLORS.muted2, marginTop: 16, lineHeight: 1.6, textAlign: 'center' }}>
-            Readiness measures the <em>test</em>. Interviews are a different game —
-            that&rsquo;s what the cohort is for. Patterns marked &ldquo;estimated&rdquo; firm up
+            Readiness measures the <em>test</em>. Interviews are a different game.
+            That&rsquo;s what the cohort is for. Patterns marked &ldquo;estimated&rdquo; firm up
             as students report real test experiences.
           </p>
         </>

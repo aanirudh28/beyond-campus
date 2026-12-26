@@ -82,11 +82,11 @@ export default function HistoryPage() {
 
       <header className="apti-in" style={{ marginBottom: 24 }}>
         <p className="mono-label" style={{ marginBottom: 10 }}>History</p>
-        <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
+        <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
           Your work, <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>on the record.</em>
         </h1>
         <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-          Reopen any session — every question, your answer, and the solution live here for good.
+          Reopen any session, every question, your answer, and the solution live here for good.
         </p>
       </header>
 
@@ -96,7 +96,7 @@ export default function HistoryPage() {
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <div style={{
             width: 36, height: 36, margin: '0 auto 18px', borderRadius: '50%',
-            border: '3px solid rgba(79,124,255,0.2)', borderTopColor: COLORS.blue,
+            border: '3px solid rgba(43,80,232,0.2)', borderTopColor: COLORS.blue,
             animation: 'spin 0.8s linear infinite',
           }} />
           <p style={{ color: COLORS.muted2, fontSize: 14 }}>Opening the ledger…</p>
@@ -147,13 +147,13 @@ export default function HistoryPage() {
                     style={{
                       display: 'flex', alignItems: 'center', gap: 14,
                       padding: '14px 16px', marginBottom: 8, borderRadius: 14,
-                      background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+                      background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
                     }}
                   >
                     <span aria-hidden style={{
                       width: 40, height: 40, minWidth: 40, borderRadius: 12, fontSize: 18,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                      background: s.scope === 'mock' ? 'rgba(123,97,255,0.12)' : 'rgba(79,124,255,0.10)',
+                      background: s.scope === 'mock' ? 'rgba(106,75,224,0.12)' : 'rgba(43,80,232,0.10)',
                       border: `1px solid ${COLORS.hair}`,
                     }}>
                       {meta.glyph}

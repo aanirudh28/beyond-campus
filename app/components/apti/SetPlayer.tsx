@@ -123,7 +123,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        setApiError(err.error || 'Something went wrong — try again.')
+        setApiError(err.error || 'Something went wrong, try again.')
         setPhase('answer')
         return
       }
@@ -132,7 +132,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
       if (data.set.done) setSummary(data.set.summary)
       setPhase('reveal')
     } catch {
-      setApiError('Network hiccup — check your connection and try again.')
+      setApiError('Network hiccup, check your connection and try again.')
       setPhase('answer')
     } finally {
       setSubmitting(false)
@@ -193,7 +193,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             fontSize: milestone ? 64 : 52,
             animation: 'apti-flame 1.6s ease-in-out infinite', display: 'inline-block',
           }}>{isDaily ? '🔥' : isChallenge ? '⚡' : kind === 'review' ? '↺' : '◆'}</div>
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: 38, fontWeight: 400, letterSpacing: -1, margin: '10px 0 6px' }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 38, letterSpacing: -1, margin: '10px 0 6px' }}>
             {isDaily
               ? <>Day {s?.streak ?? 1} <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>done.</em></>
               : isChallenge
@@ -241,8 +241,8 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             className="apti-option"
             style={{
               width: '100%', padding: '15px 22px', marginBottom: 12,
-              background: 'rgba(79,124,255,0.08)', color: '#fff',
-              border: '1px solid rgba(79,124,255,0.35)', borderRadius: 100,
+              background: 'rgba(43,80,232,0.08)', color: '#121212',
+              border: '1px solid rgba(43,80,232,0.35)', borderRadius: 100,
               fontWeight: 600, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer',
             }}
           >
@@ -256,7 +256,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               className="apti-option"
               style={{
                 width: '100%', padding: '15px 22px', marginBottom: 12,
-                background: 'rgba(255,255,255,0.04)', color: '#fff',
+                background: '#F4EFE4', color: '#121212',
                 border: `1px solid ${COLORS.hair}`, borderRadius: 100,
                 fontWeight: 600, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer',
               }}
@@ -269,7 +269,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           </PrimaryBtn>
           <p style={{ color: COLORS.muted2, fontSize: 13, marginTop: 16, textAlign: 'center', lineHeight: 1.6 }}>
             {isDaily
-              ? 'Tomorrow’s set is already forming — today’s misses come back as redemption questions.'
+              ? 'Tomorrow’s set is already forming, today’s misses come back so you can get them right.'
               : 'Every attempt here still moves your ratings and mastery.'}
           </p>
         </div>
@@ -290,11 +290,11 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
   }
 
   const optionStyles: Record<string, React.CSSProperties> = {
-    idle: { background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}` },
-    selected: { background: 'rgba(79,124,255,0.12)', border: `1px solid ${COLORS.blue}`, boxShadow: '0 0 20px rgba(79,124,255,0.15)' },
+    idle: { background: '#FFFFFF', border: `1.5px solid ${COLORS.hair}` },
+    selected: { background: '#EEF2FF', border: `2px solid ${COLORS.blue}` },
     correct: { background: COLORS.correctBg, border: `1px solid ${COLORS.correct}` },
     wrong: { background: COLORS.wrongBg, border: `1px solid ${COLORS.wrong}` },
-    dim: { background: 'rgba(255,255,255,0.02)', border: `1px solid ${COLORS.hair}`, opacity: 0.45 },
+    dim: { background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, opacity: 0.45 },
   }
 
   return (
@@ -306,11 +306,11 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
         <Link href="/practice" aria-label="Save & exit" style={{
           color: COLORS.muted2, fontSize: 20, lineHeight: 1, padding: 4,
         }}>✕</Link>
-        <div style={{ flex: 1, height: 6, background: 'rgba(255,255,255,0.07)', borderRadius: 100, overflow: 'hidden' }}>
+        <div style={{ flex: 1, height: 8, background: '#E6E0D3', borderRadius: 100, overflow: 'hidden' }}>
           <div style={{
             height: '100%', width: `${progress * 100}%`, background: GRAD, borderRadius: 100,
             transition: 'width 0.5s cubic-bezier(0.2, 0.6, 0.2, 1)',
-            boxShadow: '0 0 12px rgba(79,124,255,0.6)',
+            
           }} />
         </div>
         <Mono style={{ color: COLORS.muted, fontSize: 13 }}>{cursor + 1}/{questions.length}</Mono>
@@ -321,8 +321,8 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
         {/* context chips */}
         <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
           <Chip>{q.skill_name || DOMAIN_LABELS[q.domain] || 'Practice'}</Chip>
-          {isReviewSlot && <Chip color={COLORS.stretch} bg={COLORS.stretchBg}>↺ Redemption</Chip>}
-          {isStretchSlot && <Chip color={COLORS.purple} bg="rgba(123,97,255,0.12)">◆ Stretch</Chip>}
+          {isReviewSlot && <Chip color={COLORS.stretch} bg={COLORS.stretchBg}>↺ Second try</Chip>}
+          {isStretchSlot && <Chip color={COLORS.purple} bg="rgba(106,75,224,0.12)">◆ Challenge</Chip>}
         </div>
 
         {/* stem */}
@@ -344,7 +344,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             disabled={phase !== 'answer'}
             style={{
               width: '100%', padding: '16px 18px', fontSize: 18, fontFamily: 'var(--mono)',
-              background: 'rgba(255,255,255,0.03)', color: '#fff',
+              background: '#FFFFFF', color: '#121212',
               border: `1px solid ${COLORS.hair}`, borderRadius: 14, marginBottom: 18,
             }}
           />
@@ -361,7 +361,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
                   style={{
                     display: 'flex', alignItems: 'center', gap: 14,
                     textAlign: 'left', padding: '15px 16px', fontSize: 16.5, fontFamily: 'inherit',
-                    color: '#fff', borderRadius: 14,
+                    color: '#121212', borderRadius: 14,
                     cursor: phase === 'answer' ? 'pointer' : 'default',
                     ...optionStyles[st],
                   }}
@@ -371,7 +371,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 600,
                     background: st === 'correct' ? COLORS.correct : st === 'wrong' ? COLORS.wrong
-                      : st === 'selected' ? GRAD : 'rgba(255,255,255,0.07)',
+                      : st === 'selected' ? GRAD : '#E6E0D3',
                     color: st === 'idle' || st === 'dim' ? COLORS.muted : '#fff',
                   }}>
                     {st === 'correct' ? '✓' : st === 'wrong' ? '✕' : o.key}
@@ -389,8 +389,8 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             {q.hints.slice(0, hintsShown).map((h, i) => (
               <div key={i} className="apti-in" style={{
                 padding: '12px 16px', marginBottom: 8, borderRadius: 12,
-                background: COLORS.stretchBg, border: '1px solid rgba(251,191,36,0.25)',
-                fontSize: 14.5, lineHeight: 1.55, color: 'rgba(255,255,255,0.85)',
+                background: COLORS.stretchBg, border: '1px solid rgba(217,119,6,0.25)',
+                fontSize: 14.5, lineHeight: 1.55, color: '#121212',
               }}>
                 <span style={{ color: COLORS.stretch, marginRight: 8 }}>💡</span>{h}
               </div>
@@ -403,8 +403,8 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
                   fontFamily: 'inherit', cursor: 'pointer', padding: '6px 2px',
                 }}
               >
-                💡 {hintsShown === 0 ? 'Need a nudge?' : 'One more hint'}
-                {hintsShown === 0 && <span style={{ color: COLORS.muted2 }}> · pauses rating for this question</span>}
+                💡 {hintsShown === 0 ? 'Need a hint?' : 'One more hint'}
+                {hintsShown === 0 && <span style={{ color: COLORS.muted2 }}> · your level won&rsquo;t change on this one</span>}
               </button>
             )}
           </div>
@@ -417,16 +417,16 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           onClick={lockAnswer}
           disabled={isNumeric ? numericInput.trim() === '' : !selected}
         >
-          Lock answer
+          Check answer
         </PrimaryBtn>
       )}
 
       {/* ---- confidence sheet ---- */}
       {phase === 'confidence' && (
         <div className="apti-sheet">
-          <Card style={{ padding: 20, border: '1px solid rgba(79,124,255,0.3)', animation: 'apti-glow 2.4s ease-in-out infinite' }}>
+          <Card style={{ padding: 20, border: '1px solid rgba(43,80,232,0.3)', animation: 'apti-glow 2.4s ease-in-out infinite' }}>
             <p className="mono-label" style={{ textAlign: 'center', marginBottom: 14 }}>
-              Before the reveal — how sure are you?
+              Before you see the answer: how sure are you?
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
               {CONFIDENCE_OPTIONS.map((c) => (
@@ -437,7 +437,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
                   className="apti-option"
                   style={{
                     padding: '14px 8px', fontFamily: 'inherit',
-                    background: 'rgba(255,255,255,0.04)', color: '#fff',
+                    background: '#F4EFE4', color: '#121212',
                     border: `1px solid ${COLORS.hair}`, borderRadius: 12,
                     cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.45 : 1,
                   }}
@@ -451,7 +451,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               margin: '12px 0 0', textAlign: 'center', fontSize: 12.5,
               color: submitting ? COLORS.blueSoft : COLORS.muted2, minHeight: 18,
             }}>
-              {submitting ? 'Checking…' : 'Calibration trains the skip-or-attempt instinct tests reward.'}
+              {submitting ? 'Checking…' : 'Knowing when you are sure helps you decide what to skip in the real test.'}
             </p>
           </Card>
         </div>
@@ -471,7 +471,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               {reveal.correct ? '✓ Correct' : '✕ Not this time'}
             </strong>
             <Mono style={{ fontSize: 13, color: overBenchmark <= 0 ? COLORS.correct : COLORS.stretch }}>
-              {Math.round(reveal.timeMs / 1000)}s {overBenchmark <= 0 ? `· ⚡ ${-overBenchmark}s under par` : `· ${overBenchmark}s over par`}
+              {Math.round(reveal.timeMs / 1000)}s {overBenchmark <= 0 ? `· ⚡ ${-overBenchmark}s under target time` : `· ${overBenchmark}s over target time`}
             </Mono>
           </div>
 
@@ -480,7 +480,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             <div className="apti-in" style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               padding: '13px 18px', borderRadius: 14, marginBottom: 12,
-              background: 'rgba(255,255,255,0.03)', border: `1px solid ${COLORS.hair}`,
+              background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
               animationDelay: '0.1s',
             }}>
               <span style={{ fontSize: 14, color: COLORS.muted }}>{reveal.skill.name}</span>
@@ -503,7 +503,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           {reveal.redemption?.redeemed && (
             <div className="apti-pop" style={{
               padding: '16px 18px', borderRadius: 14, marginBottom: 12, textAlign: 'center',
-              background: 'rgba(123,97,255,0.10)', border: '1px solid rgba(123,97,255,0.45)',
+              background: 'rgba(106,75,224,0.10)', border: '1px solid rgba(106,75,224,0.45)',
               animationDelay: '0.15s',
             }}>
               <span style={{ fontSize: 15, color: COLORS.blueSoft }}>
@@ -514,7 +514,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           {reveal.skill.mastery !== reveal.skill.masteryBefore && (
             <div className="apti-pop" style={{
               padding: '16px 18px', borderRadius: 14, marginBottom: 12, textAlign: 'center',
-              background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.4)',
+              background: 'rgba(43,80,232,0.08)', border: '1px solid rgba(43,80,232,0.4)',
               animationDelay: '0.2s',
             }}>
               <span style={{ fontSize: 15 }}>
@@ -531,7 +531,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             }}>
               {reveal.correct
                 ? <>Only <Mono style={{ color: COLORS.correct }}>{reveal.qStats.correctPct}%</Mono> get this right. You&rsquo;re in that group.</>
-                : <><Mono style={{ color: COLORS.stretch }}>{100 - reveal.qStats.correctPct}%</Mono> get this wrong — now you know the trap.</>}
+                : <><Mono style={{ color: COLORS.stretch }}>{100 - reveal.qStats.correctPct}%</Mono> get this wrong, now you know the trap.</>}
             </p>
           )}
 
@@ -554,7 +554,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             {reveal.shortcutMd && (
               <div style={{
                 marginTop: 16, padding: '13px 16px', borderRadius: 12,
-                background: 'rgba(123,97,255,0.08)', border: '1px solid rgba(123,97,255,0.25)',
+                background: 'rgba(106,75,224,0.08)', border: '1px solid rgba(106,75,224,0.25)',
               }}>
                 <p className="mono-label" style={{ color: COLORS.purple, marginBottom: 6 }}>★ The fast way</p>
                 <p style={{ fontSize: 15, lineHeight: 1.6 }}>
@@ -581,8 +581,8 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
                     className="apti-option"
                     style={{
                       padding: '9px 14px', fontSize: 13.5, fontFamily: 'inherit',
-                      background: errorTagged === e.value ? 'rgba(79,124,255,0.18)' : 'rgba(255,255,255,0.04)',
-                      color: errorTagged === e.value ? '#fff' : COLORS.muted,
+                      background: errorTagged === e.value ? 'rgba(43,80,232,0.18)' : '#F4EFE4',
+                      color: errorTagged === e.value ? '#121212' : COLORS.muted,
                       border: errorTagged === e.value ? `1px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
                       borderRadius: 100, cursor: 'pointer',
                     }}
@@ -593,7 +593,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               </div>
               {errorTagged && (
                 <p className="apti-in" style={{ margin: '12px 0 0', fontSize: 13, color: COLORS.muted2 }}>
-                  ↺ Queued for redemption — it returns {errorTagged === 'concept' ? 'tomorrow' : 'in a day or two'}.
+                  ↺ Saved. It comes back {errorTagged === 'concept' ? 'tomorrow' : 'in a day or two'}.
                 </p>
               )}
             </Card>
@@ -604,7 +604,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           </PrimaryBtn>
           {!reveal.correct && !errorTagged && (
             <p style={{ textAlign: 'center', color: COLORS.muted2, fontSize: 12.5, marginTop: 10 }}>
-              Tag the miss first — honest tags make your analytics worth reading.
+              First, tell us why you missed it. It helps us show you what to fix.
             </p>
           )}
         </div>

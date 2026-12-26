@@ -51,7 +51,7 @@ export default function CirclesPage() {
       setName(''); setCode(''); setShowForm(false)
       await load()
     } catch {
-      setFormError('Network hiccup — try again.')
+      setFormError('Network hiccup, try again.')
     } finally {
       setBusy(false)
     }
@@ -79,7 +79,7 @@ export default function CirclesPage() {
   }
 
   const shareInvite = (circle: Circle) => {
-    const text = `Join my Apti study circle "${circle.name}" 🔥 We keep each other honest on daily aptitude practice. Code: ${circle.inviteCode} — join at https://www.beyond-campus.in/practice/circles`
+    const text = `Join my Apti study circle "${circle.name}" 🔥 We keep each other honest on daily aptitude practice. Code: ${circle.inviteCode}, join at https://www.beyond-campus.in/practice/circles`
     window.open(wa(text), '_blank')
   }
 
@@ -89,18 +89,18 @@ export default function CirclesPage() {
       <div aria-hidden style={{
         position: 'absolute', top: -200, left: '50%', transform: 'translateX(-50%)',
         width: 640, height: 420, borderRadius: '50%', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse at center, rgba(123,97,255,0.13), rgba(79,124,255,0.05) 55%, transparent 75%)',
+        background: 'radial-gradient(ellipse at center, rgba(106,75,224,0.13), rgba(43,80,232,0.05) 55%, transparent 75%)',
         filter: 'blur(46px)', animation: 'aurora-drift 15s ease-in-out infinite alternate',
       }} />
 
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px', position: 'relative' }}>
         <header className="apti-in" style={{ marginBottom: 24 }}>
           <p className="mono-label" style={{ marginBottom: 10 }}>Study Circle</p>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
             Nobody quits <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>in front of friends.</em>
           </h1>
           <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-            A shared scoreboard for 5 to 8 friends. Streaks, sets this week, rating gained. No chat here — bring the banter to your WhatsApp group.
+            A shared scoreboard for 5 to 8 friends. Streaks, sets this week, rating gained. No chat here, bring the banter to your WhatsApp group.
           </p>
         </header>
 
@@ -123,7 +123,7 @@ export default function CirclesPage() {
               {c.members.map((m, i) => (
                 <div key={i} style={{ display: 'contents' }}>
                   <Mono style={{ fontSize: 13, color: COLORS.muted2, textAlign: 'right' }}>{i + 1}</Mono>
-                  <span style={{ fontSize: 14, fontWeight: m.isYou ? 700 : 500, color: m.isYou ? '#fff' : 'rgba(255,255,255,0.8)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span style={{ fontSize: 14, fontWeight: m.isYou ? 700 : 500, color: m.isYou ? '#121212' : '#3A3631', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {m.displayName}{m.isYou && <span style={{ color: COLORS.blueSoft, fontSize: 12, fontWeight: 400 }}> · you</span>}
                     {m.streak > 0 && <span style={{ marginLeft: 8, fontSize: 12.5, color: COLORS.stretch }}>🔥{m.streak}</span>}
                   </span>
@@ -138,14 +138,14 @@ export default function CirclesPage() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button onClick={() => shareInvite(c)} className="apti-option" style={{
                 flex: 1, minWidth: 140, padding: '12px 14px', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600,
-                background: 'rgba(255,255,255,0.04)', border: `1px solid ${COLORS.hair}`, color: '#fff',
+                background: '#F4EFE4', border: `1px solid ${COLORS.hair}`, color: '#121212',
                 borderRadius: 100, cursor: 'pointer',
               }}>
                 Invite · code {c.inviteCode}
               </button>
               <button onClick={() => poke(c)} disabled={busy || !c.canPokeToday} className="apti-option" style={{
                 flex: 1, minWidth: 140, padding: '12px 14px', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700,
-                background: c.canPokeToday ? GRAD : 'rgba(255,255,255,0.05)',
+                background: c.canPokeToday ? GRAD : '#F4EFE4',
                 border: 'none', color: c.canPokeToday ? '#fff' : COLORS.muted2,
                 borderRadius: 100, cursor: c.canPokeToday && !busy ? 'pointer' : 'default',
               }}>
@@ -173,9 +173,9 @@ export default function CirclesPage() {
               {(['create', 'join'] as const).map((m) => (
                 <button key={m} onClick={() => { setMode(m); setFormError(null) }} style={{
                   flex: 1, padding: '10px', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', borderRadius: 100, cursor: 'pointer',
-                  background: mode === m ? 'rgba(79,124,255,0.15)' : 'rgba(255,255,255,0.03)',
+                  background: mode === m ? 'rgba(43,80,232,0.15)' : '#FFFFFF',
                   border: mode === m ? `1px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
-                  color: mode === m ? '#fff' : COLORS.muted,
+                  color: mode === m ? '#121212' : COLORS.muted,
                 }}>
                   {m === 'create' ? 'Create a circle' : 'Join with a code'}
                 </button>
@@ -183,7 +183,7 @@ export default function CirclesPage() {
             </div>
 
             {mode === 'create' ? (
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Circle name — e.g. SRCC Placement Squad"
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Circle name, e.g. SRCC Placement Squad"
                 style={inputStyle} />
             ) : (
               <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={6} placeholder="6-character code"
@@ -208,7 +208,7 @@ export default function CirclesPage() {
 
         {circles && circles.length === 0 && !showForm && (
           <p style={{ fontSize: 12.5, color: COLORS.muted2, marginTop: 16, textAlign: 'center', lineHeight: 1.6 }}>
-            Circles are private. Only people with your code can join, and only names, streaks and weekly progress are shown — never your answers.
+            Circles are private. Only people with your code can join, and only names, streaks and weekly progress are shown, never your answers.
           </p>
         )}
       </div>
@@ -220,6 +220,6 @@ export default function CirclesPage() {
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '14px 16px', fontSize: 15, fontFamily: 'inherit',
-  background: 'rgba(255,255,255,0.04)', color: '#fff',
-  border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14,
+  background: '#F4EFE4', color: '#121212',
+  border: '1px solid #E6E0D3', borderRadius: 14,
 }

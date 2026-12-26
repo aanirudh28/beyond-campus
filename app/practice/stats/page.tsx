@@ -35,10 +35,10 @@ function Heatmap({ dayCounts }: { dayCounts: Record<string, number> }) {
   if (week.length > 0) weeks.push(week)
 
   const cellColor = (c: number) =>
-    c === 0 ? 'rgba(255,255,255,0.05)'
-    : c < 6 ? 'rgba(79,124,255,0.35)'
-    : c < 15 ? 'rgba(79,124,255,0.65)'
-    : '#7B61FF'
+    c === 0 ? '#F4EFE4'
+    : c < 6 ? 'rgba(43,80,232,0.35)'
+    : c < 15 ? 'rgba(43,80,232,0.65)'
+    : '#6A4BE0'
 
   return (
     <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 4 }}>
@@ -59,7 +59,7 @@ function Heatmap({ dayCounts }: { dayCounts: Record<string, number> }) {
 
 const ZONE_META: Record<string, { label: string; advice: string; color: string }> = {
   ready:      { label: 'Test-ready',   advice: 'Fast and accurate. Maintain, don’t grind.', color: COLORS.correct },
-  'slow-sure': { label: 'Slow but sure', advice: 'Accuracy is there — drill speed, learn the shortcut.', color: COLORS.blueSoft },
+  'slow-sure': { label: 'Slow but sure', advice: 'Accuracy is there, drill speed, learn the shortcut.', color: COLORS.blueSoft },
   rushing:    { label: 'Rushing',      advice: 'Fast but missing. Slow down 5 seconds on the stem.', color: COLORS.stretch },
   gap:        { label: 'Gap',          advice: 'Method not landed yet. Take the hints, read solutions fully.', color: COLORS.wrong },
 }
@@ -73,11 +73,11 @@ const ERROR_LABELS: Record<string, string> = {
 }
 
 const ERROR_INSIGHT: Record<string, string> = {
-  concept: 'Real concept gaps — the solutions and Learn content are your fix, not more grinding.',
-  calc: 'You know the methods — your hands are betraying you. Slow the arithmetic, not the thinking.',
+  concept: 'Real concept gaps, the solutions and Learn content are your fix, not more grinding.',
+  calc: 'You know the methods, your hands are betraying you. Slow the arithmetic, not the thinking.',
   misread: 'You don’t need more theory. You need 5 extra seconds reading what’s actually asked.',
-  trap: 'You’re falling for engineered wrong answers. Read the trap explanations closely — they’re written for exactly this.',
-  time: 'Pace pressure is costing accuracy. Practice the shortcut methods — they buy the seconds back.',
+  trap: 'You’re falling for engineered wrong answers. Read the trap explanations closely, they’re written for exactly this.',
+  time: 'Pace pressure is costing accuracy. Practice the shortcut methods, they buy the seconds back.',
 }
 
 const CONF_LABELS: Record<string, string> = { sure: 'Sure', thinkso: 'Think so', guessing: 'Guessing' }
@@ -112,8 +112,8 @@ export default function StatsPage() {
       <AptiStyles />
 
       <header className="apti-in" style={{ marginBottom: 28 }}>
-        <p className="mono-label" style={{ marginBottom: 10 }}>Stats</p>
-        <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
+        <p className="mono-label" style={{ marginBottom: 10 }}>Progress</p>
+        <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
           Numbers that <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>change what you do.</em>
         </h1>
       </header>
@@ -138,7 +138,7 @@ export default function StatsPage() {
         <>
           {/* plateau nudge (doc 10 surface 2) — served at most once per 28 days */}
           {stats.plateau && !plateauDismissed && (
-            <Card className="apti-in" style={{ marginBottom: 18, position: 'relative', padding: '18px 40px 18px 20px', border: '1px solid rgba(79,124,255,0.3)' }}>
+            <Card className="apti-in" style={{ marginBottom: 18, position: 'relative', padding: '18px 40px 18px 20px', border: '1px solid rgba(43,80,232,0.3)' }}>
               <button
                 aria-label="Dismiss"
                 onClick={() => setPlateauDismissed(true)}
@@ -148,8 +148,8 @@ export default function StatsPage() {
                 {DOMAIN_LABELS[stats.plateau.domain] ?? stats.plateau.domain} · flat ~{stats.plateau.weeks} weeks at <Mono>{stats.plateau.rating}</Mono>
               </p>
               <p style={{ fontSize: 14, color: COLORS.muted, lineHeight: 1.65, margin: '0 0 10px' }}>
-                You&rsquo;re putting in the sets — the number isn&rsquo;t moving. Plateaus at your level are
-                usually <strong style={{ color: '#fff' }}>strategy, not effort</strong>. This is the exact
+                You&rsquo;re putting in the sets, the number isn&rsquo;t moving. Plateaus at your level are
+                usually <strong style={{ color: '#121212' }}>strategy, not effort</strong>. This is the exact
                 problem cohort mentors solve.
               </p>
               <a
@@ -157,7 +157,7 @@ export default function StatsPage() {
                 onClick={() => trackAptiEvent('cohort_cta_clicked', { surface: 'plateau' })}
                 style={{ fontSize: 13.5, fontWeight: 600, color: COLORS.blueSoft }}
               >
-                Talk strategy with a human — ₹549, credited to any cohort →
+                Talk strategy with a human, ₹549, credited to any cohort →
               </a>
             </Card>
           )}
@@ -195,10 +195,10 @@ export default function StatsPage() {
                     <span style={{ color: COLORS.muted }}>{ERROR_LABELS[type] ?? type}</span>
                     <Mono style={{ color: COLORS.muted2 }}>{Math.round((count / totalErrors) * 100)}%</Mono>
                   </div>
-                  <div style={{ height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 100, overflow: 'hidden' }}>
+                  <div style={{ height: 6, background: '#E6E0D3', borderRadius: 100, overflow: 'hidden' }}>
                     <div style={{
                       height: '100%', width: `${(count / totalErrors) * 100}%`,
-                      background: type === dominantError[0] ? GRAD : 'rgba(255,255,255,0.18)', borderRadius: 100,
+                      background: type === dominantError[0] ? GRAD : '#D6CFBF', borderRadius: 100,
                     }} />
                   </div>
                 </div>
@@ -212,7 +212,7 @@ export default function StatsPage() {
           {/* calibration */}
           {Object.values(stats.calibration).some((c) => c.n >= 3) && (
             <Card className="apti-in" style={{ marginBottom: 18, animationDelay: '0.16s' }}>
-              <p className="mono-label" style={{ marginBottom: 4 }}>Calibration</p>
+              <p className="mono-label" style={{ marginBottom: 4 }}>How sure vs how right</p>
               <p style={{ fontSize: 12.5, color: COLORS.muted2, marginBottom: 16 }}>
                 When you say it, how often are you right? Tests with negative marking pay for this instinct.
               </p>
@@ -224,7 +224,7 @@ export default function StatsPage() {
                     <div key={k} style={{ textAlign: 'center' }}>
                       <Mono style={{
                         fontSize: 22, fontWeight: 600, display: 'block',
-                        color: pct === null ? COLORS.muted2 : k === 'sure' && pct < 80 ? COLORS.stretch : '#fff',
+                        color: pct === null ? COLORS.muted2 : k === 'sure' && pct < 80 ? COLORS.stretch : '#121212',
                       }}>{pct === null ? '—' : `${pct}%`}</Mono>
                       <span style={{ fontSize: 12, color: COLORS.muted2 }}>{CONF_LABELS[k]}</span>
                       <span style={{ display: 'block', fontSize: 10.5, color: COLORS.muted2, fontFamily: 'var(--mono)' }}>{c.n} taps</span>
@@ -243,19 +243,19 @@ export default function StatsPage() {
 
           {/* skill zones */}
           <Card className="apti-in" style={{ marginBottom: 18, animationDelay: '0.24s' }}>
-            <p className="mono-label" style={{ marginBottom: 14 }}>Skill zones · speed × accuracy</p>
+            <p className="mono-label" style={{ marginBottom: 14 }}>Speed and accuracy by topic</p>
             {stats.skills.filter((s) => s.attempts >= 3).map((s) => {
               const z = ZONE_META[s.zone]
               return (
                 <div key={s.slug} style={{ padding: '13px 0', borderTop: `1px solid ${COLORS.hair}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                     <span style={{ fontSize: 14.5, fontWeight: 600 }}>{s.name}</span>
-                    <Chip color={z.color} bg="rgba(255,255,255,0.04)">{z.label}</Chip>
+                    <Chip color={z.color} bg="#F4EFE4">{z.label}</Chip>
                   </div>
                   <div style={{ display: 'flex', gap: 14, fontSize: 12.5, color: COLORS.muted2, marginBottom: 4 }}>
                     <span>{DOMAIN_LABELS[s.domain]}</span>
                     <Mono>{s.accuracy}% acc</Mono>
-                    <Mono>{s.medianSec}s vs {s.benchSec}s par</Mono>
+                    <Mono>{s.medianSec}s vs {s.benchSec}s target</Mono>
                     {s.rating !== null && <Mono>{s.rating}</Mono>}
                   </div>
                   <p style={{ fontSize: 12.5, color: COLORS.muted, lineHeight: 1.5 }}>{z.advice}</p>

@@ -74,7 +74,7 @@ export default function StartPage() {
         if (step !== 'quiz') setStep('quiz')
       }
     } catch {
-      setError('Something hiccuped — tap to retry.')
+      setError('Something hiccuped, tap to retry.')
     } finally {
       setBusy(false)
     }
@@ -98,7 +98,7 @@ export default function StartPage() {
         ...(isLast ? { context: { degree, lane, timelineMonths } } : {}),
       }),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    if (!res) { setError('Something hiccuped — tap to retry.'); return }
+    if (!res) { setError('Something hiccuped, tap to retry.'); return }
 
     setFlash(res.lastCorrect ? 'correct' : 'wrong')
     setTimeout(() => {
@@ -119,8 +119,8 @@ export default function StartPage() {
 
   const chipBtn = (active: boolean): React.CSSProperties => ({
     padding: '16px 18px', fontSize: 16, fontFamily: 'inherit', textAlign: 'left',
-    background: active ? 'rgba(79,124,255,0.12)' : 'rgba(255,255,255,0.03)',
-    color: '#fff', borderRadius: 14, cursor: 'pointer',
+    background: active ? 'rgba(43,80,232,0.12)' : '#FFFFFF',
+    color: '#121212', borderRadius: 14, cursor: 'pointer',
     border: active ? `1px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
   })
 
@@ -132,19 +132,19 @@ export default function StartPage() {
       {step === 'welcome' && (
         <div className="apti-in" style={{ paddingTop: 40, textAlign: 'center' }}>
           <p className="mono-label" style={{ marginBottom: 14 }}>Beyond Campus · Apti</p>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 42, letterSpacing: -1.2, lineHeight: 1.12, marginBottom: 14 }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 42, letterSpacing: -1.2, lineHeight: 1.12, marginBottom: 14 }}>
             Let&rsquo;s find <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>your level.</em>
           </h1>
           <p style={{ color: COLORS.muted, fontSize: 15.5, lineHeight: 1.6, marginBottom: 36, maxWidth: 400, marginLeft: 'auto', marginRight: 'auto' }}>
-            Three quick taps, then eight questions that adapt to you.
-            Ninety seconds from now you&rsquo;ll have a rating — and a plan.
+            Answer 3 quick questions about you, then 8 practice questions.
+            In about two minutes you&rsquo;ll know your level and where to start.
           </p>
           <PrimaryBtn onClick={() => setStep('degree')}>Start →</PrimaryBtn>
           <button
             onClick={() => { sessionStorage.setItem('apti_skip_onboarding', '1'); router.push('/practice') }}
             style={{ background: 'none', border: 'none', color: COLORS.muted2, fontSize: 13.5, fontFamily: 'inherit', cursor: 'pointer', marginTop: 18 }}
           >
-            Skip — take me straight to practice
+            Skip this, take me straight to practice
           </button>
         </div>
       )}
@@ -155,7 +155,7 @@ export default function StartPage() {
           <p className="mono-label" style={{ marginBottom: 10 }}>
             {step === 'degree' ? '1 of 3' : step === 'timeline' ? '2 of 3' : '3 of 3'}
           </p>
-          <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 30, letterSpacing: -0.8, marginBottom: 22 }}>
+          <h2 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 30, letterSpacing: -0.8, marginBottom: 22 }}>
             {step === 'degree' && 'What are you studying?'}
             {step === 'timeline' && 'When’s your first test?'}
             {step === 'lane' && 'What are you aiming for?'}
@@ -187,7 +187,7 @@ export default function StartPage() {
       {step === 'quiz' && diag?.question && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 26 }}>
-            <div style={{ flex: 1, height: 6, background: 'rgba(255,255,255,0.07)', borderRadius: 100, overflow: 'hidden' }}>
+            <div style={{ flex: 1, height: 6, background: '#E6E0D3', borderRadius: 100, overflow: 'hidden' }}>
               <div style={{
                 height: '100%', width: `${(diag.index / diag.total) * 100}%`, background: GRAD,
                 borderRadius: 100, transition: 'width 0.5s cubic-bezier(0.2,0.6,0.2,1)',
@@ -219,8 +219,8 @@ export default function StartPage() {
                     onClick={() => answerCurrent(o.key)}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left',
-                      padding: '15px 16px', fontSize: 16.5, fontFamily: 'inherit', color: '#fff',
-                      background: isPick ? 'rgba(79,124,255,0.12)' : 'rgba(255,255,255,0.03)',
+                      padding: '15px 16px', fontSize: 16.5, fontFamily: 'inherit', color: '#121212',
+                      background: isPick ? 'rgba(43,80,232,0.12)' : '#FFFFFF',
                       border: isPick ? `1px solid ${COLORS.blue}` : `1px solid ${COLORS.hair}`,
                       borderRadius: 14, cursor: selected ? 'default' : 'pointer',
                       ...flashStyle,
@@ -230,7 +230,7 @@ export default function StartPage() {
                       width: 30, height: 30, minWidth: 30, borderRadius: 9,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                       fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 600,
-                      background: 'rgba(255,255,255,0.07)', color: COLORS.muted,
+                      background: '#E6E0D3', color: COLORS.muted,
                     }}>{o.key}</span>
                     {o.text}
                   </button>
@@ -238,7 +238,7 @@ export default function StartPage() {
               })}
             </div>
             <p style={{ textAlign: 'center', fontSize: 12.5, color: COLORS.muted2, marginTop: 20 }}>
-              No penalty here — this just finds where to start you.
+              No penalty here, this just finds where to start you.
             </p>
             {error && (
               <button onClick={() => callDiagnostic()} style={{ ...chipBtn(false), marginTop: 12, width: '100%', color: COLORS.wrong, textAlign: 'center' }}>
@@ -253,7 +253,7 @@ export default function StartPage() {
       {step === 'reveal' && result && (
         <div style={{ paddingTop: 32, textAlign: 'center' }}>
           <div className="apti-pop">
-            <p className="mono-label" style={{ marginBottom: 18 }}>Your starting Apti Rating</p>
+            <p className="mono-label" style={{ marginBottom: 18 }}>Your starting level</p>
             <div style={{
               fontFamily: 'var(--mono)', fontSize: 76, fontWeight: 600, letterSpacing: -2,
               background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
@@ -278,9 +278,8 @@ export default function StartPage() {
               ))}
             </Card>
             <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.65, margin: '22px 0 28px' }}>
-              This number moves every single day you practice — up when you
-              stretch, down when you coast. Most students never even know
-              theirs. You now do.
+              Everyone starts near 1200. Right answers move this number up, misses move it down.
+              Your daily questions will match this level and get harder as you improve.
             </p>
             <PrimaryBtn onClick={() => router.push('/practice')}>Start Day 1 →</PrimaryBtn>
           </div>

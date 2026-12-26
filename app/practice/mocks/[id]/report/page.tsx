@@ -90,9 +90,9 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
         <AccuracyRing correct={report.score} total={report.maxScore} />
         <p style={{ color: COLORS.muted, fontSize: 14.5, marginTop: 16, lineHeight: 1.6 }}>
           {pct >= 0.8 ? 'Strong. You walked a real test and owned the clock.'
-            : pct >= 0.6 ? 'Solid base — the fix plan below is worth exactly 20 minutes.'
-            : 'This is data, not judgment. Most people never even sit a mock — you just did.'}
-          {report.overtime && ' (Submitted past the deadline — pace is part of the plan below.)'}
+            : pct >= 0.6 ? 'Solid base, the fix plan below is worth exactly 20 minutes.'
+            : 'This is data, not judgment. Most people never even sit a mock, you just did.'}
+          {report.overtime && ' (Submitted past the deadline, pace is part of the plan below.)'}
         </p>
       </div>
 
@@ -127,26 +127,26 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
             </div>
           ))}
           <p style={{ fontSize: 12.5, color: COLORS.blueSoft, marginTop: 10, lineHeight: 1.55 }}>
-            The 90-second rule exists because of questions like these — marked and skipped, they cost nothing.
+            The 90-second rule exists because of questions like these, marked and skipped, they cost nothing.
           </p>
         </Card>
       )}
 
       {/* the 20-minute fix plan */}
-      <Card className="apti-in" style={{ marginBottom: 14, animationDelay: '0.16s', border: '1px solid rgba(79,124,255,0.35)' }}>
+      <Card className="apti-in" style={{ marginBottom: 14, animationDelay: '0.16s', border: '1px solid rgba(43,80,232,0.35)' }}>
         <p className="mono-label" style={{ color: COLORS.blueSoft, marginBottom: 12 }}>Your 20-minute fix plan</p>
         <div style={{ display: 'grid', gap: 10 }}>
           {report.weakSkills.map((s) => (
             <button key={s.id} onClick={() => drill(s.id)} disabled={busy} className="apti-option" style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left',
               padding: '14px 16px', borderRadius: 12, fontFamily: 'inherit', fontSize: 14.5,
-              background: 'rgba(79,124,255,0.07)', border: '1px solid rgba(79,124,255,0.3)',
-              color: '#fff', cursor: 'pointer',
+              background: 'rgba(43,80,232,0.07)', border: '1px solid rgba(43,80,232,0.3)',
+              color: '#121212', cursor: 'pointer',
             }}>
               <span>
                 <strong>◎ Drill {s.name}</strong>
                 <span style={{ display: 'block', fontSize: 12, color: COLORS.muted, marginTop: 2 }}>
-                  {s.correct}/{s.total} in this test — 8 questions, ~8 min
+                  {s.correct}/{s.total} in this test, 8 questions, ~8 min
                 </span>
               </span>
               <span style={{ color: COLORS.blueSoft }}>→</span>
@@ -155,15 +155,15 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
           {report.redemptionsQueued > 0 && (
             <div style={{
               padding: '14px 16px', borderRadius: 12, fontSize: 14,
-              background: 'rgba(251,191,36,0.07)', border: '1px solid rgba(251,191,36,0.3)',
+              background: 'rgba(217,119,6,0.07)', border: '1px solid rgba(217,119,6,0.3)',
             }}>
               ↺ <strong>{report.redemptionsQueued} miss{report.redemptionsQueued === 1 ? '' : 'es'}</strong> joined
-              your redemption queue — they return in tomorrow&rsquo;s set.
+              your retry list. They come back in tomorrow&rsquo;s set.
             </div>
           )}
           {report.weakSkills.length === 0 && report.redemptionsQueued === 0 && (
             <p style={{ fontSize: 14, color: COLORS.muted }}>
-              Nothing broke. Raise the rung — take a section test next.
+              No weak spots this time. Try a section test next.
             </p>
           )}
         </div>
@@ -172,14 +172,14 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
       <div className="apti-in" style={{ animationDelay: '0.24s' }}>
         <Link href={`/practice/review/${id}?type=mock`} style={{
           display: 'block', textAlign: 'center', padding: '14px', borderRadius: 100,
-          background: 'rgba(79,124,255,0.08)', border: '1px solid rgba(79,124,255,0.35)',
+          background: 'rgba(43,80,232,0.08)', border: '1px solid rgba(43,80,232,0.35)',
           fontSize: 14.5, fontWeight: 600, marginBottom: 10,
         }}>
           Review every question →
         </Link>
         <Link href="/practice/companies" style={{
           display: 'block', textAlign: 'center', padding: '14px', borderRadius: 100,
-          background: 'rgba(255,255,255,0.05)', border: `1px solid ${COLORS.hair}`,
+          background: '#F4EFE4', border: `1px solid ${COLORS.hair}`,
           fontSize: 14.5, fontWeight: 600, marginBottom: 10,
         }}>
           See what this did to your company readiness →
@@ -191,7 +191,7 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
         {kind && kind !== 'checkpoint' && !ctaDismissed ? (
           <div style={{
             position: 'relative', marginTop: 18, padding: '16px 40px 16px 18px', borderRadius: 14,
-            background: 'rgba(79,124,255,0.06)', border: '1px solid rgba(79,124,255,0.25)',
+            background: 'rgba(43,80,232,0.06)', border: '1px solid rgba(43,80,232,0.25)',
           }}>
             <button
               aria-label="Dismiss"
@@ -202,7 +202,7 @@ export default function MockReportPage({ params }: { params: Promise<{ id: strin
               }}
             >✕</button>
             <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.6, margin: 0 }}>
-              Want a human to walk this report with you? The <strong style={{ color: '#fff' }}>₹549 strategy call</strong> is
+              Want a human to walk this report with you? The <strong style={{ color: '#121212' }}>₹549 strategy call</strong> is
               credited toward any cohort within 30 days.{' '}
               <Link
                 href="/book?utm_source=apti&utm_content=postmock"
