@@ -2,7 +2,7 @@ export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
-import { loadCurriculum } from '@/lib/apti'
+import { loadCurriculum, loadQuestionMeta } from '@/lib/apti'
 import { median } from '@/lib/apti-engine'
 
 // Student analytics aggregates (docs/aptitude/06). Server-side because
@@ -14,13 +14,13 @@ export async function GET() {
 
   const svc = serviceClient()
   const monthAgo = new Date(Date.now() - 28 * 86_400_000).toISOString()
-  const [curriculum, { data: attempts }, { data: qRows }, { data: states },
+  const [curriculum, { data: attempts }, qRows, { data: states },
     { data: monthSets }, { data: profile }, { data: nudgeShown }] = await Promise.all([
     loadCurriculum(),
     svc.from('apti_attempts')
       .select('question_id, correct, time_ms, confidence, error_type, context, created_at')
       .eq('user_id', user.id).order('created_at', { ascending: true }).limit(2000),
-    svc.from('apti_questions').select('id, skill_id, time_benchmark_sec'),
+    loadQuestionMeta(),
     svc.from('apti_skill_state').select('skill_id, rating, mastery').eq('user_id', user.id),
     svc.from('apti_daily_sets')
       .select('ratings_at_start, created_at')
@@ -35,8 +35,8 @@ export async function GET() {
       .gte('created_at', monthAgo).limit(1),
   ])
 
-  const skillOfQuestion = new Map((qRows ?? []).map((q) => [q.id, q.skill_id]))
-  const benchOfQuestion = new Map((qRows ?? []).map((q) => [q.id, q.time_benchmark_sec]))
+  const skillOfQuestion = new Map(qRows.map((q) => [q.id, q.skill_id]))
+  const benchOfQuestion = new Map(qRows.map((q) => [q.id, q.time_benchmark_sec]))
   const stateBySkill = new Map((states ?? []).map((s) => [s.skill_id, s]))
 
   // ---- per-skill aggregates ----

@@ -2,7 +2,9 @@ export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
-import { ensureAptiProfile, loadCurriculum, clientSafeQuestion, type QuestionRow } from '@/lib/apti'
+import {
+  ensureAptiProfile, loadCurriculum, loadBank, loadSetQuestions, clientSafeQuestion, type QuestionRow,
+} from '@/lib/apti'
 
 // Adaptive placement diagnostic (docs/aptitude/05 §2): an 8-question
 // difficulty ladder alternating quant/logical. Stateless — the client sends
@@ -36,13 +38,13 @@ export async function POST(request: Request) {
   const answers = (body.answers ?? []).slice(0, TOTAL)
 
   const svc = serviceClient()
-  const [profile, curriculum, { data: bankRows }] = await Promise.all([
+  const [profile, curriculum, bank, answered] = await Promise.all([
     ensureAptiProfile(user.id, user.email!),
     loadCurriculum(),
-    svc.from('apti_questions').select('*').eq('status', 'approved'),
+    loadBank(),
+    loadSetQuestions(answers.map((a) => String(a.questionId))),
   ])
-  const bank = (bankRows ?? []) as QuestionRow[]
-  const byId = new Map(bank.map((q) => [q.id, q]))
+  const byId = new Map(answered.map((q) => [q.id, q]))
 
   // ---- replay the ladder over the submitted history ----
   let est = START_EST
@@ -73,7 +75,8 @@ export async function POST(request: Request) {
     if (pool.length === 0) pool = bank.filter((q) => !used.has(q.id))
     if (pool.length === 0) return NextResponse.json({ error: 'Bank exhausted' }, { status: 500 })
     pool.sort((a, b) => Math.abs(a.rating - est) - Math.abs(b.rating - est) || a.id.localeCompare(b.id))
-    const next = pool[0]
+    const [next] = await loadSetQuestions([pool[0].id])
+    if (!next) return NextResponse.json({ error: 'Bank exhausted' }, { status: 500 })
     return NextResponse.json({
       done: false,
       index: answers.length,

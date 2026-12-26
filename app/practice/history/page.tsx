@@ -77,7 +77,7 @@ export default function HistoryPage() {
   }, [sessions])
 
   return (
-    <main style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px' }}>
+    <main style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 120px' }}>
       <AptiStyles />
 
       <header className="apti-in" style={{ marginBottom: 24 }}>
@@ -137,7 +137,7 @@ export default function HistoryPage() {
               <p className="mono-label" style={{ marginBottom: 10 }}>{day}</p>
               {list.map((s) => {
                 const meta = KIND_META[s.kind] ?? KIND_META.daily
-                const title = s.scope === 'mock' ? s.name ?? 'Mock' : meta.label
+                const title = s.name ?? (s.scope === 'mock' ? 'Mock' : meta.label)
                 const acc = s.attempted > 0 ? s.correct / s.attempted : 0
                 return (
                   <Link
@@ -185,7 +185,7 @@ export default function HistoryPage() {
         </>
       )}
 
-      <AptiNav active="none" />
+      <AptiNav active="history" />
     </main>
   )
 }

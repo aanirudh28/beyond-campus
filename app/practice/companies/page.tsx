@@ -97,7 +97,7 @@ export default function CompaniesPage() {
     : readiness
 
   return (
-    <main style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px' }}>
+    <main style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 120px' }}>
       <AptiStyles />
 
       <header className="apti-in" style={{ marginBottom: 26 }}>

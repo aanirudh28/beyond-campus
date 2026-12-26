@@ -1,0 +1,42 @@
+// Builds content/apti/pack-1.json: node scripts/apti-pack/build.mjs
+import { createHash } from 'node:crypto'; import { writeFileSync } from 'node:fs'
+import { rng } from './kit.mjs'; import quant from './quant.mjs'; import logical from './logical.mjs'; import sets from './di.mjs'; import V, { PASSAGES } from './verbal.mjs'; import { verify } from './verify.mjs'
+const TOPICS = [['quant', 'number-system', 'Number System', 8, 'Factors, multiples, remainders and last digits.'], ['quant', 'ages-equations', 'Ages & Simple Equations', 9, 'Turn a short story into one equation.'], ['quant', 'counting-probability', 'Counting & Probability', 10, 'Count the ways, then find the chance.'], ['logical', 'direction-sense', 'Direction Sense', 6, 'Turns, routes and shortest distances.'], ['logical', 'ranking-order', 'Ranking & Order', 7, 'Queues, rows and who came where.'], ['logical', 'clocks-calendars', 'Clocks & Calendars', 8, 'Angles between hands and days of the week.'], ['logical', 'venn-diagrams', 'Venn Diagrams', 9, 'Who is in both groups, one group or neither.'], ['logical', 'data-sufficiency', 'Data Sufficiency', 10, 'Decide if you have enough information. No long sums.'], ['verbal', 'para-jumbles', 'Para Jumbles', 5, 'Put mixed-up sentences back in order.'], ['verbal', 'critical-reasoning', 'Critical Reasoning', 6, 'Find the gap in an argument.'], ['di', 'caselets', 'Caselets', 4, 'Short business stories with numbers inside.']]
+const SKILLS = [['number-system', 'hcf-lcm', 'HCF & LCM', 1, 1130, 45, []], ['number-system', 'remainders-digits', 'Remainders & last digits', 2, 1180, 40, []], ['ages-equations', 'age-problems', 'Age problems', 1, 1190, 55, ['combining-ratios']], ['ages-equations', 'linear-equations', 'Two unknowns', 2, 1130, 50, []], ['counting-probability', 'counting', 'Ways to choose & arrange', 1, 1220, 45, []], ['counting-probability', 'probability', 'Probability', 2, 1220, 45, ['counting']], ['direction-sense', 'final-direction', 'Turns & directions', 1, 1100, 45, []], ['direction-sense', 'shortest-distance', 'Shortest distance', 2, 1200, 55, ['final-direction']], ['ranking-order', 'rank-from-ends', 'Rank from both ends', 1, 1110, 45, []], ['ranking-order', 'order-comparison', 'Comparing people', 2, 1170, 60, []], ['clocks-calendars', 'clock-angles', 'Clock angles', 1, 1240, 50, []], ['clocks-calendars', 'calendar-days', 'Days & dates', 2, 1160, 50, []], ['venn-diagrams', 'venn-counts', 'Two-group counts', 1, 1180, 50, []], ['data-sufficiency', 'ds-find-value', 'Can you find the value?', 1, 1270, 75, []], ['data-sufficiency', 'ds-yes-no', 'Can you answer yes or no?', 2, 1360, 85, ['ds-find-value']], ['para-jumbles', 'sentence-order', 'Order the sentences', 1, 1180, 70, ['connectors']], ['critical-reasoning', 'cr-assumption', 'Find the assumption', 1, 1190, 75, []], ['critical-reasoning', 'cr-strengthen-weaken', 'Strengthen or weaken', 2, 1200, 75, ['cr-assumption']], ['critical-reasoning', 'cr-conclusion', 'What must be true?', 3, 1190, 70, []], ['caselets', 'caselet-numbers', 'Numbers in a story', 1, 1140, 65, ['percentage-change']]]
+const OLD = 'fraction-percent-conversion percentage-change successive-change combining-ratios partnership series-next-term series-wrong-term basic-averages weighted-average alligation cp-sp-basics markup-discount false-weights simple-interest compound-interest si-ci-difference speed-basics relative-speed-trains boats-streams work-rates combined-work pipes-cisterns letter-shift substitution-coding relation-chains coded-relations linear-arrangement circular-arrangement two-statement contribution-margin breakeven growth-cagr profit-bridge subject-verb-agreement verb-tenses everyday-english-slips parallelism-modifiers word-meaning-in-context confusable-words connectors double-blanks rc-main-idea rc-detail rc-inference table-reading table-comparison bar-graph-reading line-graph-trends pie-share-to-value pie-multi-step'.split(' ')
+const known = new Set([...OLD, ...SKILLS.map((s) => s[1])]), errs = [], seen = new Set(), out = [], pos = [0, 0, 0, 0], hid = (s) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 17)
+let n = 0
+function add(k, x, extra = {}, id) {
+  const E = (m) => errs.push(`${id || k}: ${m} :: ${x.q.slice(0, 90)}`), key = (extra.group || '') + k + '|' + x.q
+  if (seen.has(key)) return E('duplicate'); seen.add(key)
+  if (!known.has(k)) E('unknown skill')
+  if (x.w.length !== 3 || new Set(x.w.map((w) => w[0])).size !== 3) E('traps')
+  if (new Set([x.a, ...x.w.map((w) => w[1])]).size !== 4) E('same options')
+  if (/[—–]|undefined|NaN|Infinity|null|\[object/.test(JSON.stringify([x, extra]))) E('dash or junk')
+  if ((x.sol.match(/\*\*/g) || []).length % 2 || !x.sol.includes('**')) E('bold')
+  if (!x.h || !x.sc) E('hint or shortcut')
+  const at = (n * 7 + (n >> 2) + (n >> 5)) % 4; n++; pos[at]++
+  const o = x.w.map((w) => ({ text: w[1], trap: w[0] })); o.splice(at, 0, { text: x.a, trap: null })
+  out.push({ skill: k, rating: x.r, sec: x.s, hash: 'p1-' + createHash('sha256').update(key).digest('hex').slice(0, 14), payload: { stem_md: x.q, ...extra, options: o.map((v, i) => ({ key: 'ABCD'[i], ...v })), answer: { keys: ['ABCD'[at]] }, solution_md: x.sol, shortcut_md: x.sc, trap_explanations: Object.fromEntries(x.w.map((w) => [w[0], w[2]])), hints: [x.h] } })
+}
+let checked = 0
+for (const [k, id, rt, s, want, fn] of [...quant, ...logical]) {
+  const r = rng(hid(id)), mine = new Set(), bal = {}; let got = 0
+  const all = fn.toString().includes('bal:') || /syl|ds\(/.test(fn.toString()) || ['sy1', 'sy2', 'ds1', 'ds2'].includes(id), cap = Math.ceil(want / (id.startsWith('sy') ? 4 : 5)) + 1
+  for (let i = 0; i < 9000 && got < want; i++) { const x = fn(r); if (!x || !x.o) continue; const u = x.key || x.q; if (mine.has(u)) continue; if (all) { if ((bal[x.bal] || 0) >= cap) continue; bal[x.bal] = (bal[x.bal] || 0) + 1 } mine.add(u); const spread = Math.round((r.f() - 0.5) * 60); const c = verify(id, x.q, x.o.a); if (c === false) errs.push(`${id}: independent check disagrees :: ${x.q} = ${x.o.a}`); if (c === true) checked++; add(k, { ...x, a: x.o.a, w: x.o.w, r: rt + spread, s }, {}, id); got++ }
+  if (got < want) errs.push(`${id}: only ${got}/${want}`)
+}
+const code = out.length
+sets(rng(11)).forEach((z, i) => { const id = `d${String(i + 1).padStart(2, '0')}`; z.qs.forEach((x) => add(x.k, { ...x, a: x.o.a, w: x.o.w }, { group: `p1-${id}`, group_title: z.title, ...(z.figure ? { figure: z.figure } : { passage: z.passage }) }, id)) })
+const di = out.length - code
+for (const [k, r, s, q, a, w, sol, sc, h] of V) add(k, { r, s, q, a, w, sol, sc, h })
+PASSAGES.forEach(([t, p, qs], i) => qs.forEach((x) => add(x.k, x, { group: `p1-r${i + 1}`, group_title: t, passage: p })))
+if (new Set(out.map((x) => x.hash)).size !== out.length) errs.push('hash clash')
+const longest = out.slice(code + di).filter((x) => { const a = x.payload.options.find((o) => !o.trap).text.length; return x.payload.options.every((o) => !o.trap || o.text.length < a) }).length
+console.log({ total: out.length, quantLogicalBusiness: code, independentlyChecked: checked, dataSets: di, verbal: out.length - code - di, verbalAnswerIsLongest: longest, positions: pos, kb: Math.round(JSON.stringify(out).length / 1024) })
+if (errs.length) { console.log(errs.length, 'ERRORS\n' + errs.slice(0, 30).join('\n')); process.exit(1) }
+// New topics get a few public pages each, one per kind of question.
+const NEW = new Set(SKILLS.map((s) => s[1])), pub = {}
+for (const x of out) { if (!NEW.has(x.skill)) continue; const t = SKILLS.find((s) => s[1] === x.skill)[0]; if ((pub[t] = pub[t] || []).some((s) => s === x.skill + x.rating) || pub[t].length >= 5 || pub[t].filter((s) => s.startsWith(x.skill)).length >= 3) continue; pub[t].push(x.skill + x.rating); x.seo = `${x.payload.stem_md.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().split(/\s+/).slice(0, 9).join('-').slice(0, 70).replace(/-+$/, '')}-${x.hash.slice(3, 8)}` }
+console.log('public pages', out.filter((x) => x.seo).length, Object.fromEntries(Object.entries(pub).map(([k, v]) => [k, v.length])))
+writeFileSync('content/apti/pack-1.json', JSON.stringify({ topics: TOPICS.map(([domain, slug, name, ord, line]) => ({ domain, slug, name, ord, meta: { one_liner: line } })), skills: SKILLS.map(([topic, slug, name, ord, benchmark_rating, benchmark_seconds, prereq_skill_slugs]) => ({ topic, slug, name, ord, benchmark_rating, benchmark_seconds, prereq_skill_slugs })), questions: out }))

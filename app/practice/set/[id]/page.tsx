@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import SetPlayer, { type ClientQuestion, type SetSummary } from '@/app/components/apti/SetPlayer'
+import SetPlayer, { type ClientQuestion, type SetSummary, type TestInfo } from '@/app/components/apti/SetPlayer'
 import { COLORS } from '@/app/components/apti/ui'
 
 interface SetResponse {
@@ -14,7 +14,10 @@ interface SetResponse {
     completedAt: string | null
     summary: SetSummary | null
     reviewCount: number
+    test: TestInfo | null
   }
+  saved: string[]
+  answered: Record<string, boolean>
   questions: ClientQuestion[]
 }
 
@@ -62,6 +65,9 @@ export default function SetPage({ params }: { params: Promise<{ id: string }> })
         questions={data.questions}
         startCursor={data.set.cursor}
         reviewCount={data.set.reviewCount}
+        test={data.set.test}
+        initialSaved={data.saved}
+        answered={data.answered}
         initialSummary={data.set.completedAt ? data.set.summary : null}
       />
     </main>

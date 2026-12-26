@@ -55,7 +55,7 @@ export async function GET() {
       id: s.id,
       scope: 'set',
       kind: s.kind,
-      name: null,
+      name: s.summary?.test ? `${s.summary.test.title}${s.summary.test.level ? `, level ${s.summary.test.level}` : ''}` : null,
       date: s.created_at,
       total: (s.question_ids as string[]).length,
       attempted: s.cursor,

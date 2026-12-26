@@ -2,548 +2,200 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-import { GRAD, COLORS, Mono, AptiStyles, DOMAIN_LABELS } from '@/app/components/apti/ui'
+import Link from 'next/link'
+import { COLORS, AptiStyles } from '@/app/components/apti/ui'
 import AptiNav from '@/app/components/apti/Nav'
+import {
+  startSession, DOMAIN_ORDER, DOMAIN_NAMES, type Overview, type StartRequest, type TopicOverview,
+} from '@/app/components/apti/practice'
+import { LEVEL_NAMES, PASS_MARK, TEST_SIZE } from '@/lib/apti-levels'
 
-interface Topic { id: string; domain: string; slug: string; name: string; ord: number; meta: { one_liner?: string } }
-interface Skill { id: string; topic_id: string; slug: string; name: string; ord: number; benchmark_rating: number; prereq_skill_slugs: string[] }
-interface SkillState { skill_id: string; rating: number; attempts: number; correct: number; mastery: string; last_practiced: string | null }
-
-const DOMAIN_ORDER = ['quant', 'logical', 'verbal', 'di', 'business']
-
-// A prerequisite counts as met once it reaches familiar. Below that (learning,
-// rusty, unseen) it leaves the dependent skill on shaky ground.
-const READY_MASTERY = ['familiar', 'proficient', 'mastered']
-const EARNED = ['proficient', 'mastered']
-
-// The honest-progress ladder (docs/aptitude/05 §5). Rusty sits apart — a decayed
-// proficient, shown amber, never a rung you climb toward.
-const LADDER = ['unseen', 'learning', 'familiar', 'proficient', 'mastered'] as const
-
-// Each domain carries its own accent so the sections read as distinct places,
-// not one endless list. State colours (below) stay universal so mastery reads
-// consistently everywhere.
-const DOMAIN_ACCENT: Record<string, string> = {
-  quant: '#2B50E8', logical: '#6A4BE0', verbal: '#0F7A55', di: '#0E7490', business: '#B7791F',
-}
-
-const MASTERY_META: Record<string, { label: string; color: string; bg: string; border: string; dot: string; fill: string }> = {
-  unseen:     { label: 'Unseen',     color: COLORS.muted2, bg: '#FFFFFF', border: COLORS.hair,              dot: '#D6CFBF', fill: '#D6CFBF' },
-  learning:   { label: 'Learning',   color: COLORS.blueSoft, bg: 'rgba(43,80,232,0.08)', border: 'rgba(43,80,232,0.35)', dot: '#2B50E8', fill: 'linear-gradient(90deg,#2B50E8,#2B50E8)' },
-  familiar:   { label: 'Familiar',   color: '#2B50E8', bg: 'rgba(106,75,224,0.10)', border: 'rgba(106,75,224,0.4)',        dot: '#6A4BE0', fill: 'linear-gradient(90deg,#6A4BE0,#2B50E8)' },
-  proficient: { label: 'Proficient', color: '#121212', bg: 'rgba(43,80,232,0.18)', border: COLORS.blue,                      dot: '#2B50E8', fill: GRAD },
-  mastered:   { label: 'Mastered',   color: '#B7791F', bg: 'rgba(202,138,4,0.08)', border: 'rgba(202,138,4,0.5)',        dot: '#B7791F', fill: 'linear-gradient(90deg,#B7791F,#B45309)' },
-  rusty:      { label: 'Rusty',      color: COLORS.stretch, bg: COLORS.stretchBg, border: 'rgba(217,119,6,0.4)',          dot: '#B45309', fill: 'linear-gradient(90deg,#B45309,#B45309)' },
-}
-
-// Honest preview of what the founder is authoring next (docs/aptitude/03 P0 order).
-const COMING_SOON: { domain: string; names: string[] }[] = [
-  { domain: 'verbal', names: ['Para Jumbles', 'Critical Reasoning'] },
-  { domain: 'di', names: ['Caselets', 'Data Sufficiency'] },
-]
-const comingFor = (domain: string) => COMING_SOON.find((c) => c.domain === domain)?.names ?? []
-
-function ladderFill(mastery: string): number {
-  const idx = mastery === 'rusty' ? 3 : Math.max(0, LADDER.indexOf(mastery as typeof LADDER[number]))
-  return ((idx + 1) / LADDER.length) * 100
-}
-
-// ---------- small visual primitives ----------
-
-function ProgressBar({ ratio, height = 4, color }: { ratio: number; height?: number; color?: string }) {
-  return (
-    <div style={{ height, background: '#E6E0D3', borderRadius: 100, overflow: 'hidden' }}>
-      <div style={{
-        height: '100%', width: `${Math.max(0, Math.min(1, ratio)) * 100}%`,
-        background: color ?? GRAD, borderRadius: 100,
-        transition: 'width 0.8s cubic-bezier(0.2,0.6,0.2,1)',
-      }} />
-    </div>
-  )
-}
-
-function MasteryDot({ mastery, size = 8 }: { mastery: string; size?: number }) {
-  const m = MASTERY_META[mastery] ?? MASTERY_META.unseen
-  const mastered = mastery === 'mastered'
-  return (
-    <span style={{
-      width: size, height: size, minWidth: size, borderRadius: '50%', background: m.dot,
-      boxShadow: mastered ? '0 0 0 2px rgba(202,138,4,0.25)' : mastery === 'proficient' ? '0 0 6px rgba(43,80,232,0.6)' : 'none',
-      display: 'inline-block',
-    }} />
-  )
-}
-
-// The ladder as a filled track with rung labels — for the expanded skill sheet.
-function MasteryLadder({ mastery }: { mastery: string }) {
-  const rusty = mastery === 'rusty'
-  const idx = rusty ? 3 : Math.max(0, LADDER.indexOf(mastery as typeof LADDER[number]))
-  return (
-    <div>
-      <div style={{ position: 'relative', height: 6, background: '#E6E0D3', borderRadius: 100 }}>
-        <div style={{
-          position: 'absolute', inset: 0, width: `${ladderFill(mastery)}%`, borderRadius: 100,
-          background: MASTERY_META[mastery].fill,
-          transition: 'width 0.8s cubic-bezier(0.2,0.6,0.2,1)',
-        }} />
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 7 }}>
-        {LADDER.map((step, i) => (
-          <span key={step} style={{
-            fontSize: 9.5, fontFamily: 'var(--mono)', letterSpacing: 0.5, textTransform: 'uppercase',
-            color: i === idx ? (rusty ? COLORS.stretch : i >= 4 ? '#B7791F' : COLORS.blueSoft) : i < idx ? COLORS.muted2 : '#D6CFBF',
-            fontWeight: i === idx ? 700 : 500,
-          }}>{step.slice(0, 4)}</span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export default function MapPage() {
-  const [topics, setTopics] = useState<Topic[]>([])
-  const [skills, setSkills] = useState<Skill[]>([])
-  const [states, setStates] = useState<Map<string, SkillState>>(new Map())
-  const [openSkill, setOpenSkill] = useState<string | null>(null)
-  const [activeDomain, setActiveDomain] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [sessionBusy, setSessionBusy] = useState(false)
-  const [sessionError, setSessionError] = useState<string | null>(null)
-  const supabase = createClient()
-  const router = useRouter()
-
-  const practiceSkill = async (skillId: string) => {
-    if (sessionBusy) return
-    setSessionBusy(true)
-    setSessionError(null)
-    try {
-      const res = await fetch('/api/apti/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'topic', skillId }),
-      })
-      const d = await res.json()
-      if (!res.ok) { setSessionError(d.error || 'Could not start the session'); return }
-      router.push(`/practice/set/${d.setId}`)
-    } catch {
-      setSessionError('Network hiccup, try again.')
-    } finally {
-      setSessionBusy(false)
-    }
+const CSS = `
+  .tp-wrap { max-width:1040px; margin:0 auto; padding:32px 20px 130px; }
+  .tp-tabs { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid #E6E0D3; margin-bottom:8px; scrollbar-width:none; }
+  .tp-tab { background:none; border:none; border-bottom:3px solid transparent; padding:12px 14px; font:inherit; font-size:15.5px; font-weight:600; color:#57534B !important; cursor:pointer; white-space:nowrap; }
+  .tp-tab[aria-selected=true] { color:#121212 !important; border-bottom-color:#2B50E8; }
+  .tp-row { border-bottom:1px solid #E6E0D3; }
+  .tp-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:center; padding:18px 0; }
+  .tp-name { background:none; border:none; padding:0; font:inherit; text-align:left; cursor:pointer; min-width:0; }
+  .tp-name strong { font-size:17px; }
+  .tp-name:hover strong { color:#2B50E8; }
+  .tp-meter { grid-column:1 / -1; display:flex; align-items:center; gap:12px; }
+  .tp-go { background:#2B50E8; color:#fff !important; border:none; border-radius:100px; padding:11px 20px; font:inherit; font-weight:700; font-size:15px; cursor:pointer; white-space:nowrap; min-height:44px; }
+  .tp-go:hover:not(:disabled) { background:#1D3AB5; }
+  .tp-go.quiet { background:#FFFFFF; color:#121212 !important; box-shadow:inset 0 0 0 1.5px #D6CFBF; }
+  .tp-go.quiet:hover:not(:disabled) { background:#F4EFE4; }
+  .tp-go:disabled { opacity:.55; cursor:default; }
+  .tp-levels { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .tp-level { text-align:left; font:inherit; background:#FFFFFF; border:1.5px solid #E6E0D3; border-radius:14px; padding:14px; cursor:pointer; }
+  .tp-level:hover:not(:disabled) { border-color:#2B50E8; }
+  .tp-skill { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:center; padding:11px 0; border-top:1px solid #EEE8DC; }
+  .tp-link { background:none; border:none; font:inherit; font-size:14.5px; font-weight:700; color:#2B50E8 !important; cursor:pointer; padding:8px 0; }
+  @media (min-width:760px) {
+    .tp-head { grid-template-columns:minmax(0,1fr) 220px 158px; }
+    .tp-meter { grid-column:auto; }
+    .tp-go { width:158px; order:1; }
+    .tp-levels { grid-template-columns:repeat(4, minmax(0,1fr)); }
   }
+`
+
+const MASTERY: Record<string, string> = {
+  unseen: 'Not started', learning: 'Learning', familiar: 'Getting there', proficient: 'Strong', mastered: 'Mastered', rusty: 'Needs a refresh',
+}
+
+function Meter({ topic }: { topic: TopicOverview }) {
+  const cleared = topic.levels.filter((l) => l.cleared).length
+  return (
+    <div className="tp-meter">
+      <span role="img" aria-label={`${cleared} of ${topic.levels.length} levels cleared`} style={{ display: 'flex', gap: 4, flex: 1, maxWidth: 130 }}>
+        {topic.levels.map((l, i) => (
+          <span key={i} style={{
+            flex: 1, height: 9, borderRadius: 3,
+            background: l.cleared ? COLORS.correct : topic.next === i + 1 && l.done > 0 ? '#9DB2F8' : '#E6E0D3',
+          }} />
+        ))}
+      </span>
+      <span style={{ fontSize: 14, color: COLORS.muted, whiteSpace: 'nowrap' }}>{cleared}/{topic.levels.length} levels</span>
+    </div>
+  )
+}
+
+export default function TopicsPage() {
+  const [data, setData] = useState<Overview | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<{ topic: string; text: string } | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     let cancelled = false
-    const load = async () => {
-      const [{ data: t }, { data: s }, { data: st }] = await Promise.all([
-        supabase.from('apti_topics').select('*').order('ord'),
-        supabase.from('apti_skills').select('*').order('ord'),
-        supabase.from('apti_skill_state').select('*'),
-      ])
-      if (cancelled) return
-      setTopics((t as Topic[]) ?? [])
-      setSkills((s as Skill[]) ?? [])
-      setStates(new Map(((st as SkillState[]) ?? []).map((row) => [row.skill_id, row])))
-      setLoading(false)
-    }
-    load()
+    fetch('/api/apti/topics')
+      .then((r) => {
+        if (r.status === 401) { router.push('/login?next=/practice/map'); return null }
+        if (!r.ok) throw new Error('load failed')
+        return r.json()
+      })
+      .then((d: Overview | null) => { if (d && !cancelled) setData(d) })
+      .catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const byDomain = useMemo(() => {
-    const sorted = [...topics].sort((a, b) =>
-      DOMAIN_ORDER.indexOf(a.domain) - DOMAIN_ORDER.indexOf(b.domain) || a.ord - b.ord)
-    const groups = new Map<string, Topic[]>()
-    for (const t of sorted) groups.set(t.domain, [...(groups.get(t.domain) ?? []), t])
-    return groups
-  }, [topics])
+  const domains = useMemo(() => DOMAIN_ORDER.filter((d) => data?.topics.some((t) => t.domain === d)), [data])
+  const domain = picked ?? domains[0]
+  const rows = (data?.topics ?? []).filter((t) => t.domain === domain).sort((a, b) => a.ord - b.ord)
 
-  const bySlug = useMemo(() => new Map(skills.map((s) => [s.slug, s])), [skills])
-  const masteryOf = (id: string) => states.get(id)?.mastery ?? 'unseen'
-  const prereqSkillsOf = (skill: Skill): Skill[] =>
-    (skill.prereq_skill_slugs ?? []).map((slug) => bySlug.get(slug)).filter((s): s is Skill => !!s)
-  const isReady = (skill: Skill) =>
-    prereqSkillsOf(skill).every((p) => READY_MASTERY.includes(masteryOf(p.id)))
-
-  const focusSkillId = useMemo(() => {
-    const ordered: Skill[] = []
-    for (const domain of DOMAIN_ORDER)
-      for (const t of byDomain.get(domain) ?? [])
-        for (const s of skills.filter((x) => x.topic_id === t.id).sort((a, b) => a.ord - b.ord))
-          ordered.push(s)
-    const open = ordered.filter((s) => !EARNED.includes(masteryOf(s.id)))
-    const ready = open.filter(isReady)
-    return (ready.length > 0 ? ready : open)[0]?.id ?? null
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [byDomain, skills, states, bySlug])
-
-  const focusSkill = skills.find((s) => s.id === focusSkillId) ?? null
-  const focusTopic = topics.find((t) => t.id === focusSkill?.topic_id) ?? null
-  const focusMetPrereqs = focusSkill ? prereqSkillsOf(focusSkill).filter((p) => READY_MASTERY.includes(masteryOf(p.id))) : []
-  const focusUnlocks = focusSkill ? skills.filter((s) => (s.prereq_skill_slugs ?? []).includes(focusSkill.slug)) : []
-
-  const earnedCount = skills.filter((s) => EARNED.includes(masteryOf(s.id))).length
-  const goldCount = skills.filter((s) => masteryOf(s.id) === 'mastered').length
-  const total = skills.length
-
-  const spectrum = [...LADDER, 'rusty'].map((k) => ({
-    key: k, ...MASTERY_META[k], n: skills.filter((s) => masteryOf(s.id) === k).length,
-  })).filter((x) => x.n > 0)
-
-  // tabs: every domain that has real topics or an authored coming-soon list
-  const domainTabs = DOMAIN_ORDER.filter((d) => byDomain.has(d) || comingFor(d).length > 0)
-  const focusDomain = focusTopic?.domain ?? null
-  const effectiveDomain = (activeDomain && domainTabs.includes(activeDomain) ? activeDomain : null)
-    ?? focusDomain ?? domainTabs[0] ?? null
-
-  const jumpToFocus = () => {
-    if (!focusSkill) return
-    setActiveDomain(focusDomain)
-    setOpenSkill(focusSkill.id)
+  const go = async (topic: string, req: StartRequest) => {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    const r = await startSession(req)
+    if ('setId' in r) { router.push(`/practice/set/${r.setId}`); return }
+    setError({ topic, text: r.error })
+    setBusy(false)
   }
 
-  const domainTopics = effectiveDomain ? byDomain.get(effectiveDomain) ?? [] : []
-  const domainSkills = skills.filter((s) => domainTopics.some((t) => t.id === s.topic_id))
-  const domainEarned = domainSkills.filter((s) => EARNED.includes(masteryOf(s.id))).length
-  const accent = effectiveDomain ? DOMAIN_ACCENT[effectiveDomain] ?? COLORS.blue : COLORS.blue
-
   return (
-    <main style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+    <main style={{ minHeight: '100vh' }}>
       <AptiStyles />
-
-      <div aria-hidden style={{
-        position: 'absolute', top: -200, left: '50%', transform: 'translateX(-50%)',
-        width: 680, height: 440, borderRadius: '50%', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse at center, rgba(43,80,232,0.14), rgba(106,75,224,0.05) 55%, transparent 75%)',
-        filter: 'blur(48px)', animation: 'aurora-drift 15s ease-in-out infinite alternate',
-      }} />
-
-      <div style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px', position: 'relative' }}>
-        <header className="apti-in" style={{ marginBottom: 22 }}>
-          <p className="mono-label" style={{ marginBottom: 10 }}>Mastery Map</p>
-          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 36, letterSpacing: -1.2, lineHeight: 1.1, marginBottom: 8 }}>
-            Know exactly <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>where you stand.</em>
-          </h1>
-          <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-            Every skill earns its colour. No locks, no gates, an honest picture that fills itself in as you practise.
+      <style>{CSS}</style>
+      <div className="tp-wrap">
+        <header style={{ marginBottom: 26 }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 'clamp(34px, 6vw, 46px)', lineHeight: 1.05, marginBottom: 10 }}>Topics</h1>
+          <p style={{ color: COLORS.muted, fontSize: 16.5, lineHeight: 1.55, maxWidth: 620 }}>
+            Each test has {TEST_SIZE} questions. Get {PASS_MARK} right to clear a level. Every level is open, so start where you like.
           </p>
         </header>
 
-        {/* ── hero: overall progress + the mastery spectrum (doubles as legend) ── */}
-        {!loading && total > 0 && (
-          <div className="apti-in" style={{
-            marginBottom: 22, padding: 22, borderRadius: 20,
-            background: 'linear-gradient(160deg, rgba(43,80,232,0.07), rgba(106,75,224,0.04))',
-            border: `1px solid ${COLORS.hair}`, animationDelay: '0.08s',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                  <Mono style={{ fontSize: 40, fontWeight: 700, lineHeight: 1 }}>{earnedCount}</Mono>
-                  <Mono style={{ fontSize: 18, color: COLORS.muted2 }}>/ {total}</Mono>
-                </div>
-                <span style={{ fontSize: 12.5, color: COLORS.muted }}>skills at proficient or better</span>
-              </div>
-              {goldCount > 0 && (
-                <div style={{ textAlign: 'right' }}>
-                  <Mono style={{ fontSize: 22, fontWeight: 700, color: '#B7791F', lineHeight: 1 }}>{goldCount}</Mono>
-                  <span style={{ display: 'block', fontSize: 11, color: 'rgba(202,138,4,0.7)', letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'var(--mono)', marginTop: 2 }}>mastered</span>
-                </div>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: 3, height: 12, borderRadius: 100, overflow: 'hidden', marginBottom: 12 }}>
-              {spectrum.map((seg) => (
-                <div key={seg.key} title={`${seg.label}: ${seg.n}`} style={{
-                  flexGrow: seg.n, minWidth: 6, background: seg.fill, opacity: seg.key === 'unseen' ? 0.55 : 1,
-                }} />
+        {data && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 24px', marginBottom: 22, fontSize: 15.5, fontWeight: 700 }}>
+            <Link href="/practice/sets" style={{ color: COLORS.blue, padding: '6px 0' }}>Data sets and passages ({data.sets.length}) →</Link>
+            <Link href="/practice/saved" style={{ color: COLORS.blue, padding: '6px 0' }}>Saved questions ({data.saved}) →</Link>
+          </div>
+        )}
+
+        {failed && <p style={{ color: COLORS.muted, padding: '40px 0' }}>We could not load your topics. Refresh the page to try again.</p>}
+        {!data && !failed && <p role="status" style={{ color: COLORS.muted, padding: '40px 0' }}>Loading topics…</p>}
+
+        {data && (
+          <>
+            <div className="tp-tabs" role="tablist" aria-label="Subjects">
+              {domains.map((d) => (
+                <button key={d} role="tab" aria-selected={d === domain} className="tp-tab" onClick={() => { setPicked(d); setOpen(null) }}>
+                  {DOMAIN_NAMES[d] ?? d}
+                </button>
               ))}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              {[...LADDER, 'rusty'].map((k) => {
-                const m = MASTERY_META[k]
-                const n = skills.filter((s) => masteryOf(s.id) === k).length
-                return (
-                  <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5 }}>
-                    <MasteryDot mastery={k} size={7} />
-                    <span style={{ color: n > 0 ? m.color : COLORS.muted2 }}>{m.label}</span>
-                    <Mono style={{ color: COLORS.muted2, fontSize: 11 }}>{n}</Mono>
-                  </span>
-                )
-              })}
-            </div>
-          </div>
-        )}
 
-        {/* ── recommended focus — what to do next, and why ── */}
-        {!loading && focusSkill && (
-          <button
-            onClick={jumpToFocus}
-            className="apti-in apti-option"
-            style={{
-              display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer',
-              marginBottom: 24, padding: '18px 20px', borderRadius: 18, fontFamily: 'inherit',
-              background: 'linear-gradient(135deg, rgba(43,80,232,0.14), rgba(106,75,224,0.08))',
-              border: '1px solid rgba(43,80,232,0.4)', animationDelay: '0.14s', color: '#121212',
-              boxShadow: '0 0 28px rgba(43,80,232,0.14)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <p className="mono-label" style={{ color: COLORS.blueSoft, margin: 0 }}>◎ Recommended focus</p>
-              <span style={{ fontSize: 12.5, color: COLORS.blueSoft, fontWeight: 600 }}>Open →</span>
-            </div>
-            <p style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>
-              {focusSkill.name}
-              {focusTopic && <span style={{ color: COLORS.muted2, fontWeight: 400, fontSize: 14 }}> · {focusTopic.name}</span>}
-            </p>
-            <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.6 }}>
-              {focusMetPrereqs.length > 0
-                ? `${focusMetPrereqs.map((p) => p.name).join(' and ')} ${focusMetPrereqs.length > 1 ? 'are' : 'is'} solid, so this is your next rung.`
-                : 'Foundational ground, most of what comes later leans on it.'}
-              {focusUnlocks.length > 0 && ` Clear it and ${focusUnlocks[0].name} opens up.`}
-            </p>
-          </button>
-        )}
-
-        {loading && (
-          <div style={{ textAlign: 'center', padding: '70px 0' }}>
-            <div style={{
-              width: 34, height: 34, margin: '0 auto 16px', borderRadius: '50%',
-              border: '3px solid rgba(43,80,232,0.2)', borderTopColor: COLORS.blue,
-              animation: 'spin 0.8s linear infinite',
-            }} />
-            <p style={{ color: COLORS.muted2, fontSize: 14 }}>Charting your map…</p>
-          </div>
-        )}
-
-        {/* ── domain tabs — one place at a time, not one endless list ── */}
-        {!loading && domainTabs.length > 0 && (
-          <div className="apti-in" style={{
-            display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 22,
-            animationDelay: '0.2s', scrollbarWidth: 'none',
-          }}>
-            {domainTabs.map((d) => {
-              const pool = skills.filter((s) => (byDomain.get(d) ?? []).some((t) => t.id === s.topic_id))
-              const e = pool.filter((s) => EARNED.includes(masteryOf(s.id))).length
-              const isActive = d === effectiveDomain
-              const acc = DOMAIN_ACCENT[d] ?? COLORS.blue
-              const soon = pool.length === 0
+            {rows.map((t) => {
+              const isOpen = open === t.id
               return (
-                <button
-                  key={d}
-                  onClick={() => { setActiveDomain(d); setOpenSkill(null) }}
-                  className="apti-option"
-                  style={{
-                    flex: '0 0 auto', minWidth: 118, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer',
-                    display: 'flex', flexDirection: 'column', gap: 8, padding: '11px 16px 12px', borderRadius: 14,
-                    background: isActive ? '#F4EFE4' : '#FFFFFF',
-                    border: isActive ? `1px solid ${acc}66` : `1px solid ${COLORS.hair}`,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: isActive ? '#121212' : COLORS.muted }}>
-                      {DOMAIN_LABELS[d] ?? d}
-                    </span>
-                    <Mono style={{ fontSize: 11, color: COLORS.muted2 }}>{soon ? 'soon' : `${e}/${pool.length}`}</Mono>
-                  </div>
-                  <div style={{ height: 3, borderRadius: 100, background: '#E6E0D3', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pool.length ? (e / pool.length) * 100 : 0}%`, background: acc, borderRadius: 100 }} />
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {/* ── active domain body ── */}
-        {!loading && effectiveDomain && (
-          <section className="apti-in" key={effectiveDomain} style={{ animationDelay: '0.24s' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-              <span style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 24, letterSpacing: -0.5 }}>{DOMAIN_LABELS[effectiveDomain] ?? effectiveDomain}</span>
-              {domainSkills.length > 0 && (
-                <Mono style={{ fontSize: 12.5, color: accent, fontWeight: 600 }}>{domainEarned} / {domainSkills.length} earned</Mono>
-              )}
-            </div>
-
-            {domainTopics.map((topic) => {
-              const topicSkills = skills.filter((s) => s.topic_id === topic.id).sort((a, b) => a.ord - b.ord)
-              const topicEarned = topicSkills.filter((s) => EARNED.includes(masteryOf(s.id))).length
-              const full = topicEarned === topicSkills.length && topicSkills.length > 0
-              return (
-                <div key={topic.id} style={{ marginBottom: 24 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: topic.meta?.one_liner ? 3 : 10 }}>
-                    <h2 style={{ fontSize: 16.5, fontWeight: 700 }}>{topic.name}</h2>
-                    <Mono style={{ fontSize: 11.5, color: full ? '#B7791F' : COLORS.muted2, whiteSpace: 'nowrap' }}>{topicEarned}/{topicSkills.length}</Mono>
-                  </div>
-                  {topic.meta?.one_liner && (
-                    <p style={{ fontSize: 12.5, color: COLORS.muted2, marginBottom: 11 }}>{topic.meta.one_liner}</p>
-                  )}
-                  <div style={{ marginBottom: 12 }}>
-                    <ProgressBar ratio={topicSkills.length ? topicEarned / topicSkills.length : 0} color={full ? 'linear-gradient(90deg,#B7791F,#B45309)' : accent} />
+                <section key={t.id} className="tp-row">
+                  <div className="tp-head">
+                    <button className="tp-name" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : t.id)}>
+                      <strong>{t.name}</strong>
+                      <span aria-hidden style={{ color: COLORS.muted2, marginLeft: 8 }}>{isOpen ? '▴' : '▾'}</span>
+                      <span style={{ display: 'block', fontSize: 14, color: COLORS.muted, marginTop: 3, lineHeight: 1.45 }}>
+                        {t.done > 0 ? `${t.done} of ${t.total} questions tried` : `${t.total} questions`}
+                        {t.mistakes > 0 && `, ${t.mistakes} to fix`}
+                      </span>
+                    </button>
+                    <button className={`tp-go${t.next === null ? ' quiet' : ''}`} disabled={busy}
+                      onClick={() => go(t.id, t.next === null ? { kind: 'revision', topicId: t.id } : { kind: 'level', topicId: t.id, level: t.next })}>
+                      {t.next === null ? 'Revise' : `Level ${t.next}`} →
+                    </button>
+                    <Meter topic={t} />
                   </div>
 
-                  {/* skill node grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                    {topicSkills.map((skill) => {
-                      const mastery = masteryOf(skill.id)
-                      const m = MASTERY_META[mastery]
-                      const isFocus = skill.id === focusSkillId
-                      const isOpen = openSkill === skill.id
-                      const mastered = mastery === 'mastered'
-                      return (
-                        <div key={skill.id} style={{ display: 'contents' }}>
-                          <button
-                            className="apti-option"
-                            onClick={() => setOpenSkill(isOpen ? null : skill.id)}
-                            style={{
-                              textAlign: 'left', fontFamily: 'inherit', color: '#121212', cursor: 'pointer',
-                              padding: '13px 14px 12px', borderRadius: 14,
-                              background: isOpen ? '#F4EFE4' : '#FFFFFF',
-                              border: isFocus ? '1px solid transparent' : `1px solid ${mastered ? 'rgba(202,138,4,0.4)' : COLORS.hair}`,
-                              backgroundImage: isFocus ? `linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(${GRAD}, ${GRAD})` : undefined,
-                              backgroundOrigin: isFocus ? 'border-box' : undefined,
-                              backgroundClip: isFocus ? 'padding-box, border-box' : undefined,
-                              boxShadow: mastered ? '0 0 0 1px rgba(202,138,4,0.4), 0 0 16px rgba(202,138,4,0.12)' : isFocus ? '0 0 22px rgba(43,80,232,0.18)' : 'none',
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 9 }}>
-                              <MasteryDot mastery={mastery} />
-                              {isFocus
-                                ? <span style={{ fontFamily: 'var(--mono)', fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: COLORS.blueSoft }}>◎ Focus</span>
-                                : <span style={{ fontFamily: 'var(--mono)', fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: m.color }}>{m.label}</span>}
-                            </div>
-                            <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.35, marginBottom: 12, minHeight: '2.7em' }}>{skill.name}</div>
-                            <div style={{ height: 4, borderRadius: 100, background: '#E6E0D3', overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${ladderFill(mastery)}%`, background: m.fill, borderRadius: 100 }} />
-                            </div>
+                  {error?.topic === t.id && <p role="alert" style={{ color: COLORS.wrong, fontSize: 14.5, paddingBottom: 14 }}>{error.text}</p>}
+
+                  {isOpen && (
+                    <div className="apti-in" style={{ paddingBottom: 24 }}>
+                      {t.line && <p style={{ fontSize: 15, color: COLORS.muted, marginBottom: 14 }}>{t.line}</p>}
+                      <div className="tp-levels">
+                        {t.levels.map((l, i) => (
+                          <button key={i} className="tp-level" disabled={busy} onClick={() => go(t.id, { kind: 'level', topicId: t.id, level: i + 1 })}>
+                            <strong style={{ display: 'block', fontSize: 15.5 }}>
+                              {l.cleared && <span style={{ color: COLORS.correct }}>✓ </span>}Level {i + 1}
+                            </strong>
+                            <span style={{ display: 'block', fontSize: 14, color: COLORS.muted, marginTop: 2 }}>
+                              {LEVEL_NAMES[t.levels.length === 4 ? i : Math.min(3, i + 1)]}, {l.total} questions
+                            </span>
+                            <span style={{ display: 'block', fontSize: 14, marginTop: 8, color: l.cleared ? COLORS.correct : COLORS.muted, fontWeight: 600 }}>
+                              {l.best === null ? 'Not tried yet' : `Best: ${l.best} of ${TEST_SIZE}`}
+                            </span>
                           </button>
-
-                          {/* expanded skill sheet — spans the grid */}
-                          {isOpen && (() => {
-                            const st = states.get(skill.id)
-                            const acc2 = st && st.attempts > 0 ? Math.round((st.correct / st.attempts) * 100) : null
-                            const prereqs = prereqSkillsOf(skill)
-                            const weak = prereqs.filter((p) => !READY_MASTERY.includes(masteryOf(p.id)))
-                            return (
-                              <div className="apti-in" style={{
-                                gridColumn: '1 / -1', padding: 16, borderRadius: 14,
-                                background: '#FFFFFF', border: `1px solid ${COLORS.hair}`,
-                              }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                                  <span style={{ fontSize: 14.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                                    <MasteryDot mastery={mastery} size={9} />{skill.name}
-                                  </span>
-                                  <span style={{ fontSize: 10.5, fontFamily: 'var(--mono)', letterSpacing: 1, textTransform: 'uppercase', color: m.color }}>{m.label}</span>
-                                </div>
-
-                                <div style={{ marginBottom: 16 }}><MasteryLadder mastery={mastery} /></div>
-
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-                                  {[
-                                    { v: st?.rating ?? '—', l: `rating · bench ${skill.benchmark_rating}` },
-                                    { v: acc2 !== null ? `${acc2}%` : '—', l: 'accuracy' },
-                                    { v: st?.attempts ?? 0, l: 'attempts' },
-                                  ].map((tile, i) => (
-                                    <div key={i} style={{ padding: '11px 12px', borderRadius: 11, background: '#FFFFFF', border: `1px solid ${COLORS.hair}` }}>
-                                      <Mono style={{ fontSize: 18, fontWeight: 600, display: 'block', lineHeight: 1.1 }}>{tile.v}</Mono>
-                                      <span style={{ color: COLORS.muted2, fontSize: 11 }}>{tile.l}</span>
-                                    </div>
-                                  ))}
-                                </div>
-
-                                {prereqs.length > 0 && (
-                                  <div style={{ marginTop: 16 }}>
-                                    <p className="mono-label" style={{ marginBottom: 8 }}>Builds on</p>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                                      {prereqs.map((p) => {
-                                        const pm = MASTERY_META[masteryOf(p.id)]
-                                        return (
-                                          <span key={p.id} style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 6,
-                                            fontSize: 12, padding: '5px 11px', borderRadius: 100,
-                                            color: pm.color, background: pm.bg, border: `1px solid ${pm.border}`,
-                                          }}><MasteryDot mastery={masteryOf(p.id)} size={6} />{p.name}</span>
-                                        )
-                                      })}
-                                    </div>
-                                    {weak.length > 0 && (
-                                      <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: COLORS.stretchBg, border: '1px solid rgba(217,119,6,0.3)' }}>
-                                        <p style={{ fontSize: 12.5, color: '#121212', lineHeight: 1.55, margin: '0 0 10px' }}>
-                                          <strong style={{ color: COLORS.stretch }}>Shaky ground.</strong> {skill.name} leans on {weak.map((p) => p.name).join(' and ')}. Strengthen {weak.length > 1 ? 'those' : 'that'} first and this gets much easier.
-                                        </p>
-                                        <button
-                                          onClick={() => practiceSkill(weak[0].id)}
-                                          disabled={sessionBusy}
-                                          style={{
-                                            padding: '9px 15px', fontSize: 12.5, fontFamily: 'inherit', fontWeight: 700,
-                                            background: 'rgba(217,119,6,0.15)', color: COLORS.stretch, border: '1px solid rgba(217,119,6,0.4)',
-                                            borderRadius: 100, cursor: sessionBusy ? 'default' : 'pointer',
-                                          }}
-                                        >
-                                          Drill {weak[0].name} first →
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-
-                                <p style={{ margin: '14px 0 0', fontSize: 12.5, color: COLORS.muted2, lineHeight: 1.55 }}>
-                                  {skill.id === focusSkillId
-                                    ? '◎ Your current focus, today’s set is built around this.'
-                                    : EARNED.includes(mastery)
-                                      ? 'Holding strong. Maintenance probes will keep it honest.'
-                                      : 'It enters your daily sets when the map reaches it, or sooner if you keep missing it.'}
-                                </p>
-                                <button
-                                  onClick={() => practiceSkill(skill.id)}
-                                  disabled={sessionBusy}
-                                  className="apti-cta"
-                                  style={{
-                                    marginTop: 12, width: '100%', padding: '13px 16px',
-                                    background: GRAD, color: '#fff', border: 'none', borderRadius: 100,
-                                    fontWeight: 700, fontSize: 14, fontFamily: 'inherit',
-                                    cursor: sessionBusy ? 'default' : 'pointer', opacity: sessionBusy ? 0.6 : 1,
-                                    boxShadow: '0 0 24px rgba(43,80,232,0.3)',
-                                  }}
-                                >
-                                  {sessionBusy ? 'Building…' : 'Practice this skill →'}
-                                </button>
-                                {sessionError && <p style={{ margin: '10px 0 0', fontSize: 12.5, color: COLORS.wrong }}>{sessionError}</p>}
-                              </div>
-                            )
-                          })()}
+                        ))}
+                      </div>
+                      {t.mistakes > 0 && (
+                        <button className="tp-link" disabled={busy} style={{ marginTop: 10 }} onClick={() => go(t.id, { kind: 'revision', topicId: t.id })}>
+                          Fix your {t.mistakes} mistake{t.mistakes === 1 ? '' : 's'} in this topic →
+                        </button>
+                      )}
+                      <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: '18px 0 8px', letterSpacing: 0 }}>Practise one skill</h3>
+                      {t.skills.map((s) => (
+                        <div key={s.id} className="tp-skill">
+                          <span style={{ fontSize: 15 }}>
+                            {s.name}
+                            <span style={{ display: 'block', fontSize: 13.5, color: COLORS.muted }}>
+                              {MASTERY[s.mastery] ?? s.mastery}{s.attempts > 0 && `, ${Math.round((s.correct / s.attempts) * 100)}% right`}
+                            </span>
+                          </span>
+                          <button className="tp-link" disabled={busy} aria-label={`Practise ${s.name}`} onClick={() => go(t.id, { kind: 'topic', skillId: s.id })}>
+                            Practise →
+                          </button>
                         </div>
-                      )
-                    })}
-                  </div>
-                </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
               )
             })}
-
-            {/* coming soon within the active domain */}
-            {comingFor(effectiveDomain).length > 0 && (
-              <div style={{ marginTop: domainTopics.length > 0 ? 4 : 0 }}>
-                {domainTopics.length === 0 && (
-                  <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.6, marginBottom: 14 }}>
-                    {DOMAIN_LABELS[effectiveDomain]} is being authored now. Here is what is landing:
-                  </p>
-                )}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                  {comingFor(effectiveDomain).map((n) => (
-                    <span key={n} style={{
-                      padding: '9px 14px', fontSize: 13.5, borderRadius: 100,
-                      color: '#D6CFBF', border: '1px dashed #E6E0D3',
-                    }}>{n}</span>
-                  ))}
-                  <span style={{ fontSize: 10.5, color: COLORS.muted2, fontFamily: 'var(--mono)', letterSpacing: 1.5 }}>SHIPPING WEEKLY</span>
-                </div>
-              </div>
-            )}
-          </section>
+          </>
         )}
       </div>
-
       <AptiNav active="map" />
     </main>
   )

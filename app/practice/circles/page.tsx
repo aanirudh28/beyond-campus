@@ -93,7 +93,7 @@ export default function CirclesPage() {
         filter: 'blur(46px)', animation: 'aurora-drift 15s ease-in-out infinite alternate',
       }} />
 
-      <div style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px', position: 'relative' }}>
+      <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 120px', position: 'relative' }}>
         <header className="apti-in" style={{ marginBottom: 24 }}>
           <p className="mono-label" style={{ marginBottom: 10 }}>Study Circle</p>
           <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, letterSpacing: -1, lineHeight: 1.12, marginBottom: 8 }}>
@@ -213,7 +213,7 @@ export default function CirclesPage() {
         )}
       </div>
 
-      <AptiNav active="today" />
+      <AptiNav active="circles" />
     </main>
   )
 }

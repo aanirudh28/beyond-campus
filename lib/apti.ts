@@ -12,12 +12,15 @@ import {
 } from '@/lib/apti-engine'
 
 import type { Figure } from '@/lib/apti-figure'
+import { splitLevels, topicProgress, pickTest, TEST_SIZE, type TestResult } from '@/lib/apti-levels'
 
 export interface QuestionOption { key: string; text: string; trap: string | null }
 export interface QuestionPayload {
   stem_md: string
   passage?: string      // reading comprehension text
   figure?: Figure       // data interpretation table or chart
+  group?: string        // questions sharing one passage or chart form a set
+  group_title?: string
   options?: QuestionOption[]
   answer: { keys?: string[]; value?: number; tolerance?: number }
   solution_md: string
@@ -83,6 +86,7 @@ export interface ClientQuestion {
   hints: string[]
   skill_name: string
   domain: string
+  benchmarkSec: number
 }
 
 export function clientSafeQuestion(q: QuestionRow, curriculum: Curriculum): ClientQuestion {
@@ -97,8 +101,48 @@ export function clientSafeQuestion(q: QuestionRow, curriculum: Curriculum): Clie
     hints: q.payload.hints ?? [],
     skill_name: skill?.name ?? '',
     domain: curriculum.domainOfSkill(q.skill_id),
+    benchmarkSec: q.time_benchmark_sec,
   }
 }
+
+// Supabase returns at most 1,000 rows per request, so anything that can grow
+// past that is read page by page.
+const PAGE = 1000
+export async function allRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>
+): Promise<T[]> {
+  const out: T[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1)
+    if (error) throw new Error(error.message)
+    const rows = (data ?? []) as T[]
+    out.push(...rows)
+    if (rows.length < PAGE) return out
+  }
+}
+
+// One light row per question (no answers), cached briefly: the bank only
+// changes when new questions are approved or loaded.
+export interface BankRow {
+  id: string; skill_id: string; rating: number; status: string
+  time_benchmark_sec: number; grp: string | null; grp_title: string | null
+}
+const BANK_TTL_MS = 5 * 60_000
+let bankCache: { data: BankRow[]; at: number } | null = null
+
+export async function loadQuestionMeta(): Promise<BankRow[]> {
+  if (bankCache && Date.now() - bankCache.at < BANK_TTL_MS) return bankCache.data
+  const svc = serviceClient()
+  const data = await allRows<BankRow>((from, to) => svc.from('apti_questions')
+    .select('id, skill_id, rating, status, time_benchmark_sec, grp:payload->>group, grp_title:payload->>group_title')
+    .order('id').range(from, to))
+  if (data.length > 0) bankCache = { data, at: Date.now() }
+  return data
+}
+export async function loadBank(): Promise<BankRow[]> {
+  return (await loadQuestionMeta()).filter((q) => q.status === 'approved')
+}
+export function clearAptiCaches() { bankCache = null; curriculumCache = null }
 
 export async function ensureAptiProfile(userId: string, email: string): Promise<AptiProfile> {
   const svc = serviceClient()
@@ -185,6 +229,14 @@ export function rowToSkillState(row: Record<string, unknown> | null): SkillState
   }
 }
 
+export async function recentQuestionIds(userId: string, days: number): Promise<string[]> {
+  const svc = serviceClient()
+  const since = new Date(Date.now() - days * 86_400_000).toISOString()
+  const rows = await allRows<{ question_id: string }>((from, to) => svc.from('apti_attempts')
+    .select('question_id').eq('user_id', userId).gte('created_at', since).order('id').range(from, to))
+  return rows.map((r) => r.question_id)
+}
+
 export async function getOrBuildTodaySet(userId: string, profile: AptiProfile): Promise<DailySetRow> {
   const svc = serviceClient()
   const today = istDateString()
@@ -197,7 +249,7 @@ export async function getOrBuildTodaySet(userId: string, profile: AptiProfile): 
 
   const curriculum = await loadCurriculum()
 
-  const [{ data: stateRows }, { data: dueCards }, { data: recentAttempts }, { data: bank }] =
+  const [{ data: stateRows }, { data: dueCards }, recentAttempts, bank] =
     await Promise.all([
       svc.from('apti_skill_state').select('*').eq('user_id', userId),
       svc.from('apti_review_cards')
@@ -206,21 +258,16 @@ export async function getOrBuildTodaySet(userId: string, profile: AptiProfile): 
         .not('question_id', 'is', null)
         .lte('due_at', new Date().toISOString())
         .order('due_at').limit(6),
-      svc.from('apti_attempts')
-        .select('question_id')
-        .eq('user_id', userId)
-        .gte('created_at', new Date(Date.now() - 60 * 86_400_000).toISOString()),
-      svc.from('apti_questions')
-        .select('id, skill_id, rating')
-        .eq('status', 'approved'),
+      recentQuestionIds(userId, 60),
+      loadBank(),
     ])
 
-  const seen = new Set((recentAttempts ?? []).map((a: { question_id: string }) => a.question_id))
+  const seen = new Set(recentAttempts)
   // due review questions enter through their cards, not the adaptive pool
   const dueQuestionIds = new Set((dueCards ?? []).map((c: { question_id: string }) => c.question_id))
-  const candidates: CandidateQuestion[] = (bank ?? [])
-    .filter((q: { id: string }) => !seen.has(q.id) && !dueQuestionIds.has(q.id))
-    .map((q: { id: string; skill_id: string; rating: number }) => ({ id: q.id, skillId: q.skill_id, rating: q.rating }))
+  const candidates: CandidateQuestion[] = bank
+    .filter((q) => !seen.has(q.id) && !dueQuestionIds.has(q.id))
+    .map((q) => ({ id: q.id, skillId: q.skill_id, rating: q.rating }))
 
   const skillRatings: Record<string, number> = {}
   const masteryBySkill: Record<string, { mastery: Mastery }> = {}
@@ -296,18 +343,17 @@ export async function getOwnedSet(userId: string, setId: string): Promise<DailyS
 // back to least-recently relevant seen ones rather than refusing to practice.
 export async function buildTopicSession(userId: string, skillId: string): Promise<DailySetRow | { error: string }> {
   const svc = serviceClient()
-  const [{ data: profile }, { data: state }, { data: bank }, { data: recent }] = await Promise.all([
+  const [{ data: profile }, { data: state }, fullBank, recent] = await Promise.all([
     svc.from('apti_profiles').select('ratings').eq('user_id', userId).single(),
     svc.from('apti_skill_state').select('rating').eq('user_id', userId).eq('skill_id', skillId).maybeSingle(),
-    svc.from('apti_questions').select('id, rating').eq('status', 'approved').eq('skill_id', skillId),
-    svc.from('apti_attempts').select('question_id')
-      .eq('user_id', userId)
-      .gte('created_at', new Date(Date.now() - 60 * 86_400_000).toISOString()),
+    loadBank(),
+    recentQuestionIds(userId, 60),
   ])
-  if (!bank || bank.length === 0) return { error: 'No questions for this skill yet' }
+  const bank = fullBank.filter((q) => q.skill_id === skillId)
+  if (bank.length === 0) return { error: 'No questions for this skill yet' }
 
   const userRating = state?.rating ?? 1000
-  const seen = new Set((recent ?? []).map((a: { question_id: string }) => a.question_id))
+  const seen = new Set(recent)
   const closeness = (q: { rating: number }) => Math.abs(expectedScore(userRating, q.rating) - 0.75)
   const unseen = bank.filter((q) => !seen.has(q.id)).sort((a, b) => closeness(a) - closeness(b))
   const fallback = bank.filter((q) => seen.has(q.id)).sort((a, b) => closeness(a) - closeness(b))
@@ -375,16 +421,16 @@ export async function ensureTodayChallenge(): Promise<ChallengeRow | null> {
   if (readError) return null // table missing → feature off
   if (existing) return existing as ChallengeRow
 
-  const [{ data: recent }, { data: bank }, curriculum] = await Promise.all([
+  const [{ data: recent }, bank, curriculum] = await Promise.all([
     svc.from('apti_daily_challenges')
       .select('question_ids')
       .order('challenge_date', { ascending: false })
       .limit(60),
-    svc.from('apti_questions').select('id, skill_id, rating').eq('status', 'approved'),
+    loadBank(),
     loadCurriculum(),
   ])
   const recentIds = new Set((recent ?? []).flatMap((r: { question_ids: string[] }) => r.question_ids))
-  const candidates = (bank ?? []).map((q: { id: string; skill_id: string; rating: number }) => ({
+  const candidates = bank.map((q) => ({
     id: q.id,
     domain: curriculum.domainOfSkill(q.skill_id),
     rating: q.rating,
@@ -447,4 +493,179 @@ export function computeDomainRating(
     sum += r.rating * w
   }
   return Math.round(sum / weight)
+}
+
+// ---------- topic levels, question sets, saved questions ----------
+
+// What a practice session was for. Lives in the set's summary from the start,
+// so progress needs no extra tables.
+export interface TestInfo {
+  mode: 'level' | 'revision' | 'set' | 'saved'
+  title: string
+  topicId?: string
+  level?: number
+  levels?: number
+  group?: string
+}
+interface TestSetRow {
+  id: string; completed_at: string | null; cursor: number
+  summary: { test?: TestInfo; correct?: number; total?: number } | null
+}
+
+async function loadTests(userId: string): Promise<TestSetRow[]> {
+  const svc = serviceClient()
+  return allRows<TestSetRow>((from, to) => svc.from('apti_daily_sets')
+    .select('id, completed_at, cursor, summary')
+    .eq('user_id', userId).eq('kind', 'topic').not('summary->test', 'is', null)
+    .order('created_at', { ascending: false }).order('id').range(from, to))
+}
+
+// question id -> was the latest answer right?
+async function loadLastResults(userId: string): Promise<Map<string, boolean>> {
+  const svc = serviceClient()
+  const rows = await allRows<{ question_id: string; correct: boolean }>((from, to) => svc.from('apti_attempts')
+    .select('question_id, correct').eq('user_id', userId).order('id').range(from, to))
+  return new Map(rows.map((r) => [r.question_id, r.correct]))
+}
+
+export async function savedQuestionIds(userId: string): Promise<string[]> {
+  const svc = serviceClient()
+  const rows = await allRows<{ name: string; props: { questionId?: string } }>((from, to) => svc.from('apti_events')
+    .select('name, props').eq('user_id', userId).in('name', ['question_saved', 'question_unsaved'])
+    .order('id').range(from, to))
+  const saved = new Set<string>()
+  for (const r of rows) {
+    if (!r.props?.questionId) continue
+    saved.delete(r.props.questionId)
+    if (r.name === 'question_saved') saved.add(r.props.questionId)
+  }
+  return [...saved].reverse()
+}
+
+const toLevel = (q: BankRow) => ({ id: q.id, skillId: q.skill_id, rating: q.rating })
+const testResults = (tests: TestSetRow[], topicId: string): TestResult[] => tests
+  .filter((t) => t.completed_at && t.summary?.test?.mode === 'level' && t.summary.test.topicId === topicId)
+  .map((t) => ({ level: t.summary!.test!.level ?? 1, correct: t.summary!.correct ?? 0, total: t.summary!.total ?? 0 }))
+
+async function createTest(userId: string, ids: string[], test: TestInfo): Promise<DailySetRow | { error: string }> {
+  const svc = serviceClient()
+  const { data: profile } = await svc.from('apti_profiles').select('ratings').eq('user_id', userId).maybeSingle()
+  const { data, error } = await svc.from('apti_daily_sets').insert({
+    user_id: userId, set_date: istDateString(), kind: 'topic', question_ids: ids,
+    ratings_at_start: profile?.ratings ?? {}, summary: { test },
+  }).select('*').single()
+  return error ? { error: 'Could not start the session' } : data as DailySetRow
+}
+
+const resume = (tests: TestSetRow[], same: (t: TestInfo) => boolean) =>
+  tests.find((t) => !t.completed_at && t.summary?.test && same(t.summary.test))
+
+export async function buildLevelTest(userId: string, topicId: string, level?: number): Promise<{ id: string } | { error: string }> {
+  const [curriculum, bank, tests] = await Promise.all([loadCurriculum(), loadBank(), loadTests(userId)])
+  const topic = curriculum.topics.find((t) => t.id === topicId)
+  if (!topic) return { error: 'Topic not found' }
+  const skillIds = new Set(curriculum.skills.filter((s) => s.topic_id === topicId).map((s) => s.id))
+  const levels = splitLevels(bank.filter((q) => skillIds.has(q.skill_id)).map(toLevel))
+  const n = level ?? topicProgress(testResults(tests, topicId), levels.length).next ?? levels.length
+  const pool = levels[n - 1]
+  if (!pool?.length) return { error: 'No questions at this level yet' }
+  const open = resume(tests, (t) => t.mode === 'level' && t.topicId === topicId && t.level === n)
+  if (open) return { id: open.id }
+  const picked = pickTest(pool, await loadLastResults(userId))
+  return createTest(userId, picked.map((q) => q.id), {
+    mode: 'level', title: topic.name, topicId, level: n, levels: levels.length,
+  })
+}
+
+// Past mistakes in a topic first; tops up with unseen questions.
+export async function buildRevision(userId: string, topicId: string): Promise<{ id: string } | { error: string }> {
+  const [curriculum, bank, last] = await Promise.all([loadCurriculum(), loadBank(), loadLastResults(userId)])
+  const topic = curriculum.topics.find((t) => t.id === topicId)
+  if (!topic) return { error: 'Topic not found' }
+  const skillIds = new Set(curriculum.skills.filter((s) => s.topic_id === topicId).map((s) => s.id))
+  const pool = bank.filter((q) => skillIds.has(q.skill_id)).map(toLevel)
+  if (pool.length === 0) return { error: 'No questions in this topic yet' }
+  const wrong = pickTest(pool.filter((q) => last.get(q.id) === false), new Map(), 8)
+  const have = new Set(wrong.map((q) => q.id))
+  const rest = wrong.length >= TEST_SIZE ? [] : pickTest(pool.filter((q) => !have.has(q.id)), last, TEST_SIZE - wrong.length)
+  return createTest(userId, [...wrong, ...rest].map((q) => q.id), { mode: 'revision', title: `${topic.name} revision`, topicId })
+}
+
+export async function buildGroupTest(userId: string, group: string): Promise<{ id: string } | { error: string }> {
+  const [bank, tests] = await Promise.all([loadBank(), loadTests(userId)])
+  const qs = bank.filter((q) => q.grp === group).sort((a, b) => a.rating - b.rating || a.id.localeCompare(b.id))
+  if (qs.length === 0) return { error: 'Set not found' }
+  const open = resume(tests, (t) => t.mode === 'set' && t.group === group)
+  if (open) return { id: open.id }
+  return createTest(userId, qs.map((q) => q.id), { mode: 'set', title: qs[0].grp_title ?? 'Question set', group })
+}
+
+export async function buildSavedTest(userId: string): Promise<{ id: string } | { error: string }> {
+  const [saved, bank] = await Promise.all([savedQuestionIds(userId), loadBank()])
+  const live = new Set(bank.map((q) => q.id))
+  const ids = saved.filter((id) => live.has(id)).slice(0, 10)
+  if (ids.length === 0) return { error: 'You have no saved questions yet' }
+  return createTest(userId, ids, { mode: 'saved', title: 'Saved questions' })
+}
+
+// Everything the Topics and Sets pages need, in one call.
+export async function getPracticeOverview(userId: string) {
+  const svc = serviceClient()
+  const [curriculum, bank, tests, last, saved, { data: states }] = await Promise.all([
+    loadCurriculum(), loadBank(), loadTests(userId), loadLastResults(userId), savedQuestionIds(userId),
+    svc.from('apti_skill_state').select('skill_id, mastery, attempts, correct').eq('user_id', userId),
+  ])
+  const stateOf = new Map((states ?? []).map((s) => [s.skill_id as string, s]))
+  const bySkill = new Map<string, BankRow[]>()
+  for (const q of bank) {
+    const list = bySkill.get(q.skill_id)
+    if (list) list.push(q)
+    else bySkill.set(q.skill_id, [q])
+  }
+
+  const topics = curriculum.topics.map((t) => {
+    const skills = curriculum.skills.filter((s) => s.topic_id === t.id)
+    const qs = skills.flatMap((s) => bySkill.get(s.id) ?? [])
+    const levels = qs.length > 0 ? splitLevels(qs.map(toLevel)) : []
+    const p = topicProgress(testResults(tests, t.id), levels.length)
+    return {
+      id: t.id, domain: t.domain, slug: t.slug, name: t.name, ord: t.ord,
+      line: (t as TopicRow & { meta?: { one_liner?: string } }).meta?.one_liner ?? '',
+      total: qs.length,
+      done: qs.filter((q) => last.has(q.id)).length,
+      mistakes: qs.filter((q) => last.get(q.id) === false).length,
+      next: p.next,
+      levels: levels.map((l, i) => ({
+        total: l.length, done: l.filter((q) => last.has(q.id)).length, best: p.best[i], cleared: p.cleared[i],
+      })),
+      skills: skills.filter((s) => bySkill.has(s.id)).map((s) => {
+        const st = stateOf.get(s.id)
+        return {
+          id: s.id, name: s.name, total: bySkill.get(s.id)!.length,
+          mastery: (st?.mastery as string) ?? 'unseen', attempts: (st?.attempts as number) ?? 0, correct: (st?.correct as number) ?? 0,
+        }
+      }),
+    }
+  }).filter((t) => t.total > 0)
+
+  const groups = new Map<string, BankRow[]>()
+  for (const q of bank) if (q.grp) groups.set(q.grp, [...(groups.get(q.grp) ?? []), q])
+  const sets = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([group, qs]) => {
+    const mine = tests.filter((t) => t.summary?.test?.group === group)
+    const finished = mine.filter((t) => t.completed_at)
+    return {
+      group, title: qs[0].grp_title ?? 'Question set',
+      kind: curriculum.domainOfSkill(qs[0].skill_id) === 'verbal' ? 'passage' as const : 'data' as const,
+      topic: curriculum.topics.find((t) => t.id === curriculum.skillById.get(qs[0].skill_id)?.topic_id)?.name ?? '',
+      count: qs.length,
+      minutes: Math.max(1, Math.round(qs.reduce((n, q) => n + q.time_benchmark_sec, 0) / 60)),
+      best: finished.length > 0 ? Math.max(...finished.map((t) => t.summary?.correct ?? 0)) : null,
+      open: mine.some((t) => !t.completed_at),
+    }
+  })
+  // The same data set and passage for everyone each day, in a fixed rotation.
+  const day = Math.floor(Date.parse(istDateString()) / 86_400_000)
+  const today = (['data', 'passage'] as const)
+    .map((k) => sets.filter((s) => s.kind === k)).filter((l) => l.length > 0).map((l) => l[day % l.length].group)
+  return { topics, sets, today, saved: saved.length, questions: bank.length }
 }

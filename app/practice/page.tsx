@@ -9,6 +9,7 @@ import {
 import AptiNav from '@/app/components/apti/Nav'
 import { trackAptiEvent } from '@/app/components/apti/track'
 import { shareChallengeCard } from '@/app/components/apti/share'
+import { startSession as begin, type Overview, type StartRequest } from '@/app/components/apti/practice'
 
 // First-class doorways to the rest of the platform — the tab bar is for
 // switching, these are for discovering.
@@ -76,6 +77,7 @@ function fmtDuration(ms: number): string {
 export default function PracticePage() {
   const [data, setData] = useState<TodayData | null>(null)
   const [challenge, setChallenge] = useState<ChallengeData | null>(null)
+  const [overview, setOverview] = useState<Overview | null>(null)
   const [challengeBusy, setChallengeBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sessionBusy, setSessionBusy] = useState(false)
@@ -95,24 +97,14 @@ export default function PracticePage() {
     }
   }
 
-  const startSession = async (payload: { kind: string; skillId?: string }) => {
+  const startSession = async (payload: StartRequest) => {
     if (sessionBusy) return
     setSessionBusy(true)
     setSessionError(null)
-    try {
-      const res = await fetch('/api/apti/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-      const d = await res.json()
-      if (!res.ok) { setSessionError(d.error || 'Could not start the session'); return }
-      router.push(`/practice/set/${d.setId}`)
-    } catch {
-      setSessionError('Network hiccup, try again.')
-    } finally {
-      setSessionBusy(false)
-    }
+    const r = await begin(payload)
+    if ('setId' in r) { router.push(`/practice/set/${r.setId}`); return }
+    setSessionError(r.error)
+    setSessionBusy(false)
   }
 
   useEffect(() => {
@@ -140,6 +132,10 @@ export default function PracticePage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: ChallengeData | null) => { if (d && !cancelled) setChallenge(d) })
       .catch(() => {})
+    fetch('/api/apti/topics')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: Overview | null) => { if (d && !cancelled) setOverview(d) })
+      .catch(() => {})
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -151,6 +147,17 @@ export default function PracticePage() {
   return (
     <main style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
       <AptiStyles />
+      <style>{`
+        .td-wrap { max-width:520px; margin:0 auto; padding:28px 20px 110px; }
+        .td-pick { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:center; width:100%; text-align:left; background:none; border:none; border-top:1px solid #E6E0D3; padding:15px 0; font:inherit; cursor:pointer; }
+        .td-pick:hover strong { color:#2B50E8; }
+        @media (min-width:1024px) {
+          .td-wrap { max-width:1080px; padding:44px 32px 80px; }
+          .td-brand { visibility:hidden; }
+          .td-top { margin-bottom:0 !important; }
+          .td-cols { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:48px; align-items:start; }
+        }
+      `}</style>
 
       {/* ambient aurora */}
       <div aria-hidden style={{
@@ -160,10 +167,10 @@ export default function PracticePage() {
         filter: 'blur(40px)', animation: 'aurora-drift 14s ease-in-out infinite alternate',
       }} />
 
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '28px 20px 80px', position: 'relative' }}>
+      <div className="td-wrap" style={{ position: 'relative' }}>
         {/* header */}
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 44 }}>
-          <Link href="/" style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 19, letterSpacing: -0.4 }}>
+        <header className="td-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 44 }}>
+          <Link href="/" className="td-brand" style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 19, letterSpacing: -0.4 }}>
             Beyond Campus <span style={{ color: COLORS.blue }}>Apti</span>
           </Link>
           {data && (
@@ -202,7 +209,8 @@ export default function PracticePage() {
           const remaining = set.total - set.cursor
 
           return (
-            <>
+            <div className="td-cols">
+              <div>
               {/* hero */}
               <div className="apti-in" style={{ marginBottom: 22 }}>
                 <p className="mono-label" style={{ marginBottom: 10 }}>{today}</p>
@@ -212,14 +220,14 @@ export default function PracticePage() {
                 }}>
                   {done ? <>Done for <em>today.</em></>
                     : started ? <>Pick up where you <em>left off.</em></>
-                    : <>Your 10 questions for <em>today.</em></>}
+                    : <>Your {set.total} questions for <em>today.</em></>}
                 </h1>
                 <p style={{ color: COLORS.muted, fontSize: 16, lineHeight: 1.55 }}>
                   {done
                     ? 'Nice work. Your streak is safe. Come back tomorrow for a fresh set.'
                     : started
                       ? `Only ${remaining} question${remaining === 1 ? '' : 's'} to go.`
-                      : 'About 12 minutes. They get harder or easier based on how you answer.'}
+                      : `About ${Math.ceil(set.total * 1.2)} minutes. They get harder or easier based on how you answer.`}
                 </p>
               </div>
 
@@ -357,6 +365,41 @@ export default function PracticePage() {
                   </div>
                 </div>
               )}
+
+              </div>
+              <div>
+              {/* carry on with a topic, and today's shared sets */}
+              {overview && (() => {
+                const going = [...overview.topics].filter((t) => t.next !== null && t.done > 0).sort((a, b) => b.done - a.done)[0]
+                const picks = overview.today.flatMap((g) => overview.sets.filter((x) => x.group === g))
+                if (!going && picks.length === 0) return null
+                return (
+                  <div className="apti-in" style={{ marginBottom: 26 }}>
+                    <h2 style={{ fontSize: 20, fontWeight: 800, fontFamily: 'var(--display)', marginBottom: 10 }}>Also for today</h2>
+                    {sessionError && !done && <p role="alert" style={{ color: COLORS.wrong, fontSize: 14, marginBottom: 10 }}>{sessionError}</p>}
+                    {going && (
+                      <button className="td-pick" disabled={sessionBusy} onClick={() => startSession({ kind: 'level', topicId: going.id, level: going.next! })}>
+                        <span>
+                          <strong style={{ fontSize: 16 }}>{going.name}, level {going.next}</strong>
+                          <span style={{ display: 'block', fontSize: 14, color: COLORS.muted, marginTop: 2 }}>Carry on with your topic, 5 questions</span>
+                        </span>
+                        <span style={{ color: COLORS.blue, fontWeight: 700 }}>→</span>
+                      </button>
+                    )}
+                    {picks.map((x) => (
+                      <button key={x.group} className="td-pick" disabled={sessionBusy} onClick={() => startSession({ kind: 'set', group: x.group })}>
+                        <span>
+                          <strong style={{ fontSize: 16 }}>{x.title}</strong>
+                          <span style={{ display: 'block', fontSize: 14, color: COLORS.muted, marginTop: 2 }}>
+                            {x.kind === 'data' ? 'Data set of the day' : 'Passage of the day'}, about {x.minutes} minutes
+                          </span>
+                        </span>
+                        <span style={{ fontWeight: 700, color: x.best !== null ? COLORS.correct : COLORS.blue }}>{x.best !== null ? `${x.best}/${x.count}` : '→'}</span>
+                      </button>
+                    ))}
+                  </div>
+                )
+              })()}
 
               {/* what next: four plain doorways */}
               <div className="apti-in" style={{ marginBottom: 18 }}>
@@ -499,7 +542,8 @@ export default function PracticePage() {
                   Longest streak: <Mono style={{ color: COLORS.muted }}>{profile.longestStreak} days</Mono>
                 </p>
               )}
-            </>
+              </div>
+            </div>
           )
         })()}
       </div>

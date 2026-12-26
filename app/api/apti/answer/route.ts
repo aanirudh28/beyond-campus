@@ -188,6 +188,7 @@ export async function POST(request: Request) {
       ratingDeltas[d] = typeof startR === 'number' ? r - startR : 0
     }
     summary = {
+      ...(set.summary ?? {}), // keeps what the session was for (topic, level, set)
       correct: priorCorrect + (correct ? 1 : 0),
       total: set.question_ids.length,
       // total solve time powers the challenge leaderboard tiebreak

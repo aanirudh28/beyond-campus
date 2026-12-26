@@ -108,7 +108,7 @@ export default function StatsPage() {
   const totalErrors = stats ? Object.values(stats.errorMix).reduce((a, b) => a + b, 0) : 0
 
   return (
-    <main style={{ maxWidth: 560, margin: '0 auto', padding: '32px 20px 120px' }}>
+    <main style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px 120px' }}>
       <AptiStyles />
 
       <header className="apti-in" style={{ marginBottom: 28 }}>

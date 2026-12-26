@@ -10,7 +10,10 @@ import {
 import TutorPanel from './TutorPanel'
 import QuestionContext from './QuestionContext'
 import type { Figure } from '@/lib/apti-figure'
+import RoughPad from './RoughPad'
+import { startSession, type StartRequest } from './practice'
 import { shareResultCard, shareChallengeCard } from './share'
+import { passed, PASS_MARK, TEST_SIZE } from '@/lib/apti-levels'
 
 export interface ClientQuestion {
   id: string
@@ -22,6 +25,16 @@ export interface ClientQuestion {
   hints: string[]
   skill_name: string
   domain: string
+  benchmarkSec: number
+}
+
+export interface TestInfo {
+  mode: 'level' | 'revision' | 'set' | 'saved'
+  title: string
+  topicId?: string
+  level?: number
+  levels?: number
+  group?: string
 }
 
 interface Reveal {
@@ -141,7 +154,57 @@ function Burst({ big = false }: { big?: boolean }) {
   )
 }
 
+const REPORT_REASONS = [
+  ['wrong-answer', 'The answer looks wrong'], ['confusing', 'It is confusing'], ['typo', 'There is a typo'], ['other', 'Something else'],
+] as const
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+// Counts up on each question. Turns amber once the target time has passed.
+function Timer({ since, target, stoppedAt }: { since: number; target: number; stoppedAt: number | null }) {
+  const [now, setNow] = useState(since)
+  useEffect(() => {
+    if (stoppedAt !== null) return
+    const t = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [since, stoppedAt])
+  const secs = stoppedAt !== null ? Math.round(stoppedAt / 1000) : Math.max(0, Math.floor((now - since) / 1000))
+  const over = secs > target
+  return (
+    <span role="timer" title={`Target: ${clock(target)}`} style={{
+      display: 'inline-flex', alignItems: 'baseline', gap: 5, padding: '6px 12px', borderRadius: 100, whiteSpace: 'nowrap',
+      background: over ? '#FFF4E5' : '#F4EFE4', color: over ? '#8A4B0A' : '#121212', fontVariantNumeric: 'tabular-nums',
+    }}>
+      <strong style={{ fontSize: 16 }}>{clock(secs)}</strong>
+      <span style={{ fontSize: 13 }}>/ {clock(target)}</span>
+    </span>
+  )
+}
+
 const PLAYER_CSS = `
+  .sp-top { position:sticky; top:0; z-index:40; background:rgba(251,248,241,.96); backdrop-filter:blur(10px); border-bottom:1px solid #E6E0D3; }
+  .sp-top-in { max-width:1320px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:12px; }
+  .sp-title { font-weight:700; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .sp-body { max-width:660px; margin:0 auto; padding:16px 20px 260px; }
+  .sp-rail { display:none; }
+  .sp-tools { display:flex; gap:4px; margin-bottom:14px; }
+  .sp-tool { background:none; border:none; font:inherit; font-size:14.5px; font-weight:600; color:#57534B !important; cursor:pointer; padding:9px 10px; border-radius:10px; min-height:42px; }
+  .sp-tool:hover { background:#F1ECE1; }
+  .sp-tool[aria-pressed=true] { background:#DCE4FF; color:#1D3AB5 !important; }
+  .sp-cell { aspect-ratio:1; border-radius:10px; border:1.5px solid #E6E0D3; background:#FFFFFF; font:inherit; font-weight:700; font-size:15px; }
+  .sp-pad { flex-direction:column; position:fixed; z-index:75; bottom:calc(10px + env(safe-area-inset-bottom)); left:10px; right:10px; height:min(48vh, 420px); background:#FFFFFF; border:1px solid #D6CFBF; border-radius:16px; overflow:hidden; box-shadow:0 18px 50px rgba(18,18,18,.18); }
+  .sp-modal { position:fixed; inset:0; z-index:90; background:rgba(18,18,18,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .sp-modal > div { background:#FBF8F1; border-radius:20px; padding:24px; width:100%; max-width:620px; max-height:86vh; overflow-y:auto; }
+  @media (min-width:1024px) {
+    .sp-body { max-width:1320px; display:grid; grid-template-columns:minmax(0,1fr) 264px; gap:40px; padding:32px 24px 220px; align-items:start; }
+    .sp-main { max-width:720px; width:100%; margin:0 auto; }
+    .sp-split .sp-main { max-width:none; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:32px; align-items:start; }
+    .sp-split .sp-context { position:sticky; top:90px; max-height:calc(100vh - 270px); overflow-y:auto; }
+    .sp-rail { display:block; position:sticky; top:90px; }
+    .sp-tools, .sp-dots { display:none !important; }
+    .sp-pad { left:auto; right:24px; bottom:24px; width:360px; height:430px; }
+  }
+  @media (max-width:480px) { .sp-combo { display:none !important; } }
   @keyframes sp-burst { 0% { transform:translate(0,0) rotate(0); opacity:1 } 100% { transform:translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot)); opacity:0 } }
   .sp-confetti { position:absolute; left:0; top:0; animation:sp-burst .95s cubic-bezier(.15,.6,.35,1) forwards; }
   @keyframes sp-shake { 0%,100% { transform:translateX(0) } 20% { transform:translateX(-7px) } 40% { transform:translateX(6px) } 60% { transform:translateX(-4px) } 80% { transform:translateX(3px) } }
@@ -162,13 +225,18 @@ const PLAYER_CSS = `
   @media (prefers-reduced-motion:reduce) { .sp-confetti, .sp-shake, .sp-pulse, .sp-flame { animation:none !important; } }
 `
 
-export default function SetPlayer({ setId, kind = 'daily', questions, startCursor, reviewCount, initialSummary }: {
+export default function SetPlayer({
+  setId, kind = 'daily', questions, startCursor, reviewCount, initialSummary, test = null, initialSaved = [], answered = {},
+}: {
   setId: string
   kind?: string
   questions: ClientQuestion[]
   startCursor: number
   reviewCount: number
   initialSummary: SetSummary | null
+  test?: TestInfo | null
+  initialSaved?: string[]
+  answered?: Record<string, boolean>
 }) {
   const router = useRouter()
   const fb = useFeedback()
@@ -183,20 +251,27 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
   const [submitting, setSubmitting] = useState(false)
   const [apiError, setApiError] = useState<string | null>(null)
   const [showSolution, setShowSolution] = useState(false)
-  const [marks, setMarks] = useState<Mark[]>(() => questions.map((_, i) => (i < startCursor ? 'prior' : null)))
+  const [marks, setMarks] = useState<Mark[]>(() => questions.map((x, i) => (
+    i >= startCursor ? null : answered[x.id] === undefined ? 'prior' : answered[x.id] ? 'ok' : 'miss')))
   const [combo, setCombo] = useState(0)
   const [bestCombo, setBestCombo] = useState(0)
   const [burstKey, setBurstKey] = useState(0)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
   const [nextUp, setNextUp] = useState<NextUp | null>(null)
   const [moreBusy, setMoreBusy] = useState(false)
-  const shownAt = useRef(Date.now())
+  const [shownAt, setShownAt] = useState(() => Date.now())
+  const [saved, setSaved] = useState(() => new Set(initialSaved))
+  const [padOpen, setPadOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const [peek, setPeek] = useState<number | null>(null)
+  const [history, setHistory] = useState<Record<number, { chosen: string | null; reveal: Reveal }>>({})
+  const [moreError, setMoreError] = useState<string | null>(null)
   const sessionStart = useRef(Date.now())
 
   const q = questions[cursor]
   const isNumeric = q?.type === 'numeric'
   const isReviewSlot = cursor < reviewCount
-  const isStretchSlot = cursor === questions.length - 1 && questions.length >= 6 && !isReviewSlot
+  const isStretchSlot = !test && cursor === questions.length - 1 && questions.length >= 6 && !isReviewSlot
   const answeredHere = marks.filter((m) => m === 'ok' || m === 'miss').length
   const hasAnswer = isNumeric ? numericInput.trim() !== '' : !!selected
 
@@ -204,7 +279,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
 
   const submit = async (confidence: string) => {
     if (submitting || !q || !hasAnswer) return
-    const timeMs = Date.now() - shownAt.current
+    const timeMs = Date.now() - shownAt
     setSubmitting(true)
     setApiError(null)
     try {
@@ -228,6 +303,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
       }
       const data: Reveal = await res.json()
       setReveal(data)
+      setHistory((h) => ({ ...h, [cursor]: { chosen: isNumeric ? numericInput : selected, reveal: data } }))
       setMarks((m) => m.map((v, i) => (i === cursor ? (data.correct ? 'ok' : 'miss') : v)))
       if (data.correct) {
         const c = combo + 1
@@ -261,6 +337,24 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
     }
   }
 
+  const flag = async (action: 'save' | 'unsave' | 'report', reason?: string) => {
+    const id = q.id
+    const res = await fetch('/api/apti/flag', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ questionId: id, action, reason }),
+    }).catch(() => null)
+    return !!res?.ok
+  }
+  const toggleSave = async () => {
+    const id = q.id, was = saved.has(id)
+    const set = (on: boolean) => setSaved((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
+    set(!was)
+    if (!(await flag(was ? 'unsave' : 'save'))) { set(was); flash('Could not save. Try again.') }
+  }
+  const report = async (reason: string) => {
+    setReporting(false)
+    flash((await flag('report', reason)) ? 'Thank you. We will check this question.' : 'Could not send that. Try again.')
+  }
+
   const next = () => {
     if (!reveal) return
     if (reveal.set.done) {
@@ -278,7 +372,8 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
     setReveal(null)
     setErrorTagged(null)
     setShowSolution(false)
-    shownAt.current = Date.now()
+    setShownAt(Date.now())
+    setReporting(false)
     setPhase('answer')
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
     const left = questions.length - nextCursor
@@ -295,23 +390,27 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
       .catch(() => {})
   }, [phase])
 
-  const startMore = async (payload: { kind: string; skillId?: string }) => {
+  const startMore = async (payload: StartRequest) => {
     if (moreBusy) return
     setMoreBusy(true)
-    try {
-      const res = await fetch('/api/apti/session', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-      })
-      const d = await res.json()
-      if (res.ok && d.setId) { window.location.href = `/practice/set/${d.setId}`; return }
-    } catch { /* fall through */ }
+    setMoreError(null)
+    const r = await startSession(payload)
+    if ('setId' in r) { window.location.href = `/practice/set/${r.setId}`; return }
+    setMoreError(r.error)
     setMoreBusy(false)
   }
 
   // keyboard: A–D select, 1–3 answer with confidence, Enter = "think so" / next
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'TEXTAREA') return
+      const el = e.target as HTMLElement | null
+      if (el?.tagName === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === 'Escape') { setPeek(null); setReporting(false); setPadOpen(false); return }
+      if (peek !== null || phase === 'done') return
+      // Enter on a focused control should press that control, not move on
+      if (e.key === 'Enter' && el?.closest('button, a') && !el.closest('.sp-opt')) return
+      if (el?.tagName !== 'INPUT' && (e.key === 's' || e.key === 'S')) { toggleSave(); return }
+      if (el?.tagName !== 'INPUT' && (e.key === 'r' || e.key === 'R')) { setPadOpen((v) => !v); return }
       if (phase === 'answer') {
         const k = e.key.toUpperCase()
         if (!isNumeric && q?.options.some((o) => o.key === k)) { setSelected(k); return }
@@ -324,13 +423,44 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, selected, numericInput, isNumeric, reveal, q, combo])
+  }, [phase, selected, numericInput, isNumeric, reveal, q, combo, peek, saved])
+
+  // look back at a question already answered in this session
+  const back = peek !== null ? history[peek] : undefined
+  const peekPanel = back && peek !== null && (
+    <div className="sp-modal" role="dialog" aria-modal="true" aria-label={`Question ${peek + 1}`} onClick={(e) => { if (e.target === e.currentTarget) setPeek(null) }}>
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 14 }}>
+          <strong style={{ flex: 1, fontSize: 17 }}>Question {peek + 1}</strong>
+          <button autoFocus onClick={() => setPeek(null)} className="sp-tool" style={{ color: COLORS.blue }}>Close</button>
+        </div>
+        <QuestionContext passage={questions[peek].passage} figure={questions[peek].figure} />
+        <p style={{ fontSize: 17, lineHeight: 1.55, whiteSpace: 'pre-wrap', marginBottom: 14 }}><MiniMd text={questions[peek].stem_md} /></p>
+        {questions[peek].options.map((o) => {
+          const right = back.reveal.answerKeys?.includes(o.key), mine = back.chosen === o.key
+          return (
+            <p key={o.key} style={{
+              padding: '11px 14px', borderRadius: 12, marginBottom: 8, fontSize: 15.5,
+              background: right ? '#DDF3E6' : mine ? '#FDE8E8' : '#FFFFFF', border: `1.5px solid ${right ? COLORS.correct : mine ? COLORS.wrong : COLORS.hair}`,
+            }}>
+              <strong>{o.key}.</strong> {o.text}{right ? ' ✓' : mine ? ' (your answer)' : ''}
+            </p>
+          )
+        })}
+        {back.reveal.trapExplanation && <p style={{ fontSize: 15.5, lineHeight: 1.6, margin: '14px 0' }}><MiniMd text={back.reveal.trapExplanation} /></p>}
+        <p style={{ fontSize: 15.5, lineHeight: 1.65, whiteSpace: 'pre-wrap', marginTop: 14 }}><MiniMd text={back.reveal.solutionMd} /></p>
+        {back.reveal.shortcutMd && <p style={{ fontSize: 15.5, lineHeight: 1.6, marginTop: 12 }}><strong>Faster way: </strong><MiniMd text={back.reveal.shortcutMd} /></p>}
+      </div>
+    </div>
+  )
 
   // ================= completion =================
   if (phase === 'done') {
     const s = summary
     const isDaily = kind === 'daily'
     const isChallenge = kind === 'challenge'
+    // a single-topic session only lists the subject it moved
+    const ratingRows = Object.entries(s?.ratingDeltas ?? {}).filter(([, d]) => !test || d !== 0)
     const streak = s?.streak ?? 0
     const milestone = isDaily && s ? MILESTONES[streak] : undefined
     const nextMilestone = MILESTONE_DAYS.find((d) => d > streak)
@@ -338,9 +468,14 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
     const pct = s && s.total > 0 ? s.correct / s.total : 0
     const minutes = s?.totalTimeMs ? Math.max(1, Math.round(s.totalTimeMs / 60000))
       : answeredHere > 0 ? Math.max(1, Math.round((Date.now() - sessionStart.current) / 60000)) : null
-    const headline = pct >= 0.9 ? 'Outstanding!' : pct >= 0.7 ? 'Great work!' : pct >= 0.5 ? 'Solid effort!' : 'Every miss is a lesson.'
+    const isLevel = test?.mode === 'level' && !!s
+    const clearedLevel = isLevel && passed(s)
+    const lastLevel = isLevel && test.level === test.levels
+    const headline = isLevel
+      ? clearedLevel ? (lastLevel ? `Level ${test.level} cleared!` : `Level ${test.level} cleared!`) : `${s.correct} of ${s.total} right`
+      : pct >= 0.9 ? 'Outstanding!' : pct >= 0.7 ? 'Great work!' : pct >= 0.5 ? 'Solid effort!' : 'Every miss is a lesson.'
     return (
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '40px 20px 80px' }}>
+      <div style={{ maxWidth: 600, margin: '0 auto', padding: '40px 20px 80px' }}>
         <AptiStyles />
         <style>{PLAYER_CSS}</style>
         {answeredHere > 0 && <Burst key={burstKey} big />}
@@ -350,7 +485,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
             {isDaily ? '🔥' : isChallenge ? '⚡' : kind === 'review' ? '↺' : '🎯'}
           </div>
           <p className="mono-label" style={{ marginTop: 14 }}>
-            {isDaily ? `Day ${streak || 1} complete` : isChallenge ? 'Challenge complete' : 'Session complete'}
+            {isDaily ? `Day ${streak || 1} complete` : isChallenge ? 'Challenge complete' : test ? (test.level ? `${test.title}, level ${test.level}` : test.title) : 'Session complete'}
           </p>
           <h1 style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 40, lineHeight: 1.02, margin: '6px 0 8px' }}>
             {headline}
@@ -360,7 +495,11 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               ? 'Today’s set is done and your streak is safe.'
               : isChallenge
                 ? 'Same 3 questions for every student today. Your rank is on the Today page.'
-                : 'Extra practice banked. It all counts toward your level.')}
+                : isLevel
+                  ? clearedLevel
+                    ? lastLevel ? 'That was the hardest level. Revision brings back the questions you missed.' : 'The next one is a little harder. You are ready for it.'
+                    : `You need ${PASS_MARK} of ${TEST_SIZE} to clear this level. Read what went wrong, then try fresh questions.`
+                  : 'Extra practice done. It all counts toward your level.')}
           </p>
         </div>
 
@@ -380,9 +519,9 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               ))}
             </div>
 
-            {Object.keys(s.ratingDeltas ?? {}).length > 0 && (
+            {ratingRows.length > 0 && (
               <Card style={{ marginTop: 12, padding: 0, overflow: 'hidden' }}>
-                {Object.entries(s.ratingDeltas).map(([domain, delta], i) => (
+                {ratingRows.map(([domain, delta], i) => (
                   <div key={domain} style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                     padding: '14px 20px', borderTop: i > 0 ? `1px solid ${COLORS.hair}` : 'none',
@@ -395,6 +534,28 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
                 ))}
               </Card>
             )}
+          </div>
+        )}
+
+        {/* question by question: right or wrong, and time against the target */}
+        {Object.keys(history).length > 0 && (
+          <div className="apti-in" style={{ animationDelay: '0.18s', marginTop: 22 }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6, letterSpacing: -0.3 }}>Question by question</h2>
+            {questions.map((x, i) => {
+              const h = history[i]
+              if (!h) return null
+              const secs = Math.round(h.reveal.timeMs / 1000), slow = secs > h.reveal.benchmarkSec
+              return (
+                <button key={x.id} onClick={() => setPeek(i)} className="sp-tool" style={{
+                  display: 'grid', gridTemplateColumns: '26px minmax(0,1fr) auto', gap: 10, alignItems: 'center', width: '100%', textAlign: 'left',
+                  borderBottom: `1px solid ${COLORS.hair}`, borderRadius: 0, padding: '12px 2px', fontWeight: 500,
+                }}>
+                  <strong aria-label={h.reveal.correct ? 'Right' : 'Wrong'} style={{ color: h.reveal.correct ? COLORS.correct : COLORS.wrong, fontSize: 17 }}>{h.reveal.correct ? '✓' : '✕'}</strong>
+                  <span style={{ color: '#121212', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.skill_name}</span>
+                  <span style={{ color: slow ? '#8A4B0A' : COLORS.muted, fontVariantNumeric: 'tabular-nums' }}>{clock(secs)} / {clock(h.reveal.benchmarkSec)}</span>
+                </button>
+              )
+            })}
           </div>
         )}
 
@@ -423,7 +584,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
         )}
 
         {/* keep going: never a dead end */}
-        {nextUp && (nextUp.dueReviews > 0 || nextUp.weakestSkill) && (
+        {!isLevel && nextUp && (nextUp.dueReviews > 0 || nextUp.weakestSkill) && (
           <div className="apti-in" style={{ animationDelay: '0.3s', marginTop: 18 }}>
             <p className="mono-label" style={{ marginBottom: 10 }}>On a roll? Keep going</p>
             <div style={{ display: 'grid', gap: 10 }}>
@@ -452,6 +613,14 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
         )}
 
         <div className="apti-in" style={{ animationDelay: '0.38s', marginTop: 22 }}>
+          {moreError && <p role="alert" style={{ color: COLORS.wrong, fontSize: 14.5, marginBottom: 10 }}>{moreError}</p>}
+          {isLevel && test.topicId && (
+            <PrimaryBtn disabled={moreBusy} style={{ marginBottom: 10 }} onClick={() => startMore(
+              clearedLevel && lastLevel ? { kind: 'revision', topicId: test.topicId! }
+                : { kind: 'level', topicId: test.topicId!, level: test.level! + (clearedLevel ? 1 : 0) })}>
+              {clearedLevel ? (lastLevel ? 'Revise this topic →' : `Start level ${test.level! + 1} →`) : `Try level ${test.level} again →`}
+            </PrimaryBtn>
+          )}
           <button
             onClick={() => router.push(`/practice/review/${setId}`)}
             className="apti-option"
@@ -478,13 +647,20 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
               {isChallenge ? 'Challenge a friend ↗' : 'Share my streak ↗'}
             </button>
           )}
-          <PrimaryBtn onClick={() => router.push('/practice')}>Back to Today</PrimaryBtn>
+          {isLevel ? (
+            <button onClick={() => router.push('/practice/map')} className="sp-tool" style={{ width: '100%' }}>Back to topics</button>
+          ) : (
+            <PrimaryBtn onClick={() => router.push(test?.mode === 'set' ? '/practice/sets' : test?.mode === 'saved' ? '/practice/saved' : test ? '/practice/map' : '/practice')}>
+              {test?.mode === 'set' ? 'Pick another set' : test?.mode === 'saved' ? 'Back to saved questions' : test ? 'Back to topics' : 'Back to Today'}
+            </PrimaryBtn>
+          )}
           {isDaily && (
             <p style={{ color: COLORS.muted, fontSize: 13.5, marginTop: 16, textAlign: 'center', lineHeight: 1.6 }}>
               Tomorrow: a fresh set of 10, plus today&rsquo;s misses for another try.
             </p>
           )}
         </div>
+        {peekPanel}
       </div>
     )
   }
@@ -494,6 +670,19 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
   const overBenchmark = reveal ? Math.round(reveal.timeMs / 1000) - reveal.benchmarkSec : 0
   const praise = PRAISE[(cursor + combo) % PRAISE.length]
   const comboLine = COMBO_LINES[combo]
+
+  const hasContext = !!(q.passage || q.figure)
+  const isLevelTest = test?.mode === 'level'
+  const sessionTitle = test ? (test.level ? `${test.title}, level ${test.level}` : test.title)
+    : kind === 'daily' ? 'Today\u2019s set' : kind === 'challenge' ? 'Daily challenge' : kind === 'review' ? 'Past mistakes' : q.skill_name || 'Practice'
+  const isSaved = saved.has(q.id)
+  const tools = (
+    <>
+      <button className="sp-tool" aria-pressed={isSaved} onClick={toggleSave}>{isSaved ? '★ Saved' : '☆ Save'}</button>
+      <button className="sp-tool" aria-pressed={padOpen} onClick={() => setPadOpen((v) => !v)}>✎ Rough work</button>
+      <button className="sp-tool" aria-pressed={reporting} onClick={() => setReporting((v) => !v)}>⚑ Report</button>
+    </>
+  )
 
   const optionState = (key: string): 'idle' | 'selected' | 'correct' | 'wrong' | 'dim' => {
     if (phase !== 'reveal' || !reveal) return selected === key ? 'selected' : 'idle'
@@ -511,36 +700,36 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
   }
 
   return (
-    <div style={{ maxWidth: 620, margin: '0 auto', padding: '16px 20px 240px' }}>
+    <div>
       <AptiStyles />
       <style>{PLAYER_CSS}</style>
       {phase === 'reveal' && reveal?.correct && <Burst key={burstKey} />}
 
-      {/* ---- top bar: exit · per-question dots · combo · sound ---- */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-        <Link href="/practice" aria-label="Save and exit" style={{ color: COLORS.muted2, fontSize: 20, lineHeight: 1, padding: 4 }}>✕</Link>
-        <div style={{ flex: 1, display: 'flex', gap: 4 }} aria-label={`Question ${cursor + 1} of ${questions.length}`}>
+      <header className="sp-top">
+        <div className="sp-top-in">
+          <Link href={test?.mode === 'set' ? '/practice/sets' : test ? '/practice/map' : '/practice'} aria-label="Save and exit" title="Save and exit"
+            style={{ color: COLORS.muted, fontSize: 20, lineHeight: 1, padding: 10, margin: '-4px -4px -4px -10px' }}>✕</Link>
+          <span className="sp-title" style={{ flex: 1 }}>{sessionTitle}</span>
+          <span key={`run-${combo}`} className={`sp-combo${combo > 0 ? ' sp-pulse' : ''}`} style={{
+            display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 100,
+            background: combo >= 3 ? '#FFF4E5' : 'transparent', fontSize: 14.5, fontWeight: 700,
+          }} title="Right answers in a row">
+            <span className={combo >= 3 ? 'sp-flame' : ''} style={{ filter: combo > 0 ? 'none' : 'grayscale(1) opacity(.5)' }}>🔥</span>{combo}
+          </span>
+          <Timer key={`time-${cursor}`} since={shownAt} target={reveal?.benchmarkSec ?? q.benchmarkSec} stoppedAt={reveal?.timeMs ?? null} />
+          <button onClick={fb.toggle} aria-label={fb.soundOn ? 'Mute sounds' : 'Turn sounds on'} style={{
+            background: 'none', border: 'none', cursor: 'pointer', fontSize: 17, padding: 8,
+          }}>{fb.soundOn ? '🔊' : '🔇'}</button>
+        </div>
+        <div className="sp-dots" style={{ display: 'flex', gap: 4, padding: '0 20px 10px' }} role="img" aria-label={`Question ${cursor + 1} of ${questions.length}`}>
           {marks.map((m, i) => (
             <span key={i} style={{
-              flex: 1, height: 10, borderRadius: 100, transition: 'background .3s',
-              background: m === 'ok' ? COLORS.correct : m === 'miss' ? COLORS.wrong : m === 'prior' ? '#B9C4E8'
-                : i === cursor ? COLORS.blue : '#E6E0D3',
-              opacity: i === cursor && !m ? 0.55 : 1,
+              flex: 1, height: 7, borderRadius: 100, transition: 'background .3s',
+              background: m === 'ok' ? COLORS.correct : m === 'miss' ? COLORS.wrong : m === 'prior' ? '#B9C4E8' : i === cursor ? '#8FA6F5' : '#E6E0D3',
             }} />
           ))}
         </div>
-        <span key={combo} className={combo > 0 ? 'sp-pulse' : ''} style={{
-          display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 100,
-          background: combo >= 3 ? '#FFF4E5' : '#F4EFE4', border: `1px solid ${combo >= 3 ? '#F7D9A8' : COLORS.hair}`,
-          fontSize: 14, fontWeight: 700, minWidth: 52, justifyContent: 'center',
-        }} title="Correct answers in a row">
-          <span className={combo >= 3 ? 'sp-flame' : ''} style={{ filter: combo > 0 ? 'none' : 'grayscale(1) opacity(.5)' }}>🔥</span>
-          <Mono>{combo}</Mono>
-        </span>
-        <button onClick={fb.toggle} aria-label={fb.soundOn ? 'Mute sounds' : 'Turn sounds on'} style={{
-          background: 'none', border: 'none', cursor: 'pointer', fontSize: 17, padding: 4, opacity: 0.7,
-        }}>{fb.soundOn ? '🔊' : '🔇'}</button>
-      </div>
+      </header>
 
       {toast && (
         <div style={{ position: 'fixed', top: 70, left: 0, right: 0, zIndex: 70, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
@@ -551,16 +740,33 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
         </div>
       )}
 
+      <RoughPad open={padOpen} onClose={() => setPadOpen(false)} />
+      {peekPanel}
+
+      <div className={`sp-body${hasContext ? ' sp-split' : ''}`}>
+      <div className="sp-main">
+      {hasContext && <div className="sp-context"><QuestionContext passage={q.passage} figure={q.figure} /></div>}
+      <div>
       {/* ---- question ---- */}
       <div key={q.id} className="apti-in">
         <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Mono style={{ fontSize: 13, color: COLORS.muted }}>Q{cursor + 1} of {questions.length}</Mono>
-          <Chip>{q.skill_name || DOMAIN_LABELS[q.domain] || 'Practice'}</Chip>
+          <strong style={{ fontSize: 15 }}>Question {cursor + 1} of {questions.length}</strong>
+          <span style={{ fontSize: 15, color: COLORS.muted }}>{q.skill_name || DOMAIN_LABELS[q.domain] || 'Practice'}</span>
           {isReviewSlot && <Chip color={COLORS.stretch} bg={COLORS.stretchBg}>↺ Second try</Chip>}
           {isStretchSlot && <Chip color={COLORS.purple} bg="rgba(106,75,224,0.12)">◆ Bonus challenge</Chip>}
         </div>
 
-        <QuestionContext passage={q.passage} figure={q.figure} />
+        <div className="sp-tools">{tools}</div>
+        {reporting && (
+          <div role="group" aria-label="What is wrong with this question?" style={{ background: '#FFFFFF', border: `1px solid ${COLORS.hair}`, borderRadius: 14, padding: 14, marginBottom: 16 }}>
+            <p style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>What is wrong with this question?</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {REPORT_REASONS.map(([k, label]) => (
+                <button key={k} onClick={() => report(k)} className="sp-tool" style={{ border: `1px solid ${COLORS.hair}` }}>{label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div style={{ fontSize: 19.5, lineHeight: 1.55, marginBottom: 22, whiteSpace: 'pre-wrap', fontWeight: 500 }}>
           <MiniMd text={q.stem_md} />
         </div>
@@ -720,6 +926,36 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           <TutorPanel key={reveal.attemptId ?? 'tutor'} scope="set" attemptId={reveal.attemptId} correct={reveal.correct} />
         </div>
       )}
+
+      </div>
+      </div>
+
+      {/* ---- laptop side panel ---- */}
+      <aside className="sp-rail" aria-label="Question list and tools">
+        <strong style={{ fontSize: 16 }}>Questions</strong>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, margin: '12px 0 12px' }}>
+          {marks.map((m, i) => (
+            <button key={i} className="sp-cell" disabled={!history[i] || i === cursor} onClick={() => setPeek(i)}
+              aria-label={`Question ${i + 1}${m === 'ok' ? ', right' : m === 'miss' ? ', wrong' : i === cursor ? ', now' : ''}`}
+              style={{
+                cursor: history[i] && i !== cursor ? 'pointer' : 'default',
+                background: m === 'ok' ? '#DDF3E6' : m === 'miss' ? '#FDE8E8' : m === 'prior' ? '#EEF2FF' : '#FFFFFF',
+                borderColor: i === cursor ? COLORS.blue : m === 'ok' ? '#9FD8BE' : m === 'miss' ? '#F3B9B9' : COLORS.hair,
+                boxShadow: i === cursor ? `0 0 0 1.5px ${COLORS.blue}` : 'none',
+                color: m === 'ok' ? '#0B4A35' : m === 'miss' ? '#8E1F1F' : i === cursor ? COLORS.blue : COLORS.muted,
+              }}>{i + 1}</button>
+          ))}
+        </div>
+        <p style={{ fontSize: 14, color: COLORS.muted, lineHeight: 1.5, marginBottom: 18 }}>
+          {Object.keys(history).length > 0 ? 'Click a number to look back at it.'
+            : isLevelTest ? `Get ${PASS_MARK} of ${questions.length} right to clear the level.` : 'Your answers show up here.'}
+        </p>
+        <div style={{ display: 'grid', justifyItems: 'start', borderTop: `1px solid ${COLORS.hair}`, padding: '12px 0', marginLeft: -10 }}>{tools}</div>
+        <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.7, borderTop: `1px solid ${COLORS.hair}`, paddingTop: 14 }}>
+          Keys: A to D to pick, 1 to 3 for how sure you are, Enter for next, S to save, R for rough work.
+        </p>
+      </aside>
+      </div>
 
       {/* ---- bottom action sheet ---- */}
       <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 60, paddingBottom: 'env(safe-area-inset-bottom)' }}>

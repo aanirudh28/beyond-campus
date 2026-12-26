@@ -58,6 +58,8 @@ export default function AptiConsole() {
   const [genCount, setGenCount] = useState(4)
   const [genLog, setGenLog] = useState<string[]>([])
   const [status, setStatus] = useState('')
+  const [packNote, setPackNote] = useState('')
+  const [reports, setReports] = useState<{ questionId: string; reason: string; stem: string; at: string }[]>([])
   const pwRef = useRef('')
 
   const api = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
@@ -73,6 +75,7 @@ export default function AptiConsole() {
   const loadAll = useCallback(async () => {
     const [ov, q] = await Promise.all([api('overview'), api('queue')])
     setSkills(ov.skills)
+    setReports(ov.reports ?? [])
     setDrafts(q.drafts)
   }, [api])
 
@@ -130,6 +133,21 @@ export default function AptiConsole() {
       await api('update', { id: current.id, payload: editPayload })
       setDrafts((d) => d.map((x) => x.id === current.id ? { ...x, payload: editPayload } : x))
       setEditing(false); setRevealed(false); setPicked(null)
+    } finally { setBusy(false) }
+  }
+
+  const loadPack = async () => {
+    if (busy) return
+    setBusy(true)
+    setPackNote('Adding questions. This can take up to a minute…')
+    try {
+      const r = await api('load_pack')
+      setPackNote(r.added > 0
+        ? `Done. Added ${r.added} questions. Students now have ${r.live} in total.`
+        : `Nothing to add. All ${r.inPack} are already live, and students have ${r.live} in total.`)
+      loadAll()
+    } catch (e) {
+      setPackNote(`That did not work: ${(e as Error).message}`)
     } finally { setBusy(false) }
   }
 
@@ -218,6 +236,29 @@ export default function AptiConsole() {
           ))}
         </div>
       </header>
+
+      <section style={{ border: `1px solid ${COLORS.hair}`, borderRadius: 16, padding: 18, marginBottom: 24 }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <strong style={{ fontSize: 16 }}>{totalApproved.toLocaleString('en-IN')} questions live</strong>
+            <p style={{ fontSize: 13.5, color: COLORS.muted, marginTop: 4 }}>
+              Adds the newest batch that shipped with the site. It never changes or repeats questions you already have.
+            </p>
+          </div>
+          <button onClick={loadPack} disabled={busy} style={{ ...btn(GRAD), opacity: busy ? 0.5 : 1 }}>Load new questions</button>
+        </div>
+        {packNote && <p role="status" style={{ fontSize: 14, marginTop: 12 }}>{packNote}</p>}
+        {reports.length > 0 && (
+          <details style={{ marginTop: 14 }}>
+            <summary style={{ cursor: 'pointer', fontSize: 14 }}>Problems reported by students ({reports.length})</summary>
+            {reports.map((r) => (
+              <p key={r.questionId + r.at} style={{ fontSize: 13.5, marginTop: 10, lineHeight: 1.5 }}>
+                <strong>{r.reason}</strong>: {r.stem}
+              </p>
+            ))}
+          </details>
+        )}
+      </section>
 
       {/* ================= REVIEW ================= */}
       {tab === 'review' && !current && (

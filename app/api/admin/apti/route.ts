@@ -4,7 +4,8 @@ export const maxDuration = 60
 import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { serviceClient } from '@/lib/tracker'
-import { loadCurriculum, type QuestionPayload } from '@/lib/apti'
+import { loadCurriculum, loadQuestionMeta, clearAptiCaches, type QuestionPayload } from '@/lib/apti'
+import { loadPack } from '@/lib/apti-pack'
 import {
   buildGenerationPrompt, buildVerificationPrompt,
   GENERATION_SCHEMA, VERIFICATION_SCHEMA,
@@ -41,11 +42,15 @@ export async function POST(req: Request) {
 
     switch (body.action) {
       case 'overview': {
-        const curriculum = await loadCurriculum()
-        const { data: rows } = await svc
-          .from('apti_questions').select('skill_id, status')
+        clearAptiCaches()
+        const [curriculum, rows, { data: reports }] = await Promise.all([
+          loadCurriculum(),
+          loadQuestionMeta(),
+          svc.from('apti_events').select('props, created_at').eq('name', 'question_reported')
+            .order('id', { ascending: false }).limit(30),
+        ])
         const counts = new Map<string, { approved: number; draft: number }>()
-        for (const r of rows ?? []) {
+        for (const r of rows) {
           const c = counts.get(r.skill_id) ?? { approved: 0, draft: 0 }
           if (r.status === 'approved') c.approved++
           if (r.status === 'draft') c.draft++
@@ -53,6 +58,7 @@ export async function POST(req: Request) {
         }
         const topicById = new Map(curriculum.topics.map((t) => [t.id, t]))
         return NextResponse.json({
+          reports: (reports ?? []).map((r) => ({ ...r.props, at: r.created_at })),
           skills: curriculum.skills.map((s) => ({
             id: s.id,
             slug: s.slug,
@@ -63,6 +69,17 @@ export async function POST(req: Request) {
             draft: counts.get(s.id)?.draft ?? 0,
           })),
         })
+      }
+
+      // Adds the questions that shipped with the site. Safe to press twice.
+      case 'load_pack': {
+        try {
+          const result = await loadPack(svc)
+          clearAptiCaches()
+          return NextResponse.json(result)
+        } catch (e) {
+          return NextResponse.json({ error: (e as Error).message }, { status: 500 })
+        }
       }
 
       case 'generate': {

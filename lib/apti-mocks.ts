@@ -2,7 +2,7 @@
 // Blueprints live here as code; attempts live in apti_mock_attempts.
 
 import { serviceClient } from '@/lib/tracker'
-import { loadCurriculum, type QuestionRow } from '@/lib/apti'
+import { loadCurriculum, loadBank, recentQuestionIds, type QuestionRow } from '@/lib/apti'
 import { expectedScore } from '@/lib/apti-engine'
 import { COMPANIES, type CompanyPattern } from '@/lib/apti-companies'
 
@@ -74,22 +74,20 @@ export interface MockSectionRow { name: string; question_ids: string[]; seconds:
 export async function buildMockAttempt(userId: string, blueprint: Blueprint) {
   const svc = serviceClient()
   const curriculum = await loadCurriculum()
-  const [{ data: bank }, { data: states }, { data: recent }] = await Promise.all([
-    svc.from('apti_questions').select('id, skill_id, rating').eq('status', 'approved'),
+  const [bank, { data: states }, recent] = await Promise.all([
+    loadBank(),
     svc.from('apti_skill_state').select('skill_id, rating').eq('user_id', userId),
-    svc.from('apti_attempts').select('question_id')
-      .eq('user_id', userId)
-      .gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString()),
+    recentQuestionIds(userId, 30),
   ])
   const ratingOf = new Map((states ?? []).map((s) => [s.skill_id, s.rating]))
-  const seen = new Set((recent ?? []).map((a) => a.question_id))
+  const seen = new Set(recent)
 
   const used = new Set<string>()
   const sections: MockSectionRow[] = []
   let totalSeconds = 0
 
   for (const sec of blueprint.sections) {
-    const pool = (bank ?? []).filter((q) =>
+    const pool = bank.filter((q) =>
       !used.has(q.id) &&
       (!sec.domain || curriculum.domainOfSkill(q.skill_id) === sec.domain))
     const closeness = (q: { skill_id: string; rating: number }) =>
