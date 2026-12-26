@@ -4,7 +4,7 @@
 export interface FigureSeries { name: string; values: number[] }
 export type Figure =
   | { kind: 'table'; title: string; columns: string[]; rows: (string | number)[][]; note?: string }
-  | { kind: 'bar' | 'line'; title: string; unit: string; labels: string[]; series: FigureSeries[]; note?: string }
+  | { kind: 'bar' | 'line'; title: string; unit: string; labels: string[]; series: FigureSeries[]; note?: string; axisFrom?: number } // axisFrom: a deliberately cut-off axis
   | { kind: 'pie'; title: string; unit: string; slices: { label: string; value: number }[]; note?: string }
 
 // Plain-text version: screen readers, the AI tutor and search engines all read this.

@@ -64,7 +64,8 @@ const W = 340, H = 200, TOP = 22, BASE = 172
 
 function XYFigure({ f }: { f: Extract<Figure, { kind: 'bar' | 'line' }> }) {
   const max = Math.max(...f.series.flatMap((s) => s.values))
-  const y = (v: number) => BASE - (v / max) * (BASE - TOP)
+  const from = f.axisFrom ?? 0
+  const y = (v: number) => BASE - ((v - from) / (max - from)) * (BASE - TOP)
   const band = W / f.labels.length
   const cx = (i: number) => band * (i + 0.5)
   const n = f.series.length
