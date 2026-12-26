@@ -10,7 +10,7 @@ interface BlueprintInfo { slug: string; kind: string; name: string; tagline: str
 interface AttemptRow { id: string; blueprint_slug: string; kind: string; score: number | null; max_score: number | null; started_at: string; submitted_at: string | null }
 
 // The mock fear ladder (docs/aptitude/07): stakes ramp deliberately —
-// checkpoint → section tests → (soon) full sims.
+// checkpoint → section tests → full paper.
 export default function MocksPage() {
   const [blueprints, setBlueprints] = useState<BlueprintInfo[]>([])
   const [attempts, setAttempts] = useState<AttemptRow[]>([])
@@ -75,7 +75,7 @@ export default function MocksPage() {
           Nobody likes mocks. <em style={{ fontStyle: 'italic', color: COLORS.blueSoft }}>That&rsquo;s why yours start small.</em>
         </h1>
         <p style={{ color: COLORS.muted, fontSize: 14.5, lineHeight: 1.6 }}>
-          Fifteen minutes, not sixty. Every result ends in a fix plan, never just a score.
+          Start with 15 minutes and build up to a full 50 question paper. Every result ends with what to fix, never just a score.
         </p>
       </header>
 
@@ -92,6 +92,7 @@ export default function MocksPage() {
               <Chip>{b.minutes} min</Chip>
               {b.kind === 'checkpoint' && <Chip color={COLORS.blueSoft} bg="rgba(43,80,232,0.1)">Level 1</Chip>}
               {b.kind === 'section' && <Chip color="#2B50E8" bg="rgba(106,75,224,0.1)">Level 2</Chip>}
+              {b.kind === 'mixed' && <Chip color={COLORS.stretch} bg={COLORS.stretchBg}>Level 3</Chip>}
             </div>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{b.name}</h2>
             <p style={{ fontSize: 13.5, color: COLORS.muted, lineHeight: 1.55, marginBottom: 14 }}>{b.tagline}</p>
@@ -109,16 +110,6 @@ export default function MocksPage() {
           </Card>
         )
       })}
-
-      {/* coming rungs — honest ghosts */}
-      <div className="apti-in" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '4px 0 30px' }}>
-        {['Full mixed mock · Level 3'].map((n) => (
-          <span key={n} style={{
-            padding: '10px 16px', fontSize: 13, borderRadius: 100,
-            color: '#D6CFBF', border: '1px dashed #D6CFBF',
-          }}>{n}, coming soon</span>
-        ))}
-      </div>
 
       {/* history */}
       {attempts.filter((a) => a.submitted_at).length > 0 && (
@@ -160,7 +151,7 @@ export default function MocksPage() {
             <div style={{ fontSize: 14, color: COLORS.muted, lineHeight: 1.7, marginBottom: 22 }}>
               One slow breath first. Then three rules:
               <br />① First pass: answer what flows, mark what doesn&rsquo;t.
-              <br />② Anything past 90 seconds, move on. Marked ≠ lost.
+              <br />② Anything past 90 seconds, mark it and move on.
               <br />③ No feedback until the end. That&rsquo;s the point.
             </div>
             <PrimaryBtn onClick={() => start(ritual)} disabled={busy}>

@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { loadCurriculum, loadSetQuestions, clientSafeQuestion } from '@/lib/apti'
-import { blueprintBySlug, type MockSectionRow } from '@/lib/apti-mocks'
+import { analyseAttempt, blueprintBySlug, type MockSectionRow } from '@/lib/apti-mocks'
 
 // Loads one owned mock attempt. Before submission: stems/options only, no
 // answers anywhere near the wire. After submission: the report.
@@ -29,7 +29,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   if (attempt.submitted_at) {
-    return NextResponse.json({ ...base, report: attempt.report, score: attempt.score, maxScore: attempt.max_score })
+    const [analysis, { data: tries }] = await Promise.all([
+      analyseAttempt({ sections: attempt.sections, answers: attempt.answers, per_q_seconds: attempt.per_q_seconds }),
+      svc.from('apti_mock_attempts').select('id, score, max_score, submitted_at')
+        .eq('user_id', user.id).eq('blueprint_slug', attempt.blueprint_slug)
+        .not('submitted_at', 'is', null).lte('submitted_at', attempt.submitted_at)
+        .order('submitted_at', { ascending: false }).limit(5),
+    ])
+    return NextResponse.json({
+      ...base, report: attempt.report, score: attempt.score, maxScore: attempt.max_score, analysis,
+      tries: (tries ?? []).map((t) => ({ score: t.score, maxScore: t.max_score, date: t.submitted_at })).reverse(),
+    })
   }
 
   const sections = attempt.sections as MockSectionRow[]

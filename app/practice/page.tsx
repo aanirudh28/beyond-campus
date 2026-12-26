@@ -414,7 +414,7 @@ export default function PracticePage() {
                   <ExploreCard
                     href="/practice/mocks"
                     glyph="⏱" title="Timed mock test"
-                    line="15 minutes, like the real test."
+                    line="From 15 minutes to a full 50 question paper."
                     accent="#E8E2FF"
                   />
                   <ExploreCard

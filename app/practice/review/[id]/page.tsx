@@ -211,9 +211,11 @@ function QuestionCard({ item, open, onToggle, mockId }: {
   return (
     <Card style={{ padding: 0, marginBottom: 10, overflow: 'hidden' }}>
       <button
+        id={`q-${item.index}`}
         onClick={onToggle}
         aria-expanded={open}
         style={{
+          scrollMarginTop: 80,
           display: 'flex', alignItems: 'flex-start', gap: 13, width: '100%',
           padding: '16px 18px', background: 'none', border: 'none', cursor: 'pointer',
           color: '#121212', fontFamily: 'inherit', textAlign: 'left', fontSize: 14.5,
@@ -316,10 +318,12 @@ function QuestionCard({ item, open, onToggle, mockId }: {
 
 export default function ReviewPage({ params, searchParams }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ type?: string }>
+  searchParams: Promise<{ type?: string; q?: string }>
 }) {
   const { id } = use(params)
-  const isMock = use(searchParams).type === 'mock'
+  const search = use(searchParams)
+  const isMock = search.type === 'mock'
+  const jumpTo = Number(search.q) || 0   // opened from one question in a mock report
   const [meta, setMeta] = useState<ReviewMeta | null>(null)
   const [items, setItems] = useState<ReviewItem[]>([])
   const [filter, setFilter] = useState<Filter>('all')
@@ -340,6 +344,12 @@ export default function ReviewPage({ params, searchParams }: {
         if (!d || cancelled) return
         setMeta(d.meta)
         setItems(d.items)
+        const target = d.items.find((i) => i.index === jumpTo)
+        if (target) {
+          setOpenIds({ [target.questionId]: true })
+          setTimeout(() => document.getElementById(`q-${target.index}`)?.scrollIntoView({ block: 'start' }), 80)
+          return
+        }
         // land on the misses when there are some — that's what review is for
         const missed = d.items.filter((i) => i.status !== 'correct').length
         if (missed > 0 && missed < d.items.length) setFilter('missed')

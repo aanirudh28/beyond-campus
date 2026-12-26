@@ -2,16 +2,19 @@
 // Blueprints live here as code; attempts live in apti_mock_attempts.
 
 import { serviceClient } from '@/lib/tracker'
-import { loadCurriculum, loadBank, recentQuestionIds, type QuestionRow } from '@/lib/apti'
+import { loadCurriculum, loadBank, loadSetQuestions, recentQuestionIds, type QuestionRow } from '@/lib/apti'
 import { expectedScore } from '@/lib/apti-engine'
+import { analyseMock, bandCuts, bandOf, pickSection, type MockAnalysis, type MockItem } from '@/lib/apti-mock-core'
 
-// ---------------- blueprints (the fear ladder, rungs 1–2) ----------------
+// ---------------- blueprints (the fear ladder, rungs 1–3) ----------------
 
 export interface BlueprintSection {
   name: string
   domain?: string          // restrict to one domain; omit = mixed
   count: number            // target; adapts down if the bank is thinner
   seconds: number
+  groups?: number          // passages or charts in this section, kept whole
+  groupSize?: number       // questions on each of them
 }
 export interface Blueprint {
   slug: string
@@ -55,8 +58,21 @@ export const BLUEPRINTS: Blueprint[] = [
     slug: 'section-di',
     kind: 'section',
     name: 'Data Interpretation Test',
-    tagline: 'Tables, charts and pies against the clock, like TCS and SHL style tests.',
-    sections: [{ name: 'Data Interpretation', domain: 'di', count: 10, seconds: 900 }],
+    tagline: 'Two charts or tables, five questions on each, against the clock.',
+    sections: [{ name: 'Data Interpretation', domain: 'di', count: 10, seconds: 900, groups: 2, groupSize: 5 }],
+  },
+  {
+    // A general paper. It is not modelled on any company's test.
+    slug: 'full',
+    kind: 'mixed',
+    name: 'Full Mock',
+    tagline: 'A complete aptitude paper: quant, logical, verbal and data interpretation. One clock for the whole paper, and you can move between sections.',
+    sections: [
+      { name: 'Quant', domain: 'quant', count: 15, seconds: 900 },
+      { name: 'Logical', domain: 'logical', count: 15, seconds: 1020 },
+      { name: 'Verbal', domain: 'verbal', count: 12, seconds: 600, groups: 1, groupSize: 4 },
+      { name: 'Data', domain: 'di', count: 8, seconds: 480, groups: 2, groupSize: 4 },
+    ],
   },
 ]
 
@@ -89,6 +105,14 @@ export async function buildMockAttempt(userId: string, blueprint: Blueprint) {
     const pool = bank.filter((q) =>
       !used.has(q.id) &&
       (!sec.domain || curriculum.domainOfSkill(q.skill_id) === sec.domain))
+    if (blueprint.kind === 'mixed' || sec.groups) {
+      const ids = pickSection({ pool, count: sec.count, groups: sec.groups ?? 0, groupSize: sec.groupSize ?? 0, seen })
+      for (const id of ids) used.add(id)
+      const seconds = Math.round(sec.seconds * (ids.length / sec.count))
+      sections.push({ name: sec.name, question_ids: ids, seconds })
+      totalSeconds += seconds
+      continue
+    }
     const closeness = (q: { skill_id: string; rating: number }) =>
       Math.abs(expectedScore(ratingOf.get(q.skill_id) ?? 1000, q.rating) - 0.7)
     const ranked = [
@@ -133,6 +157,51 @@ export async function buildMockAttempt(userId: string, blueprint: Blueprint) {
 
 // ---------------- grading & report ----------------
 
+// Seconds come from the browser, so never trust them as they are.
+const clampSeconds = (v: unknown) => Math.max(0, Math.min(Number(v) || 0, 1800))
+
+// Worked out from the stored answers each time, so older mocks get it too.
+export async function analyseAttempt(attempt: {
+  sections: MockSectionRow[]
+  answers: Record<string, string> | null
+  per_q_seconds: Record<string, number> | null
+}): Promise<MockAnalysis> {
+  const ids = attempt.sections.flatMap((s) => s.question_ids)
+  const [curriculum, bank, questions] = await Promise.all([loadCurriculum(), loadBank(), loadSetQuestions(ids)])
+  const byId = new Map(questions.map((q) => [q.id, q]))
+  const topicById = new Map(curriculum.topics.map((t) => [t.id, t]))
+  const cutsFor = new Map<string, [number, number]>()
+  const cuts = (domain: string) => {
+    const known = cutsFor.get(domain)
+    if (known) return known
+    const made = bandCuts(bank.filter((q) => curriculum.domainOfSkill(q.skill_id) === domain).map((q) => q.rating))
+    cutsFor.set(domain, made)
+    return made
+  }
+  const items: MockItem[] = []
+  for (const sec of attempt.sections) {
+    for (const qid of sec.question_ids) {
+      const q = byId.get(qid)
+      if (!q) continue
+      const chosen = attempt.answers?.[qid] ?? null
+      const skill = curriculum.skillById.get(q.skill_id)
+      items.push({
+        n: items.length + 1,
+        section: sec.name,
+        skillId: q.skill_id,
+        skill: skill?.name ?? '',
+        topicId: skill?.topic_id ?? '',
+        topic: topicById.get(skill?.topic_id ?? '')?.name ?? '',
+        band: bandOf(q.rating, cuts(curriculum.domainOfSkill(q.skill_id))),
+        status: !chosen ? 'blank' : (q.payload.answer.keys ?? []).includes(chosen) ? 'right' : 'wrong',
+        seconds: clampSeconds(attempt.per_q_seconds?.[qid]),
+        target: q.time_benchmark_sec,
+      })
+    }
+  }
+  return analyseMock(items)
+}
+
 export interface MockReport {
   score: number
   maxScore: number
@@ -176,11 +245,11 @@ export async function gradeMockAttempt(
       const agg = perSkill.get(q.skill_id) ?? { correct: 0, total: 0 }
       agg.total++; if (isCorrect) agg.correct++
       perSkill.set(q.skill_id, agg)
-      const secs = Math.max(0, Math.min(perQSeconds[qid] ?? 0, 1800))
+      const secs = clampSeconds(perQSeconds[qid])
       sinkCandidates.push({ stem: q.payload.stem_md.slice(0, 90), seconds: secs, correct: isCorrect })
       attemptRows.push({
         user_id: userId, question_id: qid, set_id: attempt.id, context: 'mock',
-        correct: isCorrect, chosen: { key: chosen }, time_ms: Math.max(500, secs * 1000),
+        correct: isCorrect, chosen: { key: chosen }, time_ms: Math.max(500, Math.round(secs * 1000)),
       })
     }
     sectionScores.push({ name: sec.name, correct: secCorrect, total: sec.question_ids.length })
@@ -204,7 +273,10 @@ export async function gradeMockAttempt(
       redemptionsQueued = fresh.length
     }
   }
-  if (attemptRows.length > 0) await svc.from('apti_attempts').insert(attemptRows)
+  if (attemptRows.length > 0) {
+    const { error } = await svc.from('apti_attempts').insert(attemptRows)
+    if (error) console.error('mock answers not saved to history:', error.message)
+  }
 
   const weakSkills = [...perSkill.entries()]
     .filter(([, v]) => v.total >= 2 && v.correct / v.total < 0.6)

@@ -36,14 +36,14 @@ export const metadata: Metadata = {
 const STEPS = [
   { t: 'Find your level', d: 'Answer 8 quick questions. Apti works out where you stand in quant, reasoning and case maths.', time: '2 minutes' },
   { t: 'Practise 10 a day', d: 'Each day you get 10 questions picked for your level, with a full solution and a faster method after every answer.', time: '12 minutes a day' },
-  { t: 'See what is improving', d: 'Clear topics level by level, take short timed mocks, and see which topics still need work.', time: 'Updates daily' },
+  { t: 'See what is improving', d: 'Clear topics level by level, take timed mocks, and see which topics still need work.', time: 'Updates daily' },
 ]
 
 const TILES: { cls: string; emo: string; t: string; d: string; wide?: boolean }[] = [
   { cls: 'ap-t-blue', emo: '🎯', t: 'Never too easy, never too hard', d: 'Get questions right and they get harder. Miss a few and they ease off. You always practise at the edge of what you can do.', wide: true },
   { cls: 'ap-t-peach', emo: '↺', t: 'Mistakes come back', d: 'A question you get wrong returns after 1, 3 and 7 days until you get it right.' },
   { cls: 'ap-t-green', emo: '💡', t: 'Know why you got it wrong', d: 'Every wrong option is a common mistake, explained in one line, so you stop repeating it.' },
-  { cls: 'ap-t-lilac', emo: '⏱', t: 'Short mock tests', d: 'Start with a 15 minute mock, not a 60 minute exam. Each one ends with what to fix.' },
+  { cls: 'ap-t-lilac', emo: '⏱', t: 'Timed mock tests', d: 'Start with 15 minutes, then take a full 50 question paper. Each one ends with what to fix.' },
   { cls: 'ap-t-ink', emo: '📈', t: 'A score that tells the truth', d: 'Your level moves up when you get questions right and down when you miss. No fake progress.' },
 ]
 

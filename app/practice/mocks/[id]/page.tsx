@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import MockPlayer from '@/app/components/apti/MockPlayer'
+import MockPlayer, { clearSavedMock, readSavedMock } from '@/app/components/apti/MockPlayer'
 import { COLORS } from '@/app/components/apti/ui'
 import type { ClientQuestion } from '@/app/components/apti/SetPlayer'
 
@@ -33,12 +33,17 @@ export default function MockPlayPage({ params }: { params: Promise<{ id: string 
         if (!d || cancelled) return
         if (d.submittedAt) { router.replace(`/practice/mocks/${id}/report`); return }
         if (new Date(d.deadlineAt).getTime() < Date.now()) {
-          // out of time before it even loaded — grade what exists
+          // out of time before it loaded: grade what this device saved
+          const saved = readSavedMock(id)
           fetch('/api/apti/mock/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ attemptId: id, answers: {}, perQSeconds: {} }),
-          }).finally(() => router.replace(`/practice/mocks/${id}/report`))
+            body: JSON.stringify({ attemptId: id, answers: saved.answers, perQSeconds: saved.seconds }),
+          }).then((r) => {
+            if (!r.ok) throw new Error('submit failed')
+            clearSavedMock(id)
+            router.replace(`/practice/mocks/${id}/report`)
+          }).catch(() => { if (!cancelled) setError('Time is up, but we could not send your answers. They are saved on this device. Refresh to try again.') })
           return
         }
         setData(d)
