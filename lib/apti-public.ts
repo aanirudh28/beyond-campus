@@ -6,6 +6,7 @@
 // break a public page render.
 
 import { serviceClient } from '@/lib/tracker'
+import type { Figure } from '@/lib/apti-figure'
 import { loadCurriculum, type QuestionPayload } from '@/lib/apti'
 
 export interface PublicSkill { slug: string; name: string }
@@ -20,6 +21,8 @@ export interface PublicQuestion {
   seoSlug: string
   type: string
   stemMd: string
+  passage: string | null
+  figure: Figure | null
   options: { key: string; text: string; trap: string | null }[]
   answerKeys: string[] | null
   answerValue: number | null
@@ -89,6 +92,8 @@ async function toPublic(rows: SeoQuestionRow[]): Promise<PublicQuestion[]> {
       seoSlug: row.seo_slug,
       type: row.type,
       stemMd: row.payload.stem_md,
+      passage: row.payload.passage ?? null,
+      figure: row.payload.figure ?? null,
       options: (row.payload.options ?? []).map((o) => ({ key: o.key, text: o.text, trap: o.trap })),
       answerKeys: row.payload.answer.keys ?? null,
       answerValue: row.payload.answer.value ?? null,

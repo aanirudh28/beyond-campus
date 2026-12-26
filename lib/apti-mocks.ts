@@ -45,6 +45,20 @@ export const BLUEPRINTS: Blueprint[] = [
     tagline: 'Pure reasoning under the clock.',
     sections: [{ name: 'Logical', domain: 'logical', count: 12, seconds: 1080 }],
   },
+  {
+    slug: 'section-verbal',
+    kind: 'section',
+    name: 'Verbal Section Test',
+    tagline: 'Grammar, vocabulary and short passages. Speed matters more than you think.',
+    sections: [{ name: 'Verbal', domain: 'verbal', count: 15, seconds: 900 }],
+  },
+  {
+    slug: 'section-di',
+    kind: 'section',
+    name: 'Data Interpretation Test',
+    tagline: 'Tables, charts and pies against the clock, like TCS and SHL style tests.',
+    sections: [{ name: 'Data Interpretation', domain: 'di', count: 10, seconds: 900 }],
+  },
 ]
 
 export function blueprintBySlug(slug: string): Blueprint | undefined {

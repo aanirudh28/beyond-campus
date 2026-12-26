@@ -3,6 +3,8 @@
 import { use, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import QuestionContext from '@/app/components/apti/QuestionContext'
+import type { Figure } from '@/lib/apti-figure'
 import {
   GRAD, COLORS, Card, Chip, Mono, MiniMd, PrimaryBtn,
   AccuracyRing, AptiStyles,
@@ -23,6 +25,8 @@ interface ReviewItem {
   domain: string
   type: string
   stemMd: string
+  passage: string | null
+  figure: Figure | null
   options: { key: string; text: string }[]
   answerKeys: string[] | null
   answerValue: number | null
@@ -245,6 +249,7 @@ function QuestionCard({ item, open, onToggle, mockId }: {
 
       {open && (
         <div className="apti-in" style={{ padding: '2px 18px 20px' }}>
+          <QuestionContext passage={item.passage} figure={item.figure} />
           <div style={{ fontSize: 16.5, lineHeight: 1.6, marginBottom: 16, whiteSpace: 'pre-wrap' }}>
             <MiniMd text={item.stemMd} />
           </div>

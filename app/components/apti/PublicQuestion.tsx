@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import QuestionContext from './QuestionContext'
+import type { Figure } from '@/lib/apti-figure'
 
 // Interactive sample question for public SEO pages (doc 11): answerable
 // without signup — the reveal IS the conversion surface. Receives a
@@ -10,6 +12,8 @@ import Link from 'next/link'
 
 export interface PublicQuestionProps {
   stemMd: string
+  passage?: string | null
+  figure?: Figure | null
   options: { key: string; text: string; trap: string | null }[]
   answerKeys: string[] | null
   solutionMd: string
@@ -43,6 +47,7 @@ export default function PublicQuestion({ q }: { q: PublicQuestionProps }) {
           target {q.benchmarkSec}s
         </span>
       </div>
+      <QuestionContext passage={q.passage} figure={q.figure} />
       <p style={{ fontSize: 15.5, lineHeight: 1.65, color: '#121212', margin: '0 0 16px', whiteSpace: 'pre-wrap' }}>
         {strip(q.stemMd)}
       </p>

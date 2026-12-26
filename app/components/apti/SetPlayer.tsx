@@ -8,12 +8,16 @@ import {
   CountUpNumber, AccuracyRing, AptiStyles, DOMAIN_LABELS,
 } from './ui'
 import TutorPanel from './TutorPanel'
+import QuestionContext from './QuestionContext'
+import type { Figure } from '@/lib/apti-figure'
 import { shareResultCard, shareChallengeCard } from './share'
 
 export interface ClientQuestion {
   id: string
   type: string
   stem_md: string
+  passage?: string
+  figure?: Figure
   options: { key: string; text: string }[]
   hints: string[]
   skill_name: string
@@ -556,6 +560,7 @@ export default function SetPlayer({ setId, kind = 'daily', questions, startCurso
           {isStretchSlot && <Chip color={COLORS.purple} bg="rgba(106,75,224,0.12)">◆ Bonus challenge</Chip>}
         </div>
 
+        <QuestionContext passage={q.passage} figure={q.figure} />
         <div style={{ fontSize: 19.5, lineHeight: 1.55, marginBottom: 22, whiteSpace: 'pre-wrap', fontWeight: 500 }}>
           <MiniMd text={q.stem_md} />
         </div>

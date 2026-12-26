@@ -268,7 +268,7 @@ export async function GET(req: NextRequest) {
               const skill = curriculum.skillById.get(q.skill_id)
               const trapNames = Object.keys(payload.trap_explanations ?? {})
               return [{
-                stemMd: payload.stem_md,
+                stemMd: payload.figure ? `${payload.figure.title}: ${payload.stem_md}` : payload.stem_md,
                 skillName: skill?.name ?? '',
                 trapExplanation: trapNames.length > 0 ? payload.trap_explanations![trapNames[0]] : null,
               }]

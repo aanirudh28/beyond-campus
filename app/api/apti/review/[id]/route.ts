@@ -6,6 +6,7 @@ import {
   getOwnedSet, loadSetQuestions, loadCurriculum,
   type QuestionRow, type Curriculum,
 } from '@/lib/apti'
+import type { Figure } from '@/lib/apti-figure'
 import { blueprintBySlug, type MockSectionRow } from '@/lib/apti-mocks'
 
 // Post-hoc review of already-graded work. The trust boundary stays intact:
@@ -22,6 +23,8 @@ interface ReviewItem {
   domain: string
   type: string
   stemMd: string
+  passage: string | null
+  figure: Figure | null
   options: { key: string; text: string }[]
   answerKeys: string[] | null
   answerValue: number | null
@@ -46,6 +49,8 @@ function baseItem(q: QuestionRow, curriculum: Curriculum) {
     questionId: q.id,
     type: q.type,
     stemMd: q.payload.stem_md,
+    passage: q.payload.passage ?? null,
+    figure: q.payload.figure ?? null,
     options: (q.payload.options ?? []).map((o) => ({ key: o.key, text: o.text })),
     answerKeys: q.payload.answer.keys ?? null,
     answerValue: q.payload.answer.value ?? null,

@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import QuestionContext from '@/app/components/apti/QuestionContext'
+import type { Figure } from '@/lib/apti-figure'
 
 // Founder question console (docs/aptitude/13): generate Haiku drafts per
 // skill, then review at ~60s/question — solve first, reveal, verdict.
@@ -15,6 +17,8 @@ const GRAD = 'linear-gradient(135deg, #4F7CFF, #7B61FF)'
 
 interface Payload {
   stem_md: string
+  passage?: string
+  figure?: Figure
   options: { key: string; text: string; trap: string | null }[]
   answer: { keys?: string[] }
   solution_md: string
@@ -233,6 +237,7 @@ export default function AptiConsole() {
             </span>
           </div>
 
+          <QuestionContext passage={current.payload.passage} figure={current.payload.figure} />
           <p style={{ fontSize: 17.5, lineHeight: 1.6, whiteSpace: 'pre-wrap', marginBottom: 18 }}>{current.payload.stem_md}</p>
 
           <div style={{ display: 'grid', gap: 8, marginBottom: 18 }}>

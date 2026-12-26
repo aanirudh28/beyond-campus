@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSeoQuestionBySlug, DOMAIN_LABELS } from '@/lib/apti-public'
+import { questionContextText } from '@/lib/apti-figure'
 import PublicQuestion from '@/app/components/apti/PublicQuestion'
 import { BrandStyles, BrandNav, BrandFooter } from '@/app/components/brand'
 import { MOCK_CSS } from '@/app/aptitude/free-mock-test/styles'
@@ -52,7 +53,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
     hasPart: [{
       '@type': 'Question',
       eduQuestionType: 'Multiple choice',
-      text: stem,
+      text: [questionContextText(q), stem].filter(Boolean).join('\n\n'),
       acceptedAnswer: { '@type': 'Answer', text: answerText },
       suggestedAnswer: q.options
         .filter((o) => !(q.answerKeys ?? []).includes(o.key))

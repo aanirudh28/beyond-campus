@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COLORS, GRAD, MiniMd, Mono, AptiStyles } from './ui'
 import type { ClientQuestion } from './SetPlayer'
+import QuestionContext from './QuestionContext'
 
 interface MockSection { name: string; seconds: number; questions: ClientQuestion[] }
 
@@ -126,6 +127,7 @@ export default function MockPlayer({ attemptId, name, deadlineAt, sections }: {
         <p className="mono-label" style={{ marginBottom: 12 }}>
           {q.section} · Q{cursor + 1} of {flat.length} · {q.skill_name}
         </p>
+        <QuestionContext passage={q.passage} figure={q.figure} />
         <div style={{ fontSize: 18, lineHeight: 1.6, whiteSpace: 'pre-wrap', marginBottom: 20 }}>
           <MiniMd text={q.stem_md} />
         </div>

@@ -12,7 +12,7 @@ export const revalidate = 86400 // daily: content rarely changes; each rebuild q
 export const metadata: Metadata = {
   title: 'Free Aptitude Practice for Placements | Apti by Beyond Campus',
   description:
-    'Free aptitude preparation for placement tests: quant, logical reasoning and case maths. 10 questions a day at your level, full solutions, company test patterns and timed mocks. Built for Indian students.',
+    'Free aptitude preparation for placement tests: quant, logical reasoning, verbal, data interpretation and case maths. 10 questions a day at your level, full solutions, company test patterns and timed mocks. Built for Indian students.',
   keywords: [
     'aptitude questions for placements',
     'free aptitude practice',
@@ -64,7 +64,7 @@ const FAQS = [
   },
   {
     q: 'What topics does it cover?',
-    a: 'Quantitative aptitude (percentages, ratios, profit and loss, interest, time and work, speed and more), logical reasoning (series, coding, seating arrangements, blood relations, syllogisms) and business case maths (market sizing, breakeven, growth, charts).',
+    a: 'Quantitative aptitude (percentages, ratios, profit and loss, interest, time and work, speed and more), logical reasoning (series, coding, seating arrangements, blood relations, syllogisms), verbal ability (grammar, vocabulary, fill in the blanks, reading passages), data interpretation (tables, bar and line graphs, pie charts) and business case maths (market sizing, breakeven, growth, charts).',
   },
   {
     q: 'How do I start?',

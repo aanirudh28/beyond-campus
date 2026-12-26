@@ -336,15 +336,25 @@ export function skillReady(
 // prerequisites are already met. If everything open is still blocked (rare, and
 // only very early), fall back to raw curriculum order so the set never starves.
 // prereqsBySkill is optional so existing callers/tests keep working.
+// With `rotation`, the second slot walks through the OTHER subjects day by day.
+// Real tests are mixed: in strict curriculum order a student would need weeks
+// of quant before seeing a single verbal or data question.
 export function chooseFocusSkills(
   orderedSkillIds: string[],
   states: Record<string, Pick<SkillState, 'mastery'>>,
-  prereqsBySkill: Record<string, string[]> = {}
+  prereqsBySkill: Record<string, string[]> = {},
+  rotation?: { domainOf: (skillId: string) => string; day: number }
 ): string[] {
   const open = orderedSkillIds.filter((id) => {
     const m = states[id]?.mastery ?? 'unseen'
     return m !== 'proficient' && m !== 'mastered'
   })
   const ready = open.filter((id) => skillReady(id, prereqsBySkill, states))
-  return (ready.length > 0 ? ready : open).slice(0, 2)
+  const pool = ready.length > 0 ? ready : open
+  if (!rotation || pool.length < 2) return pool.slice(0, 2)
+  const [first] = pool
+  const others = [...new Set(pool.map(rotation.domainOf))].filter((d) => d !== rotation.domainOf(first))
+  if (others.length === 0) return pool.slice(0, 2)
+  const domain = others[rotation.day % others.length]
+  return [first, pool.find((id) => rotation.domainOf(id) === domain)!]
 }

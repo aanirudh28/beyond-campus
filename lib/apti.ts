@@ -11,9 +11,13 @@ import {
   DEFAULT_SKILL_STATE,
 } from '@/lib/apti-engine'
 
+import type { Figure } from '@/lib/apti-figure'
+
 export interface QuestionOption { key: string; text: string; trap: string | null }
 export interface QuestionPayload {
   stem_md: string
+  passage?: string      // reading comprehension text
+  figure?: Figure       // data interpretation table or chart
   options?: QuestionOption[]
   answer: { keys?: string[]; value?: number; tolerance?: number }
   solution_md: string
@@ -70,6 +74,8 @@ export interface ClientQuestion {
   id: string
   type: string
   stem_md: string
+  passage?: string
+  figure?: Figure
   options: { key: string; text: string }[]
   // hints are progressive nudges only — never the answer or solution — so the
   // ladder can render instantly client-side. Taking one flags the attempt as
@@ -85,6 +91,8 @@ export function clientSafeQuestion(q: QuestionRow, curriculum: Curriculum): Clie
     id: q.id,
     type: q.type,
     stem_md: q.payload.stem_md,
+    passage: q.payload.passage,
+    figure: q.payload.figure,
     options: (q.payload.options ?? []).map((o) => ({ key: o.key, text: o.text })),
     hints: q.payload.hints ?? [],
     skill_name: skill?.name ?? '',
@@ -226,7 +234,8 @@ export async function getOrBuildTodaySet(userId: string, profile: AptiProfile): 
   const focus = chooseFocusSkills(
     curriculum.skills.map((s) => s.id),
     masteryBySkill,
-    curriculum.prereqBySkillId
+    curriculum.prereqBySkillId,
+    { domainOf: curriculum.domainOfSkill, day: Math.floor(Date.parse(today) / 86_400_000) }
   )
   const dueReviews: DueReview[] = (dueCards ?? []).map(
     (c: { id: string; question_id: string; skill_id: string }) => ({

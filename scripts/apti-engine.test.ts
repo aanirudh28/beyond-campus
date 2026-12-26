@@ -208,6 +208,17 @@ test('chooseFocusSkills: prereqs steer focus to ready skills first', () => {
   assert.deepEqual(chooseFocusSkills(['a', 'b', 'c', 'd'], states2, prereqs), ['b', 'c'])
 })
 
+test('chooseFocusSkills: rotation walks the second slot through other subjects', () => {
+  const domainOf = (id: string) => id[0]
+  const skills = ['q1', 'q2', 'l1', 'v1', 'd1']
+  const on = (day: number) => chooseFocusSkills(skills, {}, { d1: ['q1'] }, { domainOf, day })
+  assert.deepEqual(on(0), ['q1', 'l1'])
+  assert.deepEqual(on(1), ['q1', 'v1'])   // d1 is still blocked by q1, so it is skipped
+  assert.deepEqual(on(2), ['q1', 'l1'])
+  // a single-subject bank falls back to curriculum order
+  assert.deepEqual(chooseFocusSkills(['q1', 'q2'], {}, {}, { domainOf, day: 5 }), ['q1', 'q2'])
+})
+
 test('skillReady: blocked until every prereq is familiar+', () => {
   const prereqs = { x: ['p', 'q'] }
   assert.equal(skillReady('x', prereqs, { p: { mastery: 'familiar' }, q: { mastery: 'learning' } }), false)

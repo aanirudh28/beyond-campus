@@ -39,10 +39,8 @@ const MASTERY_META: Record<string, { label: string; color: string; bg: string; b
 
 // Honest preview of what the founder is authoring next (docs/aptitude/03 P0 order).
 const COMING_SOON: { domain: string; names: string[] }[] = [
-  { domain: 'quant', names: ['Averages & Mixtures', 'Profit, Loss & Discount', 'Simple & Compound Interest', 'Time, Speed & Distance', 'Time & Work'] },
-  { domain: 'logical', names: ['Coding–Decoding', 'Blood Relations', 'Linear Arrangement', 'Syllogisms'] },
-  { domain: 'verbal', names: ['Grammar & Sentence Correction', 'Reading Comprehension', 'Fill in the Blanks'] },
-  { domain: 'di', names: ['Tables', 'Bar & Line Graphs', 'Pie Charts'] },
+  { domain: 'verbal', names: ['Para Jumbles', 'Critical Reasoning'] },
+  { domain: 'di', names: ['Caselets', 'Data Sufficiency'] },
 ]
 const comingFor = (domain: string) => COMING_SOON.find((c) => c.domain === domain)?.names ?? []
 

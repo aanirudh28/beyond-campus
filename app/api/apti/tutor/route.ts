@@ -2,6 +2,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 import { NextResponse } from 'next/server'
+import { questionContextText } from '@/lib/apti-figure'
 import Anthropic from '@anthropic-ai/sdk'
 import {
   getAuthedUser, serviceClient, syncProEntitlement, getAiUsage, FREE_AI_CAP,
@@ -143,7 +144,7 @@ export async function POST(request: Request) {
   const curriculum = await loadCurriculum()
   const skill = curriculum.skillById.get(question.skill_id)
   const tutorQuestion: TutorQuestion = {
-    stemMd: question.payload.stem_md,
+    stemMd: [questionContextText(question.payload), question.payload.stem_md].filter(Boolean).join('\n\n'),
     options: (question.payload.options ?? []).map((o) => ({ key: o.key, text: o.text, trap: o.trap })),
     answerKeys: question.payload.answer.keys ?? null,
     answerValue: question.payload.answer.value ?? null,

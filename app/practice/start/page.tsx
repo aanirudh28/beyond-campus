@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   GRAD, COLORS, Mono, Card, PrimaryBtn, MiniMd, CountUpNumber, AptiStyles, DOMAIN_LABELS,
 } from '@/app/components/apti/ui'
+import QuestionContext from '@/app/components/apti/QuestionContext'
 import type { ClientQuestion } from '@/app/components/apti/SetPlayer'
 
 type Step = 'welcome' | 'degree' | 'timeline' | 'lane' | 'quiz' | 'reveal'
@@ -200,6 +201,7 @@ export default function StartPage() {
             <p className="mono-label" style={{ marginBottom: 14 }}>
               {DOMAIN_LABELS[diag.question.domain] ?? 'Aptitude'} · calibrating
             </p>
+            <QuestionContext passage={diag.question.passage} figure={diag.question.figure} />
             <div style={{ fontSize: 19, lineHeight: 1.6, marginBottom: 24, whiteSpace: 'pre-wrap' }}>
               <MiniMd text={diag.question.stem_md} />
             </div>

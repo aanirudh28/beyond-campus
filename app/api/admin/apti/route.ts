@@ -71,6 +71,12 @@ export async function POST(req: Request) {
         const skillRow = curriculum.skills.find((s) => s.slug === body.skillSlug)
         if (!skillRow) return NextResponse.json({ error: 'Unknown skill' }, { status: 400 })
         const topic = curriculum.topics.find((t) => t.id === skillRow.topic_id)!
+        // The AI drafter writes plain-text questions only; these need a passage or chart.
+        if (topic.domain === 'di' || topic.slug === 'reading-comprehension') {
+          return NextResponse.json({
+            error: 'This topic needs a passage or chart, which the AI drafter cannot make yet. Ask Claude Code to write a batch.',
+          }, { status: 400 })
+        }
         const skill: SkillContext = {
           slug: skillRow.slug,
           name: skillRow.name,
