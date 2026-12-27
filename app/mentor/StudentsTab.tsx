@@ -10,6 +10,7 @@ import { AvgBadge, scoreColor } from '@/app/components/sessions/Scores'
 
 import type { Recording } from '@/lib/recordings'
 import type { OpenStudent } from './StudentPanel'
+import LogSession from './LogSession'
 
 export type Flash = (msg: string, kind?: 'ok' | 'err') => void
 export type Post = (url: string, payload: Record<string, unknown>) => Promise<Record<string, unknown> | null>
@@ -47,6 +48,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
   const [cohort, setCohort] = useState('all')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [logging, setLogging] = useState<{ email: string; name: string; mentorId: string | null } | null>(null)
   const [attention, setAttention] = useState(false)
   const [mentorFilter, setMentorFilter] = useState<string>('all') // 'all' | mentor id | 'none'
   const [groupBy, setGroupBy] = useState<'cohort' | 'mentor'>('cohort')
@@ -160,7 +162,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
     shown.map(s => [
       s.name, s.email, s.cohortLabel, s.mentor_id ? mentorById.get(s.mentor_id)?.name : '', s.connected, s.done.size,
       ONE_ON_ONE_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
-      s.calls.map(c => `${c.company} (${c.role})`).join('; '), s.noShows, s.actions.total ? `${s.actions.done}/${s.actions.total}` : '',
+      s.calls.map(c => (c.role ? `${c.company} (${c.role})` : c.company)).join('; '), s.noShows, s.actions.total ? `${s.actions.done}/${s.actions.total}` : '',
       s.avg ?? '', s.quiet ?? 'has one booked', s.offers.map(o => `${o.company}${o.role ? ` (${o.role})` : ''}${o.ctc_lpa ? ` ${o.ctc_lpa} LPA` : ''}`).join('; '),
       s.upcoming?.mentor_slots ? fmtWhen(s.upcoming.mentor_slots.starts_at) : '',
     ]))
@@ -181,6 +183,8 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
       <style>{STUDENTS_CSS}</style>
+      {logging && <LogSession student={logging} mentors={isAdmin ? activeMentors : null} mentorId={logging.mentorId} post={post} busy={busy}
+        onClose={() => setLogging(null)} onDone={() => { flash(`Logged for ${logging.name}.`); setLogging(null); reload() }} />}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -315,7 +319,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
                           {s.calls.length === 0 && <span className="ss-muted" style={{ fontSize: 13 }}>—</span>}
                           {s.calls.map(c => (
                             <span key={c.id} className="ss-pill" style={{ background: '#DCE4FF', color: '#1D3AB5', fontSize: 12, padding: '3px 9px' }}>
-                              {c.company} <span style={{ opacity: 0.6, fontWeight: 500 }}>· {c.role}</span>
+                              {c.company}{c.role && <span style={{ opacity: 0.6, fontWeight: 500 }}> · {c.role}</span>}
                             </span>
                           ))}
                         </div>
@@ -328,7 +332,8 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
                           ? <>Next: <b style={{ color: '#1D3AB5' }}>{typeInfo(s.upcoming.session_type).label}</b> · {fmtWhen(s.upcoming.mentor_slots.starts_at)}</>
                           : 'No upcoming session'}
                       </span>
-                      <div style={{ display: 'flex', gap: 8 }}>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setLogging({ email: s.email, name: s.name || s.email.split('@')[0], mentorId: s.mentor_id })}>Log a 1:1</button>
                         <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setOpen(isOpen ? null : s.email)}>
                           {isOpen ? 'Hide history' : `History (${s.bookings.length})`}
                         </button>
@@ -344,7 +349,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
                             <span style={{ width: 150, color: '#57534B' }}>{b.mentor_slots ? fmtWhen(b.mentor_slots.starts_at) : '—'}</span>
                             <span style={{ flex: '1 1 200px', minWidth: 0 }}>
                               {typeInfo(b.session_type).icon} {typeInfo(b.session_type).label}
-                              {b.company && <span className="ss-muted"> · {b.role} @ {b.company}{b.interviewer_name ? ` · interviewer ${b.interviewer_name}` : ''}{b.recruiter_name ? ` · recruiter ${b.recruiter_name}` : ''}</span>}
+                              {b.company && <span className="ss-muted"> · {b.role ? `${b.role} @ ` : ''}{b.company}{b.interviewer_name ? ` · interviewer ${b.interviewer_name}` : ''}{b.recruiter_name ? ` · recruiter ${b.recruiter_name}` : ''}</span>}
                               <span className="ss-muted"> · with {mentorById.get(b.mentor_id)?.name.split(' ')[0] || '—'}</span>
                             </span>
                             <AvgBadge scores={b.scores} />
@@ -415,7 +420,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
             {interviews.map(b => (
               <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderBottom: '1px solid #E6E0D3', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700 }}>{b.company} <span className="ss-muted" style={{ fontWeight: 500 }}>· {b.role}</span></div>
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>{b.company}{b.role && <span className="ss-muted" style={{ fontWeight: 500 }}> · {b.role}</span>}</div>
                   <div className="ss-muted" style={{ fontSize: 12 }}>
                     {b.mentee_name || b.mentee_email}
                     {b.interviewer_name && ` · interviewer ${b.interviewer_name}`}

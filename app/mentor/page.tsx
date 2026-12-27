@@ -223,7 +223,7 @@ function BookingsTab({ data, load, post, busy, flash, openStudent }: {
                   {menteeHead(b)}
                   {(b.company || b.topic) && (
                     <div className="ss-muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
-                      {b.company && `${b.role} @ ${b.company}`}{b.company && b.topic ? ' · ' : ''}{b.topic}
+                      {b.company && `${b.role ? `${b.role} @ ` : ''}${b.company}`}{b.company && b.topic ? ' · ' : ''}{b.topic}
                     </div>
                   )}
                   {b.status !== 'no_show' && (
@@ -384,7 +384,7 @@ function InterviewBox({ b }: { b: Booking }) {
   return (
     <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: '#EEF2FF', border: '1px solid #C9D5FF' }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, textTransform: 'uppercase', color: '#A5B8FF', marginBottom: 4 }}>Real interview</div>
-      <div style={{ fontSize: 15, fontWeight: 700 }}>{b.role} @ {b.company}</div>
+      <div style={{ fontSize: 15, fontWeight: 700 }}>{b.role ? `${b.role} @ ` : ''}{b.company}</div>
       {(b.interviewer_name || b.recruiter_name) && (
         <div className="ss-muted" style={{ fontSize: 13, marginTop: 4 }}>
           {b.interviewer_name && <>Interviewer: <b style={{ color: '#121212' }}>{b.interviewer_name}</b></>}
