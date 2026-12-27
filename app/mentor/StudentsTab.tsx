@@ -9,6 +9,7 @@ import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
 import { AvgBadge, scoreColor } from '@/app/components/sessions/Scores'
 
 import type { Recording } from '@/lib/recordings'
+import type { OpenStudent } from './StudentPanel'
 
 export type Flash = (msg: string, kind?: 'ok' | 'err') => void
 export type Post = (url: string, payload: Record<string, unknown>) => Promise<Record<string, unknown> | null>
@@ -40,7 +41,7 @@ function csv(name: string, header: string[], rows: (string | number | null | und
 
 /** Founders: every cohort member with their mentor, 1:1s and interview calls (filter / group by mentor).
  *  Mentors: the same view, read-only, for just the students allocated to them. */
-export default function StudentsTab({ post, busy, flash }: { post: Post; busy: boolean; flash: Flash }) {
+export default function StudentsTab({ post, busy, flash, openStudent }: { post: Post; busy: boolean; flash: Flash; openStudent: OpenStudent }) {
   const [team, setTeam] = useState<TeamData | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [cohort, setCohort] = useState('all')
@@ -111,6 +112,8 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
   const groups = groupBy === 'mentor' && isAdmin
     ? mentorKeys.map(k => ({ cohort: k === 'none' ? 'No mentor yet' : mentorName(k), list: shown.filter(s => (k === 'none' ? !s.mentor_id : s.mentor_id === k)) })).filter(g => g.list.length)
     : cohorts.map(c => ({ cohort: c, list: shown.filter(s => s.cohortLabel === c) })).filter(g => g.list.length)
+  // same order as on screen, so previous / next in the CV panel follows the list
+  const refs = groups.flatMap(g => g.list).map(s => ({ email: s.email, name: s.name || s.email.split('@')[0] }))
   const memberEmails = new Set(team.members.map(m => m.email))
   const shownEmails = new Set(shown.map(s => s.email))
   const interviews = team.bookings
@@ -325,9 +328,12 @@ export default function StudentsTab({ post, busy, flash }: { post: Post; busy: b
                           ? <>Next: <b style={{ color: '#1D3AB5' }}>{typeInfo(s.upcoming.session_type).label}</b> · {fmtWhen(s.upcoming.mentor_slots.starts_at)}</>
                           : 'No upcoming session'}
                       </span>
-                      <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setOpen(isOpen ? null : s.email)}>
-                        {isOpen ? 'Hide history' : `History (${s.bookings.length})`}
-                      </button>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => setOpen(isOpen ? null : s.email)}>
+                          {isOpen ? 'Hide history' : `History (${s.bookings.length})`}
+                        </button>
+                        <button className="ss-btn ss-btn-sm" onClick={() => openStudent(refs.find(r => r.email === s.email)!, refs)}>CV & notes</button>
+                      </div>
                     </div>
 
                     {isOpen && (

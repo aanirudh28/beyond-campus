@@ -11,6 +11,7 @@ import { ScoreInput } from '@/app/components/sessions/Scores'
 import StudentsTab, { type TeamData, type Post, type Flash } from './StudentsTab'
 import WeekTab from './WeekTab'
 import RecordingsAdmin from './RecordingsAdmin'
+import StudentPanel, { type OpenStudent, type StudentRef } from './StudentPanel'
 
 type PortalData = { isAdmin: boolean; mentor: Mentor | null; week: string; slots: Slot[]; bookings: Booking[]; urgent?: UrgentRequest[] }
 
@@ -20,6 +21,9 @@ export default function MentorPortal() {
   const [tab, setTab] = useState<'week' | 'bookings' | 'students' | 'team' | null>(null)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null)
+
+  const [viewing, setViewing] = useState<{ student: StudentRef; list: StudentRef[] } | null>(null)
+  const openStudent: OpenStudent = (student, list = []) => setViewing({ student, list })
 
   const flash: Flash = (msg, kind = 'ok') => {
     setToast({ msg, kind })
@@ -89,12 +93,13 @@ export default function MentorPortal() {
             </div>
 
             {tab === 'week' && data.mentor && <WeekTab data={data} mentor={data.mentor} load={load} post={post} busy={busy} flash={flash} />}
-            {tab === 'bookings' && data.mentor && <BookingsTab data={data} load={load} post={post} busy={busy} flash={flash} />}
-            {tab === 'students' && (data.isAdmin || data.mentor) && <StudentsTab post={post} busy={busy} flash={flash} />}
+            {tab === 'bookings' && data.mentor && <BookingsTab data={data} load={load} post={post} busy={busy} flash={flash} openStudent={openStudent} />}
+            {tab === 'students' && (data.isAdmin || data.mentor) && <StudentsTab post={post} busy={busy} flash={flash} openStudent={openStudent} />}
             {tab === 'team' && data.isAdmin && <TeamTab post={post} busy={busy} flash={flash} onMentorsChanged={() => load(data.week)} />}
           </>
         )}
       </div>
+      {viewing && <StudentPanel student={viewing.student} list={viewing.list} onOpen={openStudent} onClose={() => setViewing(null)} />}
       {toast && <Toast msg={toast.msg} kind={toast.kind} />}
     </main>
   )
@@ -102,8 +107,8 @@ export default function MentorPortal() {
 
 /* ─────────────────────────── Bookings ─────────────────────────── */
 
-function BookingsTab({ data, load, post, busy, flash }: {
-  data: PortalData; load: (w?: string) => Promise<void>; post: Post; busy: boolean; flash: Flash
+function BookingsTab({ data, load, post, busy, flash, openStudent }: {
+  data: PortalData; load: (w?: string) => Promise<void>; post: Post; busy: boolean; flash: Flash; openStudent: OpenStudent
 }) {
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [offer, setOffer] = useState<OfferTarget | null>(null)
@@ -173,7 +178,7 @@ function BookingsTab({ data, load, post, busy, flash }: {
                     <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => setOffer({ kind: 'urgent', email: u.email, name: who, urgentId: u.id, hint: u.interview_date })}>
                       Open times for {who.split(' ')[0]}
                     </button>
-                    {u.resume_link && <a href={u.resume_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Resume ↗</a>}
+                    <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => openStudent({ email: u.email, name: who })}>CV & notes</button>
                     {u.interviewer_linkedin && <a href={u.interviewer_linkedin} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Interviewer&apos;s LinkedIn ↗</a>}
                     {u.jd_link && <a href={u.jd_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Job description ↗</a>}
                     <button className="ss-btn ss-btn-ghost ss-btn-sm" disabled={busy} onClick={() => resolve(u)}>Mark handled</button>
@@ -195,7 +200,7 @@ function BookingsTab({ data, load, post, busy, flash }: {
                 <InterviewBox b={b} />
                 {b.topic && <div style={{ marginTop: 14, fontSize: 14, lineHeight: 1.7, color: '#121212', whiteSpace: 'pre-wrap' }}>{b.topic}</div>}
                 <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-                  {b.resume_link && <a href={b.resume_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Open resume ↗</a>}
+                  <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => openStudent({ email: b.mentee_email, name: b.mentee_name || b.mentee_email })}>CV & notes</button>
                   {b.interviewer_linkedin && <a href={b.interviewer_linkedin} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Interviewer&apos;s LinkedIn ↗</a>}
                   {b.jd_link && <a href={b.jd_link} target="_blank" rel="noopener noreferrer" className="ss-btn ss-btn-ghost ss-btn-sm">Job description ↗</a>}
                   <button className="ss-btn ss-btn-sm" disabled={busy} onClick={() => setOffer({ kind: 'reschedule', email: b.mentee_email, name: b.mentee_name || b.mentee_email, bookingId: b.id, oldStartsAt: b.mentor_slots?.starts_at })}>Reschedule</button>
@@ -239,6 +244,7 @@ function BookingsTab({ data, load, post, busy, flash }: {
                         Save & email mentee
                       </button>
                     )}
+                    <button className="ss-btn ss-btn-ghost ss-btn-sm" onClick={() => openStudent({ email: b.mentee_email, name: b.mentee_name || b.mentee_email })}>CV & notes</button>
                     {b.action_items && (() => {
                       const p = actionProgress(b)
                       return p.total > 0 && (

@@ -81,6 +81,24 @@ export type UrgentRequest = {
   created_at: string
 }
 
+/** One CV link a student attached, and the booking it came with. */
+export type StudentCv = { url: string; at: string; from: string }
+
+export const NOTE_MAX = 20_000
+
+/** GET /api/mentor/student: a student's CVs and the caller's notes on them. */
+export type StudentFile = {
+  email: string
+  name: string
+  cohort: string | null
+  cvs: StudentCv[]
+  /** 'setup' = supabase/mentor-notes.sql hasn't been run yet */
+  notes: 'ok' | 'setup' | 'error'
+  /** null when the caller isn't a mentor (founders can still read) */
+  note: { body: string; rev: number } | null
+  otherNotes: { mentor: string; body: string; at: string }[]
+}
+
 export type BookingStatus = 'booked' | 'completed' | 'no_show' | 'cancelled'
 
 export type Booking = {
