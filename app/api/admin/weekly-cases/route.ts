@@ -1,18 +1,16 @@
 export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
+import { denyUnlessAdmin } from '@/lib/adminAuth'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { emailShell, weeklyCaseBody, weeklyCaseSubject } from '@/lib/nurture'
 
-const ADMIN_PASSWORD = 'beyondcampus2024'
-
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    if (body.password !== ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const denied = denyUnlessAdmin(body.password)
+    if (denied) return denied
 
     const svc = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,

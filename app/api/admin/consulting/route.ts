@@ -1,10 +1,9 @@
 export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
+import { denyUnlessAdmin } from '@/lib/adminAuth'
 import { createClient } from '@supabase/supabase-js'
 import { CASEBOOK_NAMES } from '@/lib/casebooks'
-
-const ADMIN_PASSWORD = 'beyondcampus2024'
 
 const DAILY_WINDOW = 30
 const PAGE = 1000 // PostgREST's hard max-rows ceiling
@@ -54,9 +53,8 @@ function dailySeries(
 export async function POST(req: Request) {
   try {
     const { password } = await req.json()
-    if (password !== ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const denied = denyUnlessAdmin(password)
+    if (denied) return denied
 
     const svc = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,

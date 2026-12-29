@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { denyUnlessAdmin } from '@/lib/adminAuth'
 import { createClient } from '@supabase/supabase-js'
 
 // Channel attribution rollup for /admin. Answers the one question the June
@@ -7,8 +8,6 @@ import { createClient } from '@supabase/supabase-js'
 //
 // Aggregates in JS rather than through the attribution_rollup view so the tab
 // still renders if only the ALTER TABLE half of attribution-schema.sql was run.
-
-const ADMIN_PASSWORD = 'beyondcampus2024'
 
 interface ChannelRow {
   source: string
@@ -48,9 +47,8 @@ function bucket(rows: AttributedRow[], kind: 'leads' | 'signups', into: Map<stri
 export async function POST(req: Request) {
   try {
     const { password, days } = await req.json()
-    if (password !== ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const denied = denyUnlessAdmin(password)
+    if (denied) return denied
 
     const windowDays = Number.isFinite(days) && days > 0 && days <= 365 ? Math.floor(days) : 30
     const since = new Date(Date.now() - windowDays * 86_400_000).toISOString()

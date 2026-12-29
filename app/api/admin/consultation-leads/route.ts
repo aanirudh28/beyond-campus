@@ -1,9 +1,8 @@
 export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
+import { denyUnlessAdmin } from '@/lib/adminAuth'
 import { serviceClient } from '@/lib/tracker'
-
-const ADMIN_PASSWORD = 'beyondcampus2024'
 
 /**
  * Call requests from the lead popup and the older homepage form.
@@ -12,7 +11,8 @@ const ADMIN_PASSWORD = 'beyondcampus2024'
  */
 export async function POST(req: Request) {
   const { password } = await req.json().catch(() => ({}))
-  if (password !== ADMIN_PASSWORD) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const denied = denyUnlessAdmin(password)
+  if (denied) return denied
 
   const { data, error } = await serviceClient().from('consultation_leads')
     .select('*').order('created_at', { ascending: false }).limit(1000)

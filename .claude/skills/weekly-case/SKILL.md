@@ -77,25 +77,27 @@ Exemplars already published (match this calibre, do not repeat them):
 ## Upload steps (do this, don't paste SQL)
 
 Copy-paste of SQL into Supabase keeps corrupting; use the live admin API instead.
-Admin password: `beyondcampus2024`. Base URL: `https://www.beyond-campus.in`.
+Admin password: never stored in this repo. Ask the founder to set it as the
+`ADMIN_PASSWORD` environment variable for the session, and don't print it or commit it.
+In the payloads below, `<ADMIN_PASSWORD>` stands for that value. Base URL: `https://www.beyond-campus.in`.
 
 1. **Show the founder the case first** (title, prompt, hint) so they can veto.
 2. **Add it** (lands unpublished). Write the payload to a temp JSON file and
    `curl --data-binary @file` so shell quoting can't mangle the prose:
 
-   Payload: `{"password":"beyondcampus2024","action":"add","title":"...","prompt":"...","hint":"..."}`
+   Payload: `{"password":"<ADMIN_PASSWORD>","action":"add","title":"...","prompt":"...","hint":"..."}`
    `POST https://www.beyond-campus.in/api/admin/weekly-cases`  ->  `{"success":true}`
 
 3. **Publishing sends real email on the next Wednesday.** Confirm with the
    founder before publishing unless they've already said to publish directly.
    To publish: `list` to get the id, then `toggle`:
-   - `{"password":"beyondcampus2024","action":"list"}` -> find the case id
-   - `{"password":"beyondcampus2024","action":"toggle","id":"<id>","published":true}`
+   - `{"password":"<ADMIN_PASSWORD>","action":"list"}` -> find the case id
+   - `{"password":"<ADMIN_PASSWORD>","action":"toggle","id":"<id>","published":true}`
 4. **Verify** with `list` and report the sort_order (that's the send order) and
    whether it's LIVE.
 
 Optional: to preview the exact email, use the admin API `test_send`:
-`{"password":"beyondcampus2024","action":"test_send","id":"<id>","email":"bookings@beyond-campus.in"}`
+`{"password":"<ADMIN_PASSWORD>","action":"test_send","id":"<id>","email":"bookings@beyond-campus.in"}`
 
 ## Guardrails
 

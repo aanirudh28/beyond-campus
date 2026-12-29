@@ -3,9 +3,8 @@
 import { useState } from 'react'
 
 // Either the founder's admin password OR the limited intern password works here.
+// Both are checked on the server (lib/adminAuth.ts), never in this file.
 // This page only ever exposes the jobs panel — never bookings, revenue, or leads.
-const INTERN_PASSWORD = 'bcjobs2026'
-const ADMIN_PASSWORD = 'beyondcampus2024'
 
 interface JobRow { id: string; company: string; role: string; location: string | null; job_url: string; jd_summary: string | null; domain: string; status: string; created_at: string }
 
@@ -38,7 +37,8 @@ export default function JobsAdminPage() {
     return res.json()
   }
 
-  const fetchJobs = async (pwd: string) => {
+  // Returns the server's error message, if any
+  const fetchJobs = async (pwd: string): Promise<string | null> => {
     setLoading(true)
     const res = await fetch('/api/admin/jobs', {
       method: 'POST',
@@ -52,15 +52,18 @@ export default function JobsAdminPage() {
       setCounts(data.counts)
     }
     setLoading(false)
+    return data.pending ? null : data.error || 'Could not load jobs'
   }
 
   const login = async () => {
-    if (password === INTERN_PASSWORD || password === ADMIN_PASSWORD) {
+    setLoginError('')
+    const error = await fetchJobs(password)
+      .catch(() => { setLoading(false); return 'Could not reach the server. Try again.' })
+    if (error) {
+      setLoginError(error === 'Unauthorized' ? 'Incorrect password' : error)
+    } else {
       setActivePassword(password)
       setAuthed(true)
-      fetchJobs(password)
-    } else {
-      setLoginError('Incorrect password')
     }
   }
 

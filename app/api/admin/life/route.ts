@@ -2,20 +2,18 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 import { NextResponse } from 'next/server'
+import { denyUnlessAdmin } from '@/lib/adminAuth'
 import { serviceClient } from '@/lib/tracker'
 import { ENDINGS } from '@/lib/life/content/endings'
 import { ALL_CARDS } from '@/lib/life/content/chapters'
-
-const ADMIN_PASSWORD = 'beyondcampus2024'
 
 // Founder dashboards for 20 Years (doc 08 §4): the run funnel and the
 // content-balance board, computed on read from the life_* views. No cron.
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    if (body.password !== ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const denied = denyUnlessAdmin(body.password)
+    if (denied) return denied
     const svc = serviceClient()
 
     const [daily, chapters, channels, fallbacks, abandons, splits, endings, runsTotal, runsDone] =

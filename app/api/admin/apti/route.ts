@@ -2,6 +2,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 import { NextResponse } from 'next/server'
+import { denyUnlessAdmin } from '@/lib/adminAuth'
 import Anthropic from '@anthropic-ai/sdk'
 import { serviceClient } from '@/lib/tracker'
 import { loadCurriculum, loadQuestionMeta, clearAptiCaches, type QuestionPayload } from '@/lib/apti'
@@ -14,7 +15,6 @@ import {
   type GeneratedCandidate, type SkillContext,
 } from '@/lib/apti-content'
 
-const ADMIN_PASSWORD = 'beyondcampus2024'
 const MODEL = 'claude-haiku-4-5-20251001'
 const MAX_BATCH = 5
 
@@ -36,9 +36,8 @@ function extractJson<T>(message: Anthropic.Message): T {
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    if (body.password !== ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const denied = denyUnlessAdmin(body.password)
+    if (denied) return denied
     const svc = serviceClient()
 
     switch (body.action) {

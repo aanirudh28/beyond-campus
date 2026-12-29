@@ -1,15 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
 import { BrandStyles } from '@/app/components/brand'
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-
-const ADMIN_PASSWORD = 'beyondcampus2024'
 
 const ADMIN_CSS = `
   .bc table { border-collapse:collapse; width:100%; }
@@ -85,6 +77,17 @@ export default function AdminPage() {
   const [error, setError] = useState('')
   const [activeTab, setActiveTab] = useState<Tab>('leads')
 
+  // Everything on this page goes through /api/admin/*, which checks the password
+  // on the server. Nothing here may contain the password or query Supabase directly.
+  const adminData = async (payload: Record<string, unknown>) => {
+    const res = await fetch('/api/admin/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password, ...payload }),
+    })
+    return res.json()
+  }
+
   // ─── Jobs Engine State ───────────────────────────────────────────────────────
   interface JobRow { id: string; company: string; role: string; location: string | null; job_url: string; jd_summary: string | null; domain: string; status: string; created_at: string }
   interface JobSource { id: string; company: string; ats: string; slug: string; active: boolean; last_synced_at: string | null }
@@ -103,7 +106,7 @@ export default function AdminPage() {
     const res = await fetch('/api/admin/jobs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: ADMIN_PASSWORD, ...payload }),
+      body: JSON.stringify({ password, ...payload }),
     })
     return res.json()
   }
@@ -133,7 +136,7 @@ export default function AdminPage() {
       const res = await fetch('/api/admin/tracker', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: ADMIN_PASSWORD }),
+        body: JSON.stringify({ password }),
       })
       const json = await res.json()
       if (json.totalUsers !== undefined) setTrackerStats(json)
@@ -154,7 +157,7 @@ export default function AdminPage() {
     const res = await fetch('/api/admin/weekly-cases', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: ADMIN_PASSWORD, ...payload }),
+      body: JSON.stringify({ password, ...payload }),
     })
     return res.json()
   }
@@ -198,7 +201,7 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/consultation-leads', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: ADMIN_PASSWORD }),
+        body: JSON.stringify({ password }),
       })
       const j = await res.json()
       if (j.leads) setConsultationLeads(j.leads)
@@ -218,8 +221,10 @@ export default function AdminPage() {
 
   const fetchManualAccess = async () => {
     setManualAccessLoading(true)
-    const { data } = await supabase.from('manual_access').select('*').order('granted_at', { ascending: false })
-    if (data) setManualAccessList(data)
+    try {
+      const j = await adminData({ action: 'manual_access' })
+      if (j.access) setManualAccessList(j.access)
+    } catch {}
     setManualAccessLoading(false)
   }
 
@@ -228,12 +233,10 @@ export default function AdminPage() {
     setManualAccessSubmitting(true)
     setManualAccessError('')
     setManualAccessSuccess('')
-    const { error } = await supabase.from('manual_access').upsert(
-      { email: manualAccessEmail.trim().toLowerCase(), access_type: manualAccessType, granted_by: 'admin' },
-      { onConflict: 'email' }
-    )
-    if (error) {
-      setManualAccessError('Failed to grant access: ' + error.message)
+    const j = await adminData({ action: 'grant_access', email: manualAccessEmail, accessType: manualAccessType })
+      .catch(() => ({ error: 'could not reach the server' }))
+    if (j.error) {
+      setManualAccessError('Failed to grant access: ' + j.error)
     } else {
       setManualAccessSuccess(`Access granted to ${manualAccessEmail.trim()}`)
       setManualAccessEmail('')
@@ -243,8 +246,12 @@ export default function AdminPage() {
   }
 
   const revokeAccess = async (id: string, email: string) => {
-    const { error } = await supabase.from('manual_access').delete().eq('id', id)
-    if (!error) {
+    setManualAccessError('')
+    setManualAccessSuccess('')
+    const j = await adminData({ action: 'revoke_access', id }).catch(() => ({ error: 'could not reach the server' }))
+    if (j.error) {
+      setManualAccessError('Failed to revoke access: ' + j.error)
+    } else {
       setManualAccessList(prev => prev.filter(a => a.id !== id))
       setManualAccessSuccess(`Access revoked for ${email}`)
     }
@@ -252,49 +259,41 @@ export default function AdminPage() {
 
   const fetchResources = async () => {
     setResourcesLoading(true)
-    const [purchasesRes, leadsRes] = await Promise.all([
-      supabase.from('resource_purchases').select('*').order('created_at', { ascending: false }),
-      supabase.from('leads').select('*').order('created_at', { ascending: false }),
-    ])
-    if (purchasesRes.data) setResourcePurchases(purchasesRes.data)
-    if (leadsRes.data) setLeads(leadsRes.data)
+    try {
+      const j = await adminData({ action: 'resources' })
+      if (j.purchases) setResourcePurchases(j.purchases)
+      if (j.leads) setLeads(j.leads)
+    } catch {}
     setResourcesLoading(false)
   }
 
   const fetchRoasts = async () => {
     setRoastsLoading(true)
-    const { data } = await supabase
-      .from('roast_results')
-      .select('id, email, tone, overall_score, grade, grade_label, domain, created_at')
-      .order('created_at', { ascending: false })
-      .limit(200)
-    if (data) setRoasts(data)
+    try {
+      const j = await adminData({ action: 'roasts' })
+      if (j.roasts) setRoasts(j.roasts)
+    } catch {}
     setRoastsLoading(false)
   }
 
+  const refreshAll = () => {
+    fetchConsultationLeads(); fetchResources(); fetchJobs(); fetchWeeklyCases(); fetchTrackerStats(); fetchRoasts(); fetchManualAccess()
+  }
 
-  const login = () => {
-    if (password === ADMIN_PASSWORD) {
+  const login = async () => {
+    setError('')
+    const j = await adminData({ action: 'login' }).catch(() => ({ error: 'Could not reach the server. Try again.' }))
+    if (j.success) {
       setAuthed(true)
-      fetchConsultationLeads()
-      fetchResources()
-      fetchJobs()
-      fetchWeeklyCases()
-      fetchTrackerStats()
-      fetchRoasts()
-      fetchManualAccess()
+      refreshAll()
     } else {
-      setError('Incorrect password')
+      setError(j.error === 'Unauthorized' ? 'Incorrect password' : j.error || 'Could not log in')
     }
   }
 
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
-
-  const refreshAll = () => {
-    fetchConsultationLeads(); fetchResources(); fetchJobs(); fetchWeeklyCases(); fetchTrackerStats(); fetchRoasts(); fetchManualAccess()
-  }
 
   if (!authed) {
     return (
