@@ -32,6 +32,7 @@ const STATIC_ROUTES: [string, 'daily' | 'weekly' | 'monthly', number][] = [
   ['/resources/career-toolkit', 'monthly', 0.8],
   ['/resources/consulting', 'monthly', 0.8],
   ['/resources/cold-email-pack', 'monthly', 0.7],
+  ['/resources/cold-email-pack/jobs', 'monthly', 0.7],
   ['/resources/linkedin-scripts', 'monthly', 0.7],
   ['/resources/resume-builder', 'monthly', 0.7],
   ['/resources/resume-guide', 'monthly', 0.7],

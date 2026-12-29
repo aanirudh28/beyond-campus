@@ -184,7 +184,7 @@ export default function UnlockPopup({
                     <span style={{ fontSize:14, color:'#8A8478', textDecoration:'line-through' }}>₹999</span>
                   </div>
                   <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
-                    {['All 50 cold email templates','All 20 LinkedIn DM scripts','Personalised company target list, built around your profile','Resume guide + template','Off-campus playbook','Job Tracker Pro: unlimited AI + analytics'].map(item => (
+                    {['All 100 cold email templates: 50 for internships, 50 for jobs','All 20 LinkedIn DM scripts','Personalised company target list, built around your profile','Resume guide + template','Off-campus playbook','Job Tracker Pro: unlimited AI + analytics'].map(item => (
                       <div key={item} style={{ fontSize:12, color:'#57534B', display:'flex', alignItems:'center', gap:6 }}>
                         <span style={{ color:'#2B50E8', fontWeight:700, flexShrink:0 }}>✓</span> {item}
                       </div>

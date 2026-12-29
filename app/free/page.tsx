@@ -38,7 +38,7 @@ const TOOLS: Tool[] = [
   { id: 'guide', stage: 'resume', icon: '📘', name: 'Resume Guide', tone: 'tint', href: '/resources/resume-guide', pack: true,
     desc: 'Seven chapters on writing a resume for consulting, finance, Founder\'s Office and startup roles, with a 10-minute checklist.', meta: '7 chapters', access: '1 chapter free · all 7 with the pack' },
   { id: 'cold-email', stage: 'outreach', icon: '✉️', name: 'Cold Email Pack', tone: 'blue', href: '/resources/cold-email-pack', pack: true,
-    desc: '50 templates for HRs, founders, alumni and domain roles, plus follow-ups and subject lines that get opened.', meta: '50 templates · 6 categories', access: '2 free · 4 with email · all 50 with the pack' },
+    desc: '50 templates for internships and 50 for full-time jobs: HRs, hiring managers, founders, alumni, follow-ups and subject lines.', meta: '100 templates · Internships + jobs', access: 'Free samples in every category · all 100 with the pack' },
   { id: 'linkedin', stage: 'outreach', icon: '💬', name: 'LinkedIn DM Scripts', tone: 'tint', href: '/resources/linkedin-scripts', pack: true,
     desc: '20 short messages that start real conversations with HRs, founders, alumni and hiring managers.', meta: '20 scripts', access: '4 free with your email · all 20 with the pack' },
   { id: 'receipts', stage: 'outreach', icon: '📬', name: 'Email Tracker', tone: 'green', href: '/read-receipts',
@@ -56,7 +56,7 @@ const TOOLS: Tool[] = [
 ]
 
 const PACK = [
-  'All 50 cold email templates',
+  'All 100 cold email templates (50 internship, 50 job)',
   'All 20 LinkedIn DM scripts',
   'All 6 resume templates',
   'The full 7-chapter resume guide',
@@ -67,7 +67,7 @@ const PACK = [
 const FAQ = [
   { q: 'Are these tools really free?', a: 'Yes. The resume roast, builder, email tracker, job tracker, aptitude practice, Excel prep, career toolkit, casebooks and playbook are free to use. The cold email pack, LinkedIn scripts, resume guide and templates each show a free sample, and the ₹299 pack unlocks all of them.' },
   { q: 'Do I need to sign up?', a: 'Most tools work without signing up. The job tracker and email tracker ask you to sign in with Google, so your data is saved to your account.' },
-  { q: 'What exactly do I get for ₹299?', a: 'All 50 cold email templates, all 20 LinkedIn DM scripts, all 6 resume templates, the full 7-chapter resume guide, a personalised company target list, and Job Tracker Pro with unlimited AI writing and full analytics. One payment, no subscription.' },
+  { q: 'What exactly do I get for ₹299?', a: 'All 100 cold email templates (50 for internships, 50 for jobs), all 20 LinkedIn DM scripts, all 6 resume templates, the full 7-chapter resume guide, a personalised company target list, and Job Tracker Pro with unlimited AI writing and full analytics. One payment, no subscription.' },
   { q: 'I bought the pack. How do I get it on another device?', a: 'Sign in with the same email you used to pay. Everything unlocks automatically, on any device.' },
   { q: 'I want someone to guide me, not just tools.', a: 'Book a 1:1 strategy session for ₹549, or join the Placement Cohort for a mentor every week until you are placed. The session amount is credited if you join the cohort within 30 days.' },
 ]
