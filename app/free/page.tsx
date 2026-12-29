@@ -51,6 +51,8 @@ const TOOLS: Tool[] = [
     desc: '47 most-asked Excel questions for analyst, ops and finance roles. VLOOKUP, pivots, dashboards, shortcuts, with quiz mode.', meta: '47 questions · Cheat sheet' },
   { id: 'toolkit', stage: 'interview', icon: '🛠️', name: 'Career Toolkit', tone: 'peach', href: '/resources/career-toolkit',
     desc: 'Skill maps, project ideas and ready resume bullets for 15 roles. Know what to build before you apply.', meta: '15 roles · 50+ projects' },
+  { id: 'handbooks', stage: 'interview', icon: '📗', name: 'Finance Handbooks', tone: 'blue', href: '/resources/finance-handbooks',
+    desc: 'Illustrated handbooks for entry-level finance interviews, in plain English. Start with Accounting: 79 pages, 100 questions answered.', meta: 'PDF · No sign-up', access: 'Handbook 1 is free' },
   { id: 'consulting', stage: 'interview', icon: '📚', name: 'Consulting Casebooks', tone: 'lilac', href: '/resources/consulting',
     desc: 'Casebooks from IIM A, B, C and L, ISB and BITSoM, plus the SRCC guesstimate book.', meta: 'Direct download', proof: '3,200+ downloads' },
 ]

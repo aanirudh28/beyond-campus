@@ -12,7 +12,7 @@ const BASE = 'https://www.beyond-campus.in'
 
 // path, changeFrequency, priority — no fake lastModified churn: only pages
 // whose real update time we know (jobs) report one.
-const STATIC_ROUTES: [string, 'daily' | 'weekly' | 'monthly', number][] = [
+const STATIC_ROUTES: [string, 'daily' | 'weekly' | 'monthly' | 'yearly', number][] = [
   ['', 'weekly', 1.0],
   ['/jobs', 'daily', 0.9],
   ['/guides', 'weekly', 0.9],
@@ -31,6 +31,8 @@ const STATIC_ROUTES: [string, 'daily' | 'weekly' | 'monthly', number][] = [
   ['/results', 'weekly', 0.8],
   ['/resources/career-toolkit', 'monthly', 0.8],
   ['/resources/consulting', 'monthly', 0.8],
+  ['/resources/finance-handbooks', 'weekly', 0.8],
+  ['/handbooks/accounting-interview-handbook.pdf', 'yearly', 0.7],
   ['/resources/cold-email-pack', 'monthly', 0.7],
   ['/resources/cold-email-pack/jobs', 'monthly', 0.7],
   ['/resources/linkedin-scripts', 'monthly', 0.7],
