@@ -3,6 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanEmail, cleanUrl } from '@/lib/sessions'
+import { mentorIdsOf } from '@/lib/sessions-shared'
 import { ensureBucket, isUuid, listMaterials, MATERIALS_BUCKET, safeFileName } from '@/lib/recordings-server'
 
 async function requireAdmin() {
@@ -65,11 +66,14 @@ const BOOKING_COLS = 'id, mentor_id, mentee_email, mentee_name, session_type, co
 // offers and debrief counts. No other students, no team management data.
 async function mentorView(mentorId: string) {
   const svc = serviceClient()
-  const [mentors, members] = await Promise.all([
+  const [mentors, main, second] = await Promise.all([
     svc.from('mentors').select('id, name, title, photo_url, active, email, meet_link').order('created_at'),
     svc.from('cohort_members').select('*').eq('mentor_id', mentorId).order('created_at', { ascending: false }),
+    // an error here only means sessions-v9.sql hasn't been run
+    svc.from('cohort_members').select('*').eq('co_mentor_id', mentorId).order('created_at', { ascending: false }),
   ])
-  const list = members.data || []
+  const list = [...new Map([...(main.data || []), ...(second.data || [])].map(m => [m.email as string, m])).values()]
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
   const emails = list.map(m => m.email as string)
   if (!emails.length) {
     return NextResponse.json({ scope: 'mentor', mentors: (mentors.data || []).filter(m => m.id === mentorId), members: [], openSlots: [], bookings: [], placements: [], debriefs: [] })
@@ -81,8 +85,8 @@ async function mentorView(mentorId: string) {
     svc.from('interview_debriefs').select('email, company, role, round, interview_date, questions, difficulty, outcome, tips, share, created_at')
       .in('email', emails).order('created_at', { ascending: false }).limit(1000),
   ])
-  // names only for mentors referenced by these students' bookings (+ self)
-  const used = new Set([mentorId, ...((bookings.data || []) as { mentor_id: string }[]).map(b => b.mentor_id)])
+  // names only for these students' mentors and mentors in their bookings (+ self)
+  const used = new Set([mentorId, ...list.flatMap(mentorIdsOf), ...((bookings.data || []) as { mentor_id: string }[]).map(b => b.mentor_id)])
   const ms = (mentors.data || []).filter(m => used.has(m.id)).map(m => ({ ...m, email: '', meet_link: null }))
   return NextResponse.json({
     scope: 'mentor',
@@ -196,8 +200,30 @@ export async function POST(req: NextRequest) {
       const email = cleanEmail(body.email)
       if (!email) return NextResponse.json({ error: 'Invalid email.' }, { status: 400 })
       const mentorId = typeof body.mentorId === 'string' && body.mentorId ? body.mentorId : null
-      const { error } = await svc.from('cohort_members').update({ mentor_id: mentorId }).eq('email', email)
+      const { data: member, error: readError } = await svc.from('cohort_members').select('*').eq('email', email).maybeSingle()
+      if (readError || !member) return NextResponse.json({ error: 'Student not found.' }, { status: readError ? 500 : 404 })
+      const patch: { mentor_id?: string | null; co_mentor_id?: string | null } = { mentor_id: mentorId }
+      // never the same mentor twice; removing the main mentor moves the second one up
+      if (member.co_mentor_id && (!mentorId || mentorId === member.co_mentor_id)) {
+        patch.mentor_id = member.co_mentor_id
+        patch.co_mentor_id = null
+      }
+      const { error } = await svc.from('cohort_members').update(patch).eq('email', email)
       if (error) return NextResponse.json({ error: 'Could not allocate mentor.' }, { status: 500 })
+      return NextResponse.json({ ok: true })
+    }
+
+    case 'assign_co_mentor': {
+      const email = cleanEmail(body.email)
+      if (!email) return NextResponse.json({ error: 'Invalid email.' }, { status: 400 })
+      const mentorId = typeof body.mentorId === 'string' && body.mentorId ? body.mentorId : null
+      const { data: member, error: readError } = await svc.from('cohort_members').select('*').eq('email', email).maybeSingle()
+      if (readError || !member) return NextResponse.json({ error: 'Student not found.' }, { status: readError ? 500 : 404 })
+      if (!('co_mentor_id' in member)) return NextResponse.json({ error: 'A second mentor needs a one-time database update: run sessions-v9.sql in Supabase.' }, { status: 409 })
+      if (mentorId && !member.mentor_id) return NextResponse.json({ error: 'Pick the main mentor first.' }, { status: 400 })
+      if (mentorId && mentorId === member.mentor_id) return NextResponse.json({ error: 'That is already their main mentor.' }, { status: 400 })
+      const { error } = await svc.from('cohort_members').update({ co_mentor_id: mentorId }).eq('email', email)
+      if (error) return NextResponse.json({ error: 'Could not allocate the second mentor.' }, { status: 500 })
       return NextResponse.json({ ok: true })
     }
 

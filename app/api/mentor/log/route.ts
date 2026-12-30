@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { cleanEmail, getRoles } from '@/lib/sessions'
-import { BOOKABLE_TYPES, istDate, SLOT_MINUTES } from '@/lib/sessions-shared'
+import { mentorIdsOf, BOOKABLE_TYPES, istDate, SLOT_MINUTES } from '@/lib/sessions-shared'
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
 const NO_USER = '00000000-0000-0000-0000-000000000000'
@@ -35,13 +35,13 @@ export async function POST(req: NextRequest) {
   const svc = serviceClient()
   try {
     const [member, mentor, existing] = await Promise.all([
-      svc.from('cohort_members').select('name, mentor_id').eq('email', email).maybeSingle(),
+      svc.from('cohort_members').select('*').eq('email', email).maybeSingle(),
       svc.from('mentors').select('id').eq('id', mentorId).maybeSingle(),
       svc.from('session_bookings').select('mentee_user_id, mentor_id, session_type, company, mentor_slots(starts_at)')
         .eq('mentee_email', email).neq('status', 'cancelled'),
     ])
     if (member.error || mentor.error || existing.error) throw member.error || mentor.error || existing.error
-    if (!member.data || (!roles.isAdmin && member.data.mentor_id !== mentorId)) return fail('You can only log sessions for your own students.', 403)
+    if (!member.data || (!roles.isAdmin && !mentorIdsOf(member.data).includes(mentorId))) return fail('You can only log sessions for your own students.', 403)
     if (!mentor.data) return fail('Mentor not found.', 404)
 
     const startsAt = new Date(startMs).toISOString()

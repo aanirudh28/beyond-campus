@@ -51,6 +51,11 @@ export type Mentor = {
   repeat_weekly?: boolean
 }
 
+/** A student's mentors, main one first. co_mentor_id is missing until sessions-v9.sql has been run. */
+export function mentorIdsOf(m: { mentor_id?: string | null; co_mentor_id?: string | null } | null | undefined): string[] {
+  return [...new Set([m?.mentor_id, m?.co_mentor_id].filter((id): id is string => !!id))]
+}
+
 export type Slot = {
   id: string
   mentor_id: string

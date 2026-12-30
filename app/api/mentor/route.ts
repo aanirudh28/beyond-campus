@@ -3,12 +3,32 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, cleanEmail, emailCancelled, emailActionItems, emailTimesOffered, insertSlots, copySlots } from '@/lib/sessions'
-import { addDays, isScoredType, istDate, istToIso, mondayOf, SCORE_KEYS, sessionEnded, type Booking, type Scores } from '@/lib/sessions-shared'
+import { addDays, mentorIdsOf, isScoredType, istDate, istToIso, mondayOf, SCORE_KEYS, sessionEnded, type Booking, type Scores, type UrgentRequest } from '@/lib/sessions-shared'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function weekRange(week: string) {
   return { from: istToIso(week, '00:00'), to: istToIso(addDays(week, 7), '00:00') }
+}
+
+// Open urgent requests sent to this mentor, or by a student they are second mentor to.
+// Errors (table or column not created yet) just mean none.
+async function openUrgent(mentorId: string): Promise<UrgentRequest[]> {
+  const svc = serviceClient()
+  const [sent, co] = await Promise.all([
+    svc.from('urgent_requests').select('*').eq('mentor_id', mentorId).eq('status', 'open'),
+    svc.from('cohort_members').select('email, mentor_id, co_mentor_id').or(`mentor_id.eq.${mentorId},co_mentor_id.eq.${mentorId}`).not('co_mentor_id', 'is', null),
+  ])
+  const emails = (co.data || []).map(m => m.email as string)
+  const shared = emails.length ? await svc.from('urgent_requests').select('*').in('email', emails).eq('status', 'open') : null
+  const rows = [...(sent.data || []), ...(shared?.data || [])] as UrgentRequest[]
+  return [...new Map(rows.map(r => [r.id, r])).values()].sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
+async function markUrgentHandled(mentorId: string, urgentId: string) {
+  if ((await openUrgent(mentorId)).some(r => r.id === urgentId)) {
+    await serviceClient().from('urgent_requests').update({ status: 'handled' }).eq('id', urgentId)
+  }
 }
 
 // Mentor portal: the caller's slots for one IST week + their bookings.
@@ -27,13 +47,12 @@ export async function GET(req: NextRequest) {
   const svc = serviceClient()
   const { from, to } = weekRange(week)
   const since = new Date(Date.now() - 45 * 86_400_000).toISOString()
-  const [slotsRes, bookingsRes, urgentRes] = await Promise.all([
+  const [slotsRes, bookingsRes, urgent] = await Promise.all([
     svc.from('mentor_slots').select('*').eq('mentor_id', roles.mentor.id).neq('status', 'closed')
       .gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     svc.from('session_bookings').select('*, mentor_slots(starts_at, duration_min)')
       .eq('mentor_id', roles.mentor.id).gte('created_at', since).order('created_at', { ascending: false }),
-    // errors (table not created yet) just mean no urgent requests
-    svc.from('urgent_requests').select('*').eq('mentor_id', roles.mentor.id).eq('status', 'open').order('created_at', { ascending: false }),
+    openUrgent(roles.mentor.id),
   ])
 
   return NextResponse.json({
@@ -42,7 +61,7 @@ export async function GET(req: NextRequest) {
     week,
     slots: slotsRes.data || [],
     bookings: bookingsRes.data || [],
-    urgent: urgentRes.error ? [] : urgentRes.data || [],
+    urgent,
   })
 }
 
@@ -140,8 +159,8 @@ export async function POST(req: NextRequest) {
         if (!email) return NextResponse.json({ error: 'Which student is this for?' }, { status: 400 })
         if (!booking && !times.length) return NextResponse.json({ error: 'Add at least one time.' }, { status: 400 })
 
-        const { data: member } = await svc.from('cohort_members').select('name, mentor_id').eq('email', email).maybeSingle()
-        if (!booking && member?.mentor_id !== mentor.id && !roles.isAdmin) {
+        const { data: member } = await svc.from('cohort_members').select('*').eq('email', email).maybeSingle()
+        if (!booking && !mentorIdsOf(member).includes(mentor.id) && !roles.isAdmin) {
           return NextResponse.json({ error: 'You can only open times for your own students.' }, { status: 403 })
         }
 
@@ -161,7 +180,7 @@ export async function POST(req: NextRequest) {
           await svc.from('mentor_slots').update({ status: 'closed' }).eq('id', booking.slot_id)
         }
         if (typeof body.urgentId === 'string') {
-          await svc.from('urgent_requests').update({ status: 'handled' }).eq('id', body.urgentId).eq('mentor_id', mentor.id)
+          await markUrgentHandled(mentor.id, body.urgentId)
         }
         // only the times that were actually created (overlaps are skipped)
         let offered: string[] = []
@@ -180,7 +199,7 @@ export async function POST(req: NextRequest) {
       }
 
       case 'resolve_urgent': {
-        await svc.from('urgent_requests').update({ status: 'handled' }).eq('id', body.urgentId).eq('mentor_id', mentor.id)
+        if (typeof body.urgentId === 'string') await markUrgentHandled(mentor.id, body.urgentId)
         return NextResponse.json({ ok: true })
       }
 

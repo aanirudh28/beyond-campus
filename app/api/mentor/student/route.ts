@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { cleanEmail, getRoles, type Roles } from '@/lib/sessions'
-import { NOTE_MAX, typeInfo, type StudentCv, type StudentFile } from '@/lib/sessions-shared'
+import { mentorIdsOf, NOTE_MAX, typeInfo, type StudentCv, type StudentFile } from '@/lib/sessions-shared'
 
 type BookingRow = { mentor_id: string; mentee_name: string | null; session_type: string | null; resume_link: string | null; status: string; created_at: string }
 type UrgentRow = { mentor_id: string | null; name: string | null; resume_link: string | null; created_at: string }
@@ -12,14 +12,14 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 const noTable = (e: { code?: string }) => e.code === '42P01' || e.code === 'PGRST205'
 
 /**
- * What this caller may see of a student. Founders and the student's allocated mentor
+ * What this caller may see of a student. Founders and the student's allocated mentors
  * see every CV. A mentor who only had a session with them sees the CVs sent to that
  * mentor. Anyone else gets null.
  */
 async function studentAccess(roles: Roles, email: string) {
   const svc = serviceClient()
   const [member, bookings, urgent] = await Promise.all([
-    svc.from('cohort_members').select('name, cohort, mentor_id').eq('email', email).maybeSingle(),
+    svc.from('cohort_members').select('*').eq('email', email).maybeSingle(),
     svc.from('session_bookings').select('mentor_id, mentee_name, session_type, resume_link, status, created_at')
       .eq('mentee_email', email).order('created_at', { ascending: false }).limit(200),
     svc.from('urgent_requests').select('mentor_id, name, resume_link, created_at')
@@ -30,7 +30,7 @@ async function studentAccess(roles: Roles, email: string) {
   let bs = (bookings.data || []) as BookingRow[]
   let us = (urgent.data || []) as UrgentRow[] // an error here only means that table isn't set up
   const me = roles.mentor?.id
-  if (!roles.isAdmin && !(me && member.data?.mentor_id === me)) {
+  if (!roles.isAdmin && !(me && mentorIdsOf(member.data).includes(me))) {
     bs = bs.filter(b => b.mentor_id === me && b.status !== 'cancelled')
     us = us.filter(u => u.mentor_id === me)
     if (!me || (!bs.length && !us.length)) return null

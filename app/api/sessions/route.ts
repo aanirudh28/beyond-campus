@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, emailBooked, emailCancelled, emailUrgentToMentor } from '@/lib/sessions'
-import { actionLines, BOOKABLE_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor, type Slot, type UrgentRequest } from '@/lib/sessions-shared'
+import { actionLines, mentorIdsOf, BOOKABLE_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor, type Slot, type UrgentRequest } from '@/lib/sessions-shared'
 
 const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
 
@@ -23,18 +23,18 @@ export async function GET() {
       .order('starts_at'),
     svc.from('session_bookings').select(BOOKING_SELECT).eq('mentee_email', roles.email)
       .order('created_at', { ascending: false }).limit(50),
-    svc.from('cohort_members').select('mentor_id').eq('email', roles.email).maybeSingle(),
+    svc.from('cohort_members').select('*').eq('email', roles.email).maybeSingle(),
     // errors (table not created yet) just mean no request
     svc.from('urgent_requests').select('*').eq('email', roles.email).eq('status', 'open').order('created_at', { ascending: false }).limit(1),
   ])
 
   const allMentors = (mentorsRes.data || []) as Mentor[]
   const byId = new Map(allMentors.map(m => [m.id, m]))
-  // Cohort members only see the mentor they're allocated to. Founders/mentors
+  // Cohort members only see the mentor(s) they're allocated to. Founders/mentors
   // without a cohort row (testing) see everyone.
-  const allocatedId: string | null = memberRes.data ? (memberRes.data.mentor_id ?? null) : null
+  const allocated = mentorIdsOf(memberRes.data)
   const restricted = !!memberRes.data
-  const mentors = allMentors.filter(m => m.active && (!restricted || m.id === allocatedId))
+  const mentors = allMentors.filter(m => m.active && (!restricted || allocated.includes(m.id)))
   const visible = new Set(mentors.map(m => m.id))
   const bookings = ((bookingsRes.data || []) as Booking[]).map(b => {
     const m = byId.get(b.mentor_id)
@@ -87,12 +87,13 @@ export async function POST(req: NextRequest) {
     const jd = isMock ? cleanUrl(body.jdLink) : null
     if (type === 'other' && topic.length < 5) return NextResponse.json({ error: 'Tell your mentor what you want help with.' }, { status: 400 })
 
-    const { data: member } = await svc.from('cohort_members').select('name, mentor_id').eq('email', roles.email).maybeSingle()
+    const { data: member } = await svc.from('cohort_members').select('*').eq('email', roles.email).maybeSingle()
     const name: string = member?.name || user.user_metadata?.full_name || user.user_metadata?.name || roles.email.split('@')[0]
     if (member) {
-      if (!member.mentor_id) return NextResponse.json({ error: 'You have not been allocated a mentor yet. We will assign one soon.' }, { status: 403 })
+      const allocated = mentorIdsOf(member)
+      if (!allocated.length) return NextResponse.json({ error: 'You have not been allocated a mentor yet. We will assign one soon.' }, { status: 403 })
       const { data: target } = await svc.from('mentor_slots').select('mentor_id').eq('id', body.slotId).maybeSingle()
-      if (!target || target.mentor_id !== member.mentor_id) return NextResponse.json({ error: 'You can only book slots with your allocated mentor.' }, { status: 403 })
+      if (!target || !allocated.includes(target.mentor_id)) return NextResponse.json({ error: 'You can only book slots with your allocated mentor.' }, { status: 403 })
     }
     const { data: slotRow } = await svc.from('mentor_slots').select('*').eq('id', body.slotId).maybeSingle()
     const reservedFor = (slotRow as Slot | null)?.reserved_for
@@ -128,7 +129,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true })
   }
 
-  // No slot works and the interview is soon: tell the allocated mentor so they can open time.
+  // No slot works and the interview is soon: tell the allocated mentor(s) so they can open time.
   if (body.action === 'urgent') {
     const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
     const company = str(body.company, 120), role = str(body.role, 120)
@@ -137,13 +138,17 @@ export async function POST(req: NextRequest) {
     if (!company || !role || !interviewerName || !recruiterName || !date) {
       return NextResponse.json({ error: 'Add the company, role, interviewer, recruiter and interview date.' }, { status: 400 })
     }
-    const { data: member } = await svc.from('cohort_members').select('name, mentor_id').eq('email', roles.email).maybeSingle()
-    if (!member?.mentor_id) return NextResponse.json({ error: 'You have not been allocated a mentor yet. Message us on WhatsApp.' }, { status: 403 })
-    const { data: mentor } = await svc.from('mentors').select('name, email').eq('id', member.mentor_id).maybeSingle()
+    const { data: member } = await svc.from('cohort_members').select('*').eq('email', roles.email).maybeSingle()
+    const allocated = mentorIdsOf(member)
+    if (!allocated.length) return NextResponse.json({ error: 'You have not been allocated a mentor yet. Message us on WhatsApp.' }, { status: 403 })
+    const { data: found } = await svc.from('mentors').select('id, name, email, active').in('id', allocated)
+    // anyone still active; if none are, fall back to whoever is on record
+    const reachable = (found || []).some(m => m.active) ? found!.filter(m => m.active) : found || []
+    const mentor = reachable.find(m => m.id === allocated[0]) || reachable[0]
     if (!mentor) return NextResponse.json({ error: 'Could not find your mentor. Message us on WhatsApp.' }, { status: 404 })
 
     const req: Omit<UrgentRequest, 'id' | 'status' | 'created_at'> = {
-      mentor_id: member.mentor_id, email: roles.email, name: member.name || null, company, role,
+      mentor_id: mentor.id, email: roles.email, name: member?.name || null, company, role,
       interviewer_name: interviewerName, recruiter_name: recruiterName,
       interviewer_linkedin: cleanUrl(body.interviewerLinkedin), jd_link: cleanUrl(body.jdLink),
       interview_date: date, interview_time: str(body.interviewTime, 20) || null,
@@ -154,7 +159,8 @@ export async function POST(req: NextRequest) {
     if (open?.length) return NextResponse.json({ error: 'You already sent an urgent request in the last few hours. Your mentor has it. For anything more, message them on WhatsApp.' }, { status: 429 })
     const { data: saved, error } = await svc.from('urgent_requests').insert(req).select('*').single()
     if (error) console.error('[sessions] urgent request not stored (run sessions-v8.sql?)', error)
-    await emailUrgentToMentor(mentor, (saved as UrgentRequest) || { ...req, id: '', status: 'open', created_at: new Date().toISOString() })
+    const request = (saved as UrgentRequest) || { ...req, id: '', status: 'open', created_at: new Date().toISOString() }
+    for (const m of reachable) await emailUrgentToMentor(m, request)
     return NextResponse.json({ ok: true })
   }
 

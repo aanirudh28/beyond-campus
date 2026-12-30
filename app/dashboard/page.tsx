@@ -35,7 +35,7 @@ type Progress = { member: false } | {
   member: true
   cohort: string | null
   recordings?: Recording[]
-  mentor: { name: string; title: string | null; photo_url: string | null } | null
+  mentors: { name: string; title: string | null; photo_url: string | null }[]
   done: string[]
   total: number
   noShows: number
@@ -516,17 +516,17 @@ export default function DashboardPage() {
           {member ? (
             <div className="db-two">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="db-card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  {member.mentor ? (
-                    <>
-                      <Avatar name={member.mentor.name} photo={member.mentor.photo_url} size={60} light />
+                <div className="db-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {member.mentors.length ? member.mentors.map((m, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                      <Avatar name={m.name} photo={m.photo_url} size={60} light />
                       <div style={{ minWidth: 0 }}>
-                        <div className="db-k">Your mentor</div>
-                        <div className="db-serif" style={{ fontSize: 26, marginTop: 4 }}>{member.mentor.name}</div>
-                        {member.mentor.title && <div className="db-muted" style={{ fontSize: 14 }}>{member.mentor.title}</div>}
+                        {i === 0 && <div className="db-k">Your mentor{member.mentors.length > 1 ? 's' : ''}</div>}
+                        <div className="db-serif" style={{ fontSize: 26, marginTop: 4 }}>{m.name}</div>
+                        {m.title && <div className="db-muted" style={{ fontSize: 14 }}>{m.title}</div>}
                       </div>
-                    </>
-                  ) : (
+                    </div>
+                  )) : (
                     <div className="db-muted" style={{ fontSize: 15 }}>Your mentor will be assigned soon. We&apos;ll let you know.</div>
                   )}
                 </div>

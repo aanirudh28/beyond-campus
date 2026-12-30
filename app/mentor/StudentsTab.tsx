@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  actionProgress, avgScore, countsAsDone, doneTypes, QUIET_DAYS, quietDays, fmtWhen, istDate, sessionEnded, ONE_ON_ONE_TYPES, typeInfo,
+  actionProgress, mentorIdsOf, avgScore, countsAsDone, doneTypes, QUIET_DAYS, quietDays, fmtWhen, istDate, sessionEnded, ONE_ON_ONE_TYPES, typeInfo,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import { Avatar, Empty, StatusPill } from '@/app/components/sessions/ui'
@@ -14,7 +14,7 @@ import LogSession from './LogSession'
 
 export type Flash = (msg: string, kind?: 'ok' | 'err') => void
 export type Post = (url: string, payload: Record<string, unknown>) => Promise<Record<string, unknown> | null>
-export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; created_at: string; nudged_at?: string | null }
+export type Member = { email: string; name: string | null; cohort: string | null; mentor_id: string | null; co_mentor_id?: string | null; created_at: string; nudged_at?: string | null }
 export type PlacementRow = {
   id: string; email: string; name: string | null; company: string; role: string | null; ctc_lpa: number | null
   quote: string | null; show_publicly: boolean; approved: boolean; created_at: string
@@ -103,19 +103,22 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
   const activeMentors = team.mentors.filter(m => m.active)
   const cohorts = [...new Set(students.map(s => s.cohortLabel))].sort()
   const q = search.trim().toLowerCase()
+  // k = a mentor id (main or second), or 'none'
+  const hasMentor = (s: Student, k: string) => (k === 'none' ? !mentorIdsOf(s).length : mentorIdsOf(s).includes(k))
   const shown = students.filter(s =>
     (cohort === 'all' || s.cohortLabel === cohort) &&
-    (mentorFilter === 'all' || (mentorFilter === 'none' ? !s.mentor_id : s.mentor_id === mentorFilter)) &&
+    (mentorFilter === 'all' || hasMentor(s, mentorFilter)) &&
     (!attention || (s.quiet !== null && s.quiet >= QUIET_DAYS) || (isAdmin && !s.mentor_id)) &&
     (!q || `${s.name || ''} ${s.email} ${s.calls.map(c => c.company).join(' ')}`.toLowerCase().includes(q)))
   // mentors that actually have students, in team order, then "no mentor"
-  const mentorKeys = [...team.mentors.filter(m => students.some(s => s.mentor_id === m.id)).map(m => m.id),
+  const mentorKeys = [...team.mentors.filter(m => students.some(s => hasMentor(s, m.id))).map(m => m.id),
     ...(students.some(s => !s.mentor_id) ? ['none'] : [])]
   const groups = groupBy === 'mentor' && isAdmin
-    ? mentorKeys.map(k => ({ cohort: k === 'none' ? 'No mentor yet' : mentorName(k), list: shown.filter(s => (k === 'none' ? !s.mentor_id : s.mentor_id === k)) })).filter(g => g.list.length)
+    ? mentorKeys.map(k => ({ cohort: k === 'none' ? 'No mentor yet' : mentorName(k), list: shown.filter(s => hasMentor(s, k)) })).filter(g => g.list.length)
     : cohorts.map(c => ({ cohort: c, list: shown.filter(s => s.cohortLabel === c) })).filter(g => g.list.length)
   // same order as on screen, so previous / next in the CV panel follows the list
-  const refs = groups.flatMap(g => g.list).map(s => ({ email: s.email, name: s.name || s.email.split('@')[0] }))
+  // (once each: grouped by mentor, a student with two mentors is listed under both)
+  const refs = [...new Map(groups.flatMap(g => g.list).map(s => [s.email, { email: s.email, name: s.name || s.email.split('@')[0] }])).values()]
   const memberEmails = new Set(team.members.map(m => m.email))
   const shownEmails = new Set(shown.map(s => s.email))
   const interviews = team.bookings
@@ -129,6 +132,16 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
     if (!confirm(`Move ${s.name || s.email} from ${from} to ${to}?`)) { reload(); return }
     if (await post('/api/mentor/team', { action: 'assign_mentor', email: s.email, mentorId })) {
       flash(mentorId ? `${s.name || s.email} → ${mentorById.get(mentorId)?.name}` : 'Mentor removed.')
+      reload()
+    }
+  }
+
+  const assignSecond = async (s: Student, mentorId: string) => {
+    const who = s.name || s.email
+    const name = mentorId ? mentorById.get(mentorId)?.name || 'this mentor' : ''
+    if (!confirm(mentorId ? `Make ${name} a second mentor for ${who}? They'll both see ${who}, and ${who} can book either.` : `Remove ${who}'s second mentor?`)) { reload(); return }
+    if (await post('/api/mentor/team', { action: 'assign_co_mentor', email: s.email, mentorId })) {
+      flash(mentorId ? `${who} now has ${name} as a second mentor.` : 'Second mentor removed.')
       reload()
     }
   }
@@ -160,7 +173,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
   const exportStudents = () => csv('students',
     ['Name', 'Email', 'Cohort', 'Mentor', '1:1s connected', `Curriculum 1:1s done (of ${ONE_ON_ONE_TYPES.length})`, 'Curriculum sessions', 'Interview calls', 'No-shows', 'Action items ticked', 'Avg score (of 5)', 'Days since last 1:1', 'Offers', 'Next session'],
     shown.map(s => [
-      s.name, s.email, s.cohortLabel, s.mentor_id ? mentorById.get(s.mentor_id)?.name : '', s.connected, s.done.size,
+      s.name, s.email, s.cohortLabel, mentorIdsOf(s).map(mentorName).join('; '), s.connected, s.done.size,
       ONE_ON_ONE_TYPES.filter(t => s.done.has(t.id)).map(t => t.label).join('; '),
       s.calls.map(c => (c.role ? `${c.company} (${c.role})` : c.company)).join('; '), s.noShows, s.actions.total ? `${s.actions.done}/${s.actions.total}` : '',
       s.avg ?? '', s.quiet ?? 'has one booked', s.offers.map(o => `${o.company}${o.role ? ` (${o.role})` : ''}${o.ctc_lpa ? ` ${o.ctc_lpa} LPA` : ''}`).join('; '),
@@ -201,7 +214,7 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
             <span className="st-k" style={{ marginRight: 2 }}>Mentor</span>
             <button className={`ss-chip${mentorFilter === 'all' ? ' on' : ''}`} onClick={() => setMentorFilter('all')}>Everyone ({students.length})</button>
             {mentorKeys.map(k => {
-              const n = students.filter(s => (k === 'none' ? !s.mentor_id : s.mentor_id === k)).length
+              const n = students.filter(s => hasMentor(s, k)).length
               const m = k === 'none' ? null : mentorById.get(k)
               return (
                 <button key={k} className={`ss-chip${mentorFilter === k ? ' on' : ''}`} onClick={() => setMentorFilter(f => (f === k ? 'all' : k))}
@@ -278,14 +291,22 @@ export default function StudentsTab({ post, busy, flash, openStudent }: { post: 
                           </div>
                         </div>
                       </div>
-                      {isAdmin ? <select className="ss-input" style={{ flex: '0 1 220px', padding: '8px 12px', fontSize: 13, colorScheme: 'light' }}
+                      {isAdmin ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '0 1 220px' }}><select className="ss-input" style={{ padding: '8px 12px', fontSize: 13, colorScheme: 'light' }}
                         value={s.mentor_id || ''} disabled={busy} onChange={e => assign(s, e.target.value)} aria-label="Allocated mentor">
                         <option value="">⚠ No mentor allocated</option>
                         {activeMentors.map(m => <option key={m.id} value={m.id}>Mentor: {m.name}</option>)}
                         {s.mentor_id && !activeMentors.some(m => m.id === s.mentor_id) && (
                           <option value={s.mentor_id}>Mentor: {mentorById.get(s.mentor_id)?.name || '?'} (removed)</option>
                         )}
-                      </select> : <span className="ss-pill" style={{ background: '#F4EFE4', color: '#57534B', fontSize: 12 }}>{s.cohortLabel}</span>}
+                      </select>
+                      {s.mentor_id && <select className="ss-input" style={{ padding: '8px 12px', fontSize: 13, colorScheme: 'light', ...(s.co_mentor_id ? {} : { color: '#57534B' }) }}
+                        value={s.co_mentor_id || ''} disabled={busy} onChange={e => assignSecond(s, e.target.value)} aria-label="Second mentor">
+                        <option value="">{s.co_mentor_id ? 'Remove second mentor' : '+ Add second mentor'}</option>
+                        {activeMentors.filter(m => m.id !== s.mentor_id).map(m => <option key={m.id} value={m.id}>2nd: {m.name}</option>)}
+                        {s.co_mentor_id && !activeMentors.some(m => m.id === s.co_mentor_id) && (
+                          <option value={s.co_mentor_id}>2nd: {mentorById.get(s.co_mentor_id)?.name || '?'} (removed)</option>
+                        )}
+                      </select>}</div> : <span className="ss-pill" style={{ background: '#F4EFE4', color: '#57534B', fontSize: 12 }}>{s.cohortLabel}</span>}
                     </div>
 
                     <div className="st-grid">

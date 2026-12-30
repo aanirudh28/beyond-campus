@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles } from '@/lib/sessions'
-import { countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
+import { mentorIdsOf, countsAsDone, doneTypes, sessionEnded, type Booking } from '@/lib/sessions-shared'
 import { cohortKey, sortRecordings, type Recording } from '@/lib/recordings'
 import { listMaterials } from '@/lib/recordings-server'
 
@@ -24,7 +24,7 @@ export async function GET() {
     svc.from('session_bookings')
       .select('id, status, session_type, company, role, action_items, action_done, interviewer_name, recruiter_name, interviewer_linkedin, jd_link, scores, mentor_slots(starts_at, duration_min), mentors(name, meet_link)')
       .eq('mentee_email', roles.email).neq('status', 'cancelled'),
-    svc.from('cohort_members').select('cohort, mentor_id').eq('email', roles.email).maybeSingle(),
+    svc.from('cohort_members').select('*').eq('email', roles.email).maybeSingle(),
     // errors (e.g. table not created yet) just mean no recordings
     svc.from('cohort_recordings').select('id, cohort, title, url, recorded_on, sort, created_at').limit(500),
   ])
@@ -37,10 +37,11 @@ export async function GET() {
   const rows = ((data || []) as unknown as Row[])
     .sort((a, b) => (a.mentor_slots?.starts_at || '').localeCompare(b.mentor_slots?.starts_at || ''))
 
-  let mentor: { name: string; title: string | null; photo_url: string | null } | null = null
-  if (cm?.mentor_id) {
-    const { data: m } = await svc.from('mentors').select('name, title, photo_url').eq('id', cm.mentor_id).maybeSingle()
-    mentor = m || null
+  const mentorIds = mentorIdsOf(cm)
+  let mentors: { name: string; title: string | null; photo_url: string | null }[] = []
+  if (mentorIds.length) {
+    const { data: ms } = await svc.from('mentors').select('id, name, title, photo_url').in('id', mentorIds)
+    mentors = mentorIds.flatMap(id => (ms || []).filter(m => m.id === id)).map(m => ({ name: m.name, title: m.title, photo_url: m.photo_url }))
   }
 
   const next = rows.find(b => b.status === 'booked' && !sessionEnded(b))
@@ -50,7 +51,7 @@ export async function GET() {
     member: true,
     cohort: cm?.cohort || null,
     recordings,
-    mentor,
+    mentors,
     done: [...doneTypes(rows)],
     total: doneRows.length,
     noShows: rows.filter(b => b.status === 'no_show').length,

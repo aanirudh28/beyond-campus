@@ -3,7 +3,7 @@
 import { Resend } from 'resend'
 import type { User } from '@supabase/supabase-js'
 import { serviceClient } from '@/lib/tracker'
-import {
+import { mentorIdsOf,
   addDays, doneTypes, fmtDateLabel, fmtWhen, gcalUrl, icsFile, istDate, istToIso, QUIET_DAYS, quietDays, SESSIONS_URL, SLOT_MINUTES,
   suggestedType, typeInfo,
   type Booking, type Mentor, type UrgentRequest,
@@ -324,7 +324,7 @@ async function nudgeQuietStudents(): Promise<number> {
   const svc = serviceClient()
   const now = Date.now()
   const [{ data: members }, { data: mentors }] = await Promise.all([
-    svc.from('cohort_members').select('email, name, mentor_id, created_at, nudged_at').not('mentor_id', 'is', null),
+    svc.from('cohort_members').select('*').not('mentor_id', 'is', null),
     svc.from('mentors').select('id, name, email, active'),
   ])
   if (!members?.length) return 0
@@ -333,23 +333,25 @@ async function nudgeQuietStudents(): Promise<number> {
     .in('mentee_email', members.map(m => m.email)).neq('status', 'cancelled')
   const byEmail = new Map<string, Booking[]>()
   for (const b of (bookings || []) as unknown as Booking[]) byEmail.set(b.mentee_email, [...(byEmail.get(b.mentee_email) || []), b])
-  const mentorById = new Map((mentors || []).map(m => [m.id, m]))
+  const mentorById = new Map(((mentors || []) as Pick<Mentor, 'id' | 'name' | 'email' | 'active'>[]).map(m => [m.id, m]))
 
-  const due = members
+  type MemberRow = { email: string; name: string | null; mentor_id: string | null; co_mentor_id?: string | null; created_at: string; nudged_at: string | null }
+  const due = (members as MemberRow[])
     .map(m => ({ ...m, quiet: quietDays(m.created_at, byEmail.get(m.email) || [], now) }))
     .filter(m => m.quiet !== null && m.quiet >= QUIET_DAYS)
     .filter(m => !m.nudged_at || now - new Date(m.nudged_at).getTime() >= NUDGE_EVERY_DAYS * 86_400_000)
-    .filter(m => mentorById.get(m.mentor_id)?.active)
+    .map(m => ({ ...m, mentors: mentorIdsOf(m).map(id => mentorById.get(id)).filter((x): x is Pick<Mentor, 'id' | 'name' | 'email' | 'active'> => !!x?.active) }))
+    .filter(m => m.mentors.length)
     .sort((a, b) => (b.quiet ?? 0) - (a.quiet ?? 0))
     .slice(0, NUDGE_CAP)
 
   const perMentor = new Map<string, { name: string; email: string; quiet: number; next: string }[]>()
   for (const m of due) {
-    const mentor = mentorById.get(m.mentor_id)!
+    const withNames = m.mentors.map(x => x.name.split(' ')[0]).join(' or ')
     const next = suggestedType(doneTypes(byEmail.get(m.email) || []))
     const first = (m.name || m.email.split('@')[0]).split(' ')[0]
     await svc.from('cohort_members').update({ nudged_at: new Date().toISOString() }).eq('email', m.email)
-    await send(m.email, `${first}, time for your next 1:1 with ${mentor.name.split(' ')[0]}`, shell(`Let's keep your momentum going, ${esc(first)}`, `
+    await send(m.email, `${first}, time for your next 1:1 with ${withNames}`, shell(`Let's keep your momentum going, ${esc(first)}`, `
       <p style="color:rgba(255,255,255,0.75);font-size:15px;line-height:1.7;margin:0 0 14px;">
         It's been <b style="color:#fff;">${m.quiet} days</b> since your last 1:1. Students who meet their mentor every week land offers much faster, so let's get the next one on the calendar.
       </p>
@@ -357,7 +359,7 @@ async function nudgeQuietStudents(): Promise<number> {
       ${btn(SESSIONS_URL, 'Book my next 1:1 →', true)}
       <p style="color:rgba(255,255,255,0.4);font-size:12.5px;line-height:1.6;margin:16px 0 0;">Stuck on something or busy with interviews? Just reply and tell us. We'll help.</p>`))
     await new Promise(r => setTimeout(r, 550))
-    perMentor.set(mentor.id, [...(perMentor.get(mentor.id) || []), { name: m.name || m.email, email: m.email, quiet: m.quiet!, next: next?.label || 'any session' }])
+    for (const mentor of m.mentors) perMentor.set(mentor.id, [...(perMentor.get(mentor.id) || []), { name: m.name || m.email, email: m.email, quiet: m.quiet!, next: next?.label || 'any session' }])
   }
 
   for (const [mentorId, list] of perMentor) {
