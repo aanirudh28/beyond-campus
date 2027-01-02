@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ENROLL_FORM_URL } from '@/lib/enroll'
 import {
-  fmtTime, fmtWhen, istDate, fmtDateLabel, sessionEnded, MENTEE_CANCEL_CUTOFF_HOURS,
+  fmtTime, fmtWhen, istDate, fmtDateLabel, sessionEnded, MENTEE_CANCEL_CUTOFF_HOURS, BOOKING_NOTICE_HOURS,
   ONE_ON_ONE_TYPES, BOOKABLE_TYPES, typeInfo, doneTypes, suggestedType, gcalUrl, SLOT_MINUTES,
   type Booking, type Slot, type UrgentRequest,
 } from '@/lib/sessions-shared'
@@ -162,7 +162,7 @@ export default function SessionsPage() {
         <div className="ss-eyebrow">1:1 sessions</div>
         <h1 className="ss-h1">Book time with <em>your mentor</em></h1>
         <p className="ss-sub">
-          Pick any open slot below. You can hold one upcoming session at a time. Once it&apos;s done, book your next one.
+          Pick any open slot below, at least {BOOKING_NOTICE_HOURS} hours ahead. You can hold one upcoming session at a time. Once it&apos;s done, book your next one.
         </p>
 
         {loadError && <Empty>{loadError}</Empty>}

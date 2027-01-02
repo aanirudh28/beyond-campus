@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  actionProgress, addDays, fmtDateLabel, fmtWhen, istDate, istToIso, isScoredType, sessionEnded, SESSIONS_URL, SLOT_MINUTES,
+  actionProgress, addDays, fmtDateLabel, fmtWhen, istDate, istToIso, isScoredType, hasBookingNotice, sessionEnded, BOOKING_NOTICE_HOURS, SESSIONS_URL, SLOT_MINUTES,
   type Booking, type Mentor, type Slot, type UrgentRequest,
 } from '@/lib/sessions-shared'
 import { SESSIONS_CSS, Avatar, StatusPill, Toast, Empty, TypeTag } from '@/app/components/sessions/ui'
@@ -422,13 +422,13 @@ function TeamTab({ post, busy, flash, onMentorsChanged }: { post: Post; busy: bo
     const weekEnd = team.loadedAt + 7 * 86_400_000
     const lines: string[] = ['Hi everyone 👋', '', '1:1 mentor slots for this week are live:']
     for (const m of team.mentors.filter(x => x.active)) {
-      const slots = team.openSlots.filter(s => s.mentor_id === m.id && new Date(s.starts_at).getTime() < weekEnd)
+      const slots = team.openSlots.filter(s => s.mentor_id === m.id && new Date(s.starts_at).getTime() < weekEnd && hasBookingNotice(s, team.loadedAt))
       if (!slots.length) continue
       lines.push('', `*${m.name}*${m.title ? ` (${m.title})` : ''}`)
       for (const s of slots) lines.push(`• ${fmtWhen(s.starts_at)}`)
     }
     if (lines.length === 3) return ''
-    lines.push('', `Book here 👉 ${SESSIONS_URL}`, 'Log in with the email you enrolled with. One upcoming session at a time, and please cancel 12h+ before if you can’t make it.')
+    lines.push('', `Book here 👉 ${SESSIONS_URL}`, `Log in with the email you enrolled with. One upcoming session at a time, book at least ${BOOKING_NOTICE_HOURS}h ahead, and please cancel 12h+ before if you can’t make it.`)
     return lines.join('\n')
   }, [team])
 

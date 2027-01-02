@@ -3,6 +3,8 @@
 
 export const IST = 'Asia/Kolkata'
 export const MENTEE_CANCEL_CUTOFF_HOURS = 12
+/** Students must book at least this long before a slot starts, so mentors get time to prepare. */
+export const BOOKING_NOTICE_HOURS = 10
 export const SESSIONS_URL = 'https://www.beyond-campus.in/sessions'
 /** Every new slot is 20 minutes (was 30 until Dec 2026; older slots keep their stored duration_min). Mentees never pick a length. */
 export const SLOT_MINUTES = 20
@@ -64,6 +66,15 @@ export type Slot = {
   status: 'open' | 'booked' | 'closed'
   /** set when a mentor opened this slot for one student only (reschedule / urgent interview) */
   reserved_for?: string | null
+}
+
+/**
+ * Is there still enough notice to book this slot? Times a mentor reserved for one
+ * student (reschedule / urgent interview) are exempt: the mentor picked that time themselves.
+ */
+export function hasBookingNotice(s: { starts_at: string; reserved_for?: string | null }, now = Date.now()): boolean {
+  const notice = s.reserved_for ? 0 : BOOKING_NOTICE_HOURS * 3_600_000
+  return new Date(s.starts_at).getTime() - now >= notice
 }
 
 /** A student's "urgent interview, no slot works" request to their mentor. */

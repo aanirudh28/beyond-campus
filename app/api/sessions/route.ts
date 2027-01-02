@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, serviceClient } from '@/lib/tracker'
 import { getRoles, cleanUrl, emailBooked, emailCancelled, emailUrgentToMentor } from '@/lib/sessions'
-import { actionLines, mentorIdsOf, BOOKABLE_TYPES, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor, type Slot, type UrgentRequest } from '@/lib/sessions-shared'
+import { actionLines, hasBookingNotice, mentorIdsOf, BOOKABLE_TYPES, BOOKING_NOTICE_HOURS, MENTEE_CANCEL_CUTOFF_HOURS, sessionEnded, type Booking, type Mentor, type Slot, type UrgentRequest } from '@/lib/sessions-shared'
 
 const BOOKING_SELECT = '*, mentor_slots(starts_at, duration_min)'
 
@@ -50,9 +50,10 @@ export async function GET() {
     email: roles.email,
     unallocated: restricted && !mentors.length,
     mentors: mentors.map(m => ({ id: m.id, name: m.name, title: m.title, photo_url: m.photo_url })),
-    // slots a mentor reserved for someone else are hidden; ones reserved for you are flagged
+    // slots a mentor reserved for someone else are hidden; ones reserved for you are flagged.
+    // open slots starting too soon to book are hidden as well
     slots: ((slotsRes.data || []) as Slot[])
-      .filter(s => visible.has(s.mentor_id) && (!s.reserved_for || s.reserved_for.toLowerCase() === roles.email))
+      .filter(s => visible.has(s.mentor_id) && (!s.reserved_for || s.reserved_for.toLowerCase() === roles.email) && hasBookingNotice(s))
       .map(s => ({ id: s.id, mentor_id: s.mentor_id, starts_at: s.starts_at, duration_min: s.duration_min, status: s.status, reserved: !!s.reserved_for })),
     bookings,
     urgent: (!urgentRes.error && urgentRes.data?.[0]) || null,
@@ -98,6 +99,10 @@ export async function POST(req: NextRequest) {
     const { data: slotRow } = await svc.from('mentor_slots').select('*').eq('id', body.slotId).maybeSingle()
     const reservedFor = (slotRow as Slot | null)?.reserved_for
     if (reservedFor && reservedFor.toLowerCase() !== roles.email) return NextResponse.json({ error: 'This slot is no longer available.' }, { status: 409 })
+    // the page hides these, but it may have been open for hours
+    if (slotRow && !hasBookingNotice(slotRow as Slot)) {
+      return NextResponse.json({ error: `Sessions must be booked at least ${BOOKING_NOTICE_HOURS} hours before they start. Please pick a later slot.` }, { status: 409 })
+    }
 
     const { data: bookingId, error } = await svc.rpc('book_mentor_slot', {
       p_slot_id: body.slotId, p_user_id: user.id, p_email: roles.email, p_name: name,

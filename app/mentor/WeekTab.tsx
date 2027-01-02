@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  addDays, fmtDateLabel, fmtTime, istDate, istHM, istToIso, mondayOf, typeInfo, SLOT_MINUTES,
+  addDays, fmtDateLabel, fmtTime, istDate, istHM, istToIso, mondayOf, typeInfo, BOOKING_NOTICE_HOURS, SLOT_MINUTES,
   type Booking, type Mentor, type Slot,
 } from '@/lib/sessions-shared'
 import type { Flash, Post } from './StudentsTab'
@@ -197,7 +197,7 @@ export default function WeekTab({ data, mentor, load, post, busy, flash }: {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '16px 0 10px' }}>
           <div style={{ fontSize: 13, color: '#57534B' }}>
-            <b style={{ color: '#121212' }}>Tap a box</b> to open a {SLOT_MINUTES}-min slot, tap again to remove it.<span className="wk-desk-only"> Click and drag to fill several.</span>
+            <b style={{ color: '#121212' }}>Tap a box</b> to open a {SLOT_MINUTES}-min slot, tap again to remove it.<span className="wk-desk-only"> Click and drag to fill several.</span> Students can only book {BOOKING_NOTICE_HOURS}+ hours ahead.
           </div>
           <div style={{ fontSize: 12.5, fontWeight: 700, color: saving ? '#B45309' : '#0F7A55' }}>
             {saving ? 'Saving…' : `✓ ${counts.open} open · ${counts.booked} booked`}
